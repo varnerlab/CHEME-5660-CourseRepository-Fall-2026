@@ -134,6 +134,8 @@ Spec: `lectures/instructor/L15a-DESIGN.md` (approved by Jeff 11-25). Not committ
        NPVs in the cell 17 answer box (utility basket, BAB, SPY) from the plot cell, not from `menu_facts.jl`.
        11-28: the boxes and the Summary no longer quote numbers (generic prose), so there are no NPVs to recount.
        Check only that the words ("most", "fewer than half", "even fewer") still hold with `menu_facts.jl`.
+       The prose of both examples no longer states the counts of saved runs (3,456, 756, the seeds per rule). Only
+       the code check `@assert nrow(df) == 3456` in the backtest example needs the new count.
     6. Start the 200-market run (about 7 h: 1,134 runs per market with the sector factor estimates, added 11-27) and
        delete the timing10 files when it finishes. The saved summary no longer has the `combination` column, which
        keeps the file near 75 MB.
