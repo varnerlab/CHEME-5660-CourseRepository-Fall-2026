@@ -23,6 +23,7 @@ using Statistics
 using StatsBase
 using VLQuantitativeFinancePackage
 using Dates # the trading days of the market data
+using CSV # read the Treasury bill rates
 using JLD2 # read the saved forecast models and backtests
 using CodecZlib # read the compressed JLD2 files
 import JumpHMM # the saved forecast models of the band trigger are JumpHMM models
