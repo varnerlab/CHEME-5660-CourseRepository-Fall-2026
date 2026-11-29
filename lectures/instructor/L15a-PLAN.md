@@ -132,6 +132,8 @@ Spec: `lectures/instructor/L15a-DESIGN.md` (approved by Jeff 11-25). Not committ
        pairs if the text should mention them. In the stress example, "756" (cells 4 and 32) becomes 1,134.
        The Task 1 and Task 3 plots show the NPV on each day (`npv_series` in src/Helper.jl, 11-27). Recount the
        NPVs in the cell 17 answer box (utility basket, BAB, SPY) from the plot cell, not from `menu_facts.jl`.
+       11-28: the boxes and the Summary no longer quote numbers (generic prose), so there are no NPVs to recount.
+       Check only that the words ("most", "fewer than half", "even fewer") still hold with `menu_facts.jl`.
     6. Start the 200-market run (about 7 h: 1,134 runs per market with the sector factor estimates, added 11-27) and
        delete the timing10 files when it finishes. The saved summary no longer has the `combination` column, which
        keeps the file near 75 MB.
@@ -141,6 +143,9 @@ Spec: `lectures/instructor/L15a-DESIGN.md` (approved by Jeff 11-25). Not committ
        numbers with `julia lectures/instructor/L15a-tools/stress_facts.jl <repo>` (it compares the updated and the
        sector factor runs with their fixed copies), update the "What do we see?" boxes, execute with nbconvert in
        place, and run `clear_include_output.py` on the result.
+       11-28: the boxes no longer quote numbers (generic prose, Jeff's request), so check only that the words
+       ("fewer than half", "more than half", "few pass", "most") still hold. Add `"sector_factor"` back to the
+       `my_estimates` comment in the constants cell. It was removed 11-28 because the saved runs did not have it.
     8. Lecture: in `make_lecture.py`, update the two "November 24, 2026" mentions and the Summary's menu-wide
        statements (fewer than half, most strategies, few pass, about a quarter) if Monday's counts change them.
        Regenerate from the HEAD lecture, or apply the same edits by hand if Jeff has edited the notebook.

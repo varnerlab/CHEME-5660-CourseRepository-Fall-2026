@@ -1,5 +1,5 @@
 # Helper.jl: helpers for the L15a examples (the pick days, the preference basket, the 60/40 benchmark, the NPV on
-# each day, and the five gates of the stress test). Loaded by Include.jl.
+# each day, the date ticks of the plots, and the five gates of the stress test). Loaded by Include.jl.
 
 """
     pick_days(ξ::Vector{Float64}; repick_interval::Int)::NamedTuple
@@ -270,6 +270,68 @@ function npv_series(W::Vector{Float64}, g_f::Vector{Float64}; W0::Float64, Δt::
 
     # return -
     return npv;
+end
+
+"""
+    date_ticks(dates::Vector{Date}; months::Int)::Tuple{Vector{Date}, Vector{String}}
+
+The tick positions and labels of a plot with dates on the x-axis. A tick goes on the first date of a month in
+`dates`, for January and for every `months`-th month after it. Each label names the month and the year, for example
+"Apr 2025".
+
+### Arguments
+- `dates::Vector{Date}`: the dates on the x-axis, in order.
+- `months::Int`: the number of months between two ticks, for example `1` for monthly ticks or `3` for quarterly
+  ticks. It must divide 12, so that every year has ticks in the same months.
+
+### Returns
+- `Tuple{Vector{Date}, Vector{String}}`: the tick dates and their labels, in the form that the `xticks` option of a
+  plot takes.
+
+Throws `ArgumentError` when `dates` is empty, or when `months` is not 1, 2, 3, 4, 6, or 12.
+
+### Example
+```julia
+ticks = date_ticks(backtest_fixed.result.dates; months = 3); # quarterly ticks
+plot(backtest_fixed.result.dates, backtest_fixed.result.equity, xticks = ticks)
+```
+"""
+function date_ticks(dates::Vector{Date}; months::Int)::Tuple{Vector{Date}, Vector{String}}
+
+    # check the inputs -
+    if length(dates) == 0
+        throw(ArgumentError("dates must hold at least one date"));
+    end
+    if (months ∈ [1, 2, 3, 4, 6, 12]) == false
+        throw(ArgumentError("months must be 1, 2, 3, 4, 6, or 12"));
+    end
+
+    # initialize -
+    tick_dates = Date[];
+    tick_labels = String[];
+
+    for i ∈ 1:length(dates)
+
+        # is this date the first date of its month in the list? -
+        first_of_month = false;
+        if i == 1
+            first_of_month = true;
+        elseif month(dates[i]) != month(dates[i - 1])
+            first_of_month = true;
+        end
+
+        # keep it when its month gets a tick: January, and every `months`-th month after it -
+        if first_of_month == true && mod(month(dates[i]) - 1, months) == 0
+            push!(tick_dates, dates[i]);
+            push!(tick_labels, Dates.format(dates[i], "u yyyy"));
+        end
+    end
+
+    # checks -
+    @assert length(tick_dates) == length(tick_labels) "each tick must have one label"
+
+    # return -
+    return (tick_dates, tick_labels);
 end
 
 """
