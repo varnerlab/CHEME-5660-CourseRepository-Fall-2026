@@ -6,11 +6,11 @@ betting against beta (BAB), on the real market, and stress-test them on syntheti
 - [`CHEME-5660-L15a-Lecture-Testing-Trading-Strategies-Fall-2026.ipynb`](CHEME-5660-L15a-Lecture-Testing-Trading-Strategies-Fall-2026.ipynb)
   is the lecture.
 - [`CHEME-5660-L15a-Example-Strategy-Backtest-Fall-2026.ipynb`](CHEME-5660-L15a-Example-Strategy-Backtest-Fall-2026.ipynb)
-  shows one portfolio of long and short positions and backtests it on the real market. The later tasks place it
-  among the saved backtests and run it again with updated estimates.
+  backtests two strategies that share a picking rule on the real market. The later tasks compare both strategies with
+  the saved backtests of every strategy on the menu, and run the utility basket again with updated estimates.
 - [`CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb`](CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb)
-  uses the same strategy on 200 synthetic markets and tests it with the five gates. The last task turns on the
-  market hedge.
+  stress-tests the same two strategies on 200 synthetic markets and tests them with the five gates. The last task
+  turns on the market hedge for the utility basket.
 - [`CHEME-5660-L15a-Example-Updating-SIM-Gamma-Fall-2026.ipynb`](CHEME-5660-L15a-Example-Updating-SIM-Gamma-Fall-2026.ipynb)
   updates the single index model of every stock with each trading day of 2025 and 2026, and picks the
   preference basket. It uses `src/Helper.jl` (`pick_days`, `gamma_basket`).

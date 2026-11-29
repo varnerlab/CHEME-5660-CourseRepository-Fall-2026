@@ -130,6 +130,8 @@ Spec: `lectures/instructor/L15a-DESIGN.md` (approved by Jeff 11-25). Not committ
        "3,456" (cells 0, 20, 24, 33), "324" (cell 20), and the check `@assert nrow(df) == 3456` (cell 21). The 1,728
        updated-versus-fixed pairs stay 1,728. `menu_facts.jl` counts only those pairs, so add the sector factor
        pairs if the text should mention them. In the stress example, "756" (cells 4 and 32) becomes 1,134.
+       The Task 1 and Task 3 plots show the NPV on each day (`npv_series` in src/Helper.jl, 11-27). Recount the
+       NPVs in the cell 17 answer box (utility basket, BAB, SPY) from the plot cell, not from `menu_facts.jl`.
     6. Start the 200-market run (about 7 h: 1,134 runs per market with the sector factor estimates, added 11-27) and
        delete the timing10 files when it finishes. The saved summary no longer has the `combination` column, which
        keeps the file near 75 MB.
@@ -142,6 +144,9 @@ Spec: `lectures/instructor/L15a-DESIGN.md` (approved by Jeff 11-25). Not committ
     8. Lecture: in `make_lecture.py`, update the two "November 24, 2026" mentions and the Summary's menu-wide
        statements (fewer than half, most strategies, few pass, about a quarter) if Monday's counts change them.
        Regenerate from the HEAD lecture, or apply the same edits by hand if Jeff has edited the notebook.
+       11-28: the lecture was rewritten by hand (a strategy is a picking rule and a weighting rule; the hedge and
+       the estimates are engine settings; triggers table; scores defined in the backtest section). `make_lecture.py`
+       is stale, so do NOT regenerate the lecture from it. Apply Monday's edits by hand.
     9. Updating section and its example:
        - Run `julia lectures/instructor/L15a-tools/updating_facts.jl 2026-11-30 <scratch folder>`. It prints the
          new day number of the last day and JPM's last estimate. It also checks that most stocks still moved less

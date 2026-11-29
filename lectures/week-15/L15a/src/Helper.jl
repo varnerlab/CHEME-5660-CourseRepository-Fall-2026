@@ -1,5 +1,5 @@
-# Helper.jl: helpers for the L15a examples (the pick days, the preference basket, the 60/40 benchmark, and the five
-# gates of the stress test). Loaded by Include.jl.
+# Helper.jl: helpers for the L15a examples (the pick days, the preference basket, the 60/40 benchmark, the NPV on
+# each day, and the five gates of the stress test). Loaded by Include.jl.
 
 """
     pick_days(ξ::Vector{Float64}; repick_interval::Int)::NamedTuple
@@ -216,6 +216,60 @@ function sixty_forty_wealth(spy::Vector{Float64}, tlt::Vector{Float64}, dates::V
 
     # return -
     return wealth;
+end
+
+"""
+    npv_series(W::Vector{Float64}, g_f::Vector{Float64}; W0::Float64, Δt::Float64)::Vector{Float64}
+
+The net present value (NPV) of a wealth path on each trading day. The NPV on day `t` discounts the wealth on that day
+at the Treasury bill rate and subtracts the starting wealth `W0`. A positive NPV on day `t` means the strategy has
+more wealth than the same investment in Treasury bills.
+
+### Arguments
+- `W::Vector{Float64}`: the wealth at each close (USD).
+- `g_f::Vector{Float64}`: the Treasury bill rate on each of the same days (1/yr).
+- `W0::Float64`: the starting wealth (USD).
+- `Δt::Float64`: the length of one trading day (yr).
+
+### Returns
+- `Vector{Float64}`: the NPV at each close (USD). The last entry is the NPV of the saved backtests.
+
+Throws `ArgumentError` when `W` and `g_f` have different lengths.
+
+### Example
+```julia
+npv = npv_series(backtest_fixed.result.equity, md.g_f[ctx_fixed.rows]; W0 = 100000.0, Δt = 1 / 252);
+npv[end] # the NPV on the last day of the backtest (USD)
+```
+"""
+function npv_series(W::Vector{Float64}, g_f::Vector{Float64}; W0::Float64, Δt::Float64)::Vector{Float64}
+
+    # check the inputs -
+    number_of_days = length(W);
+    if length(g_f) != number_of_days
+        throw(ArgumentError("W and g_f must have one entry per trading day"));
+    end
+
+    # initialize -
+    npv = zeros(number_of_days);
+    discount = 0.0; # the Treasury bill growth since the first day (dimensionless)
+
+    for t ∈ 1:number_of_days
+
+        # the rate of the day before discounts the step into day t -
+        if t > 1
+            discount = discount + g_f[t - 1] * Δt;
+        end
+
+        # the NPV at today's close (USD) -
+        npv[t] = W[t] * exp(-discount) - W0;
+    end
+
+    # checks -
+    @assert all(isfinite, npv) "the NPV must be a number on every day"
+
+    # return -
+    return npv;
 end
 
 """
