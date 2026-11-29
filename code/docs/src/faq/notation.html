@@ -3991,13 +3991,23 @@
 <td>USD</td>
 </tr>
 <tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C(t)</annotation></semantics></math></td>
+<td>Trading cost of the orders filled at the open of day <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>: half the bid-ask spread, 0.05% of each order’s value, plus a price impact that grows with the order’s size, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>i</mi></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><mn>0.0005</mn><mo>+</mo><mn>0.001</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">|</mo><mi>Δ</mi><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">|</mo><mi>/</mi><msub><mover><mi>v</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">|</mo><mi>Δ</mi><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">|</mo><mspace width="0.167em"></mspace><msub><mi>O</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_i\bigl(0.0005+0.001\,\lvert\Delta n_i\rvert/\bar v_i\bigr)\lvert\Delta n_i\rvert\,O_i(t)</annotation></semantics></math>. Orders of <code>SPY</code> for the market hedge pay only the half spread.</td>
+<td>USD</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>v</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\bar v_i</annotation></semantics></math></td>
+<td>Average daily volume of ticker <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math> over the 63 trading days through the decision day.</td>
+<td>Shares</td>
+</tr>
+<tr class="even">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math></td>
 <td>Number of synthetic markets in a stress test, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">P=200</annotation></semantics></math>, and index of one market. The practicum’s generator draws market <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> with the seed <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5660</mn><mo>+</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">5660+p</annotation></semantics></math>.</td>
 <td>1; 1</td>
 </tr>
 <tr class="odd">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math> (derivation notebook)</td>
-<td>Half-life of the weights, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>=</mo><msup><mn>2</mn><mrow><mo>−</mo><mn>1</mn><mi>/</mi><mi>H</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\phi=2^{-1/H}</annotation></semantics></math>. The trading method uses <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>63</mn></mrow><annotation encoding="application/x-tex">H=63</annotation></semantics></math>.</td>
+<td>Half-life of the weights, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>=</mo><msup><mn>2</mn><mrow><mo>−</mo><mn>1</mn><mi>/</mi><mi>H</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\phi=2^{-1/H}</annotation></semantics></math>. The trading engine uses <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>63</mn></mrow><annotation encoding="application/x-tex">H=63</annotation></semantics></math>.</td>
 <td>Trading days</td>
 </tr>
 <tr class="even">
@@ -4083,8 +4093,8 @@
 </tr>
 <tr class="even">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐂</mi><annotation encoding="application/x-tex">\mathbf C</annotation></semantics></math></td>
-<td>Cash coupon; covariance-rate matrix. Boldface and context distinguish them.</td>
-<td>L2a; L5b</td>
+<td>Cash coupon; covariance-rate matrix; trading cost <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C(t)</annotation></semantics></math>. Boldface and context distinguish them.</td>
+<td>L2a; L5b; L15a</td>
 </tr>
 <tr class="odd">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝚺</mi><mi>g</mi></msub><annotation encoding="application/x-tex">\mathbf\Sigma_g</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐂</mi><annotation encoding="application/x-tex">\mathbf C</annotation></semantics></math></td>
