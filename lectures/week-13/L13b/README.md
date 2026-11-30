@@ -13,8 +13,8 @@ sampling algorithm. The deck mirrors the lecture.
   loads the `SPY` model fitted to 2014–2024, compares its simulated paths with the 2025 and 2026 daily growth
   rates, turns the jump episodes off and compares both models, and compares volatility clustering.
 - `CHEME-5660-L13b-Example-JumpHMM-SectorFactor-Fall-2026.ipynb`: builds a universe of `SPY` and 375 stocks
-  from all 11 sectors with the sector factor model, compares a synthetic path with the real data, turns off the
-  sector part, and saves the generator.
+  from all 11 sectors with the sector factor model, compares a synthetic path with the real data, checks the
+  stylized facts of one synthetic stock with and without jumps, and saves the generator.
 
 ## Optional advanced material
 
