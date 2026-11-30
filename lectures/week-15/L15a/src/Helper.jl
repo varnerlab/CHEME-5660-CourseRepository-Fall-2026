@@ -75,63 +75,6 @@ function pick_days(ξ::Vector{Float64}; repick_interval::Int)::NamedTuple
 end
 
 """
-    gamma_basket(γ::Vector{Float64}, sector::Vector{String}; N::Int)::Vector{Int}
-
-The preference basket of one pick day: the `N` stocks with the highest γ score in each sector. A sector with `N` stocks
-or fewer gives all of its stocks. When two stocks in a sector have the same score, the one that comes first in
-`γ` goes first. The sign of the score does not matter here: the basket holds the `N` highest scores, even if
-some of them are negative.
-
-### Arguments
-- `γ::Vector{Float64}`: the γ score of each stock on the pick day (dimensionless, between `-1` and `1`).
-- `sector::Vector{String}`: the GICS sector of each stock, in the same order as `γ`.
-- `N::Int`: the number of stocks to pick in each sector.
-
-### Returns
-- `Vector{Int}`: the positions in `γ` of the picked stocks, in increasing order.
-
-Throws `ArgumentError` when `γ` and `sector` have different lengths or `N < 1`.
-
-### Example
-```julia
-basket = gamma_basket(γ_updated[1, :], md.sector; N = 3);
-md.tickers[basket] # the tickers of the picked stocks
-```
-"""
-function gamma_basket(γ::Vector{Float64}, sector::Vector{String}; N::Int)::Vector{Int}
-
-    # check the inputs -
-    if length(γ) != length(sector)
-        throw(ArgumentError("γ and sector must have one entry per stock"));
-    end
-    if N < 1
-        throw(ArgumentError("N must be at least 1"));
-    end
-
-    # initialize: the sectors, each listed once, in alphabetical order -
-    sector_names = sort(unique(sector));
-    basket = Int[]; # positions of the picked stocks
-
-    # pick the N highest scores in each sector -
-    for s ∈ sector_names
-        members = findall(sector .== s); # positions of the stocks in sector s
-        scores = γ[members]; # their γ scores
-        order = sortperm(scores; rev = true); # highest score first; ties keep the order of γ
-        number_to_pick = min(N, length(members)); # a small sector gives all of its stocks
-        for k ∈ 1:number_to_pick
-            push!(basket, members[order[k]]);
-        end
-    end
-    sort!(basket); # increasing order, as the positions in γ
-
-    # checks -
-    @assert length(unique(basket)) == length(basket) "each stock can be picked once"
-
-    # return -
-    return basket;
-end
-
-"""
     sixty_forty_wealth(spy::Vector{Float64}, tlt::Vector{Float64}, dates::Vector{Date}; W0::Float64,
         half_spread::Float64)::Vector{Float64}
 
@@ -273,6 +216,213 @@ function npv_series(W::Vector{Float64}, g_f::Vector{Float64}; W0::Float64, Δt::
 end
 
 """
+    pick_basket(screen::MPC.AbstractScreen, md::MPC.MyMarketData, t::Int, γ_t::Vector{Float64}; N::Int,
+        seed::Int)::Vector{Int}
+
+The basket that a picking rule on the strategy menu picks after the close of row `t`. The rule's `screen` comes from
+the `picking_menu(...)` list, for example `find_rule(picking_menu(settings), "gamma by sector").screen`.
+
+### Arguments
+- `screen::MPC.AbstractScreen`: the picking rule.
+- `md::MPC.MyMarketData`: the market data.
+- `t::Int`: the row of the pick day in `md`.
+- `γ_t::Vector{Float64}`: the preference weight of every ticker on the pick day, in the order of `md.tickers`
+  (dimensionless).
+- `N::Int`: the number of tickers picked in each sector by the two sector rules (count).
+- `seed::Int`: the seed of the random draws of the random rules.
+
+### Returns
+- `Vector{Int}`: the positions of the basket's tickers in `md.tickers`, in increasing order.
+
+### Example
+```julia
+picking = find_rule(picking_menu(settings), "gamma by sector");
+basket = pick_basket(picking.screen, md, sim.rows[1], γ_updated[1, :]; N = 3, seed = 5660);
+md.tickers[basket] # the tickers of the basket
+```
+"""
+function pick_basket(screen::MPC.AbstractScreen, md::MPC.MyMarketData, t::Int, γ_t::Vector{Float64}; N::Int,
+    seed::Int)::Vector{Int}
+
+    # the picking rules on the menu do not use the engine's matrix of past growth rates, so we pass an empty one -
+    no_growth = zeros(0, 0);
+    basket = MPC.pick(screen, md, t; X = no_growth, γ_t = γ_t, N = N, seed = seed);
+
+    # checks -
+    @assert length(basket) > 0 "the basket must hold at least one ticker"
+    @assert issorted(basket) && allunique(basket) "the positions must be in increasing order, with no repeats"
+
+    # return -
+    return basket;
+end
+
+"""
+    basket_wealth(open::Matrix{Float64}, close::Matrix{Float64}, rows::AbstractVector{Int}, pick_days::Vector{Int},
+        baskets::Vector{Vector{Int}}, weights::Vector{Vector{Float64}}; W0::Float64)::Vector{Float64}
+
+The wealth of a basket strategy on each run day. On each pick day, a new basket and its weights are chosen after the
+close. At the next open, the old basket is sold and the new basket is bought: the ticker in column `baskets[k][i]`
+gets the share `weights[k][i]` of the wealth. Any wealth left over stays in cash, which earns nothing. The wealth
+starts in cash, and the trades pay no trading costs.
+
+### Arguments
+- `open::Matrix{Float64}`: the opening prices (days × tickers, USD/share).
+- `close::Matrix{Float64}`: the closing prices (days × tickers, USD/share).
+- `rows::AbstractVector{Int}`: the row of each run day in `open` and `close`, for example `sim.rows`.
+- `pick_days::Vector{Int}`: the position of each pick day among the run days, in increasing order.
+- `baskets::Vector{Vector{Int}}`: the columns of the tickers picked on each pick day.
+- `weights::Vector{Vector{Float64}}`: the share of the wealth in each ticker of each basket, in the order of
+  `baskets` (dimensionless). Each share is at least `0`, and the shares of one basket add to at most `1`.
+- `W0::Float64`: the starting wealth (USD).
+
+### Returns
+- `Vector{Float64}`: the wealth at the close of each run day (USD).
+
+Throws `ArgumentError` when `pick_days`, `baskets`, and `weights` have different lengths, or when a basket and its
+weights have different lengths.
+
+### Example
+```julia
+weights = Vector{Float64}[];
+for k ∈ 1:nrow(picks_updated)
+    basket = picks_updated.basket[k];
+    push!(weights, fill(1.0 / length(basket), length(basket))); # the same share in each ticker
+end
+W = basket_wealth(md.open, md.close, sim.rows, picks_updated.day, picks_updated.basket, weights; W0 = 100000.0);
+W[end] # the wealth on the last run day (USD)
+```
+"""
+function basket_wealth(open::Matrix{Float64}, close::Matrix{Float64}, rows::AbstractVector{Int}, pick_days::Vector{Int},
+    baskets::Vector{Vector{Int}}, weights::Vector{Vector{Float64}}; W0::Float64)::Vector{Float64}
+
+    # check the inputs -
+    if length(pick_days) != length(baskets) || length(baskets) != length(weights)
+        throw(ArgumentError("pick_days, baskets, and weights must have one entry per pick day"));
+    end
+    for k ∈ 1:length(baskets)
+        if length(baskets[k]) != length(weights[k])
+            throw(ArgumentError("each basket must have one weight per ticker"));
+        end
+    end
+
+    # initialize -
+    number_of_days = length(rows);
+    number_of_tickers = size(close, 2);
+    W = zeros(number_of_days); # the wealth at each close (USD)
+    shares = zeros(number_of_tickers); # the shares held of each ticker (count)
+    cash = W0; # the cash held (USD)
+    next_pick = 1; # the next pick day to look for
+    pending = 0; # the pick whose basket is bought at the next open (0 means none)
+
+    for s ∈ 1:number_of_days
+        t = rows[s]; # the row of run day s
+
+        # buy the pending basket at today's open, with its weights -
+        if pending > 0
+            value = cash; # the wealth at today's open (USD)
+            for j ∈ 1:number_of_tickers
+                value = value + shares[j] * open[t, j];
+            end
+            for j ∈ 1:number_of_tickers
+                shares[j] = 0.0;
+            end
+            basket = baskets[pending];
+            w = weights[pending];
+            invested = 0.0; # the wealth put in the basket (USD)
+            for i ∈ 1:length(basket)
+                j = basket[i];
+                shares[j] = w[i] * value / open[t, j];
+                invested = invested + w[i] * value;
+            end
+            cash = value - invested;
+            pending = 0;
+        end
+
+        # the wealth at today's close (USD) -
+        W[s] = cash;
+        for j ∈ 1:number_of_tickers
+            W[s] = W[s] + shares[j] * close[t, j];
+        end
+
+        # a basket picked after today's close is bought at the next open -
+        if next_pick <= length(pick_days) && pick_days[next_pick] == s
+            pending = next_pick;
+            next_pick = next_pick + 1;
+        end
+    end
+
+    # checks -
+    @assert all(isfinite, W) "the wealth must be a number on every run day"
+    @assert cash >= -1e-6 "the weights of a basket must add to at most 1"
+
+    # return -
+    return W;
+end
+
+"""
+    basket_weights(weighting::String, γ::Vector{Float64}, prices::Vector{Float64}; eta::Float64,
+        baseline::Float64)::Vector{Float64}
+
+The weights of one basket from a weighting rule on the strategy menu, without the trading engine's limits. The rule
+must be one that needs only the preference weights and the prices of the basket's tickers: `"equal weight"`,
+`"Cobb-Douglas"`, `"CES on shares"`, `"CES on weights"`, or `"Stone-Geary"`. Each rule's function is in its file in
+`strategies/weighting`.
+
+### Arguments
+- `weighting::String`: the name of the weighting rule on the menu.
+- `γ::Vector{Float64}`: the preference weight of each ticker in the basket (dimensionless).
+- `prices::Vector{Float64}`: the price of each ticker in the basket on the pick day (USD/share).
+- `eta::Float64`: the parameter of the two CES rules (dimensionless), for example `settings.ces_eta`.
+- `baseline::Float64`: the baseline weight of the Stone-Geary rule (share of the wealth), for example
+  `settings.sg_baseline`.
+
+### Returns
+- `Vector{Float64}`: the share of the wealth in each ticker, in the order of `γ` (dimensionless).
+
+Throws `ArgumentError` when `weighting` is not one of the five rules, or when `γ` and `prices` have different lengths.
+
+### Example
+```julia
+basket = picks_updated.basket[1];
+t = sim.rows[picks_updated.day[1]]; # the row of the first pick day
+w = basket_weights("Cobb-Douglas", γ_updated[picks_updated.day[1], basket], md.close[t, basket]; eta = 0.5,
+    baseline = 0.01);
+```
+"""
+function basket_weights(weighting::String, γ::Vector{Float64}, prices::Vector{Float64}; eta::Float64,
+    baseline::Float64)::Vector{Float64}
+
+    # check the inputs -
+    if length(γ) != length(prices)
+        throw(ArgumentError("γ and prices must have one entry per ticker"));
+    end
+
+    # the weights from the rule's function in strategies/weighting -
+    weights = Float64[];
+    if weighting == "equal weight"
+        weights = weigh_equal(length(γ));
+    elseif weighting == "Cobb-Douglas"
+        weights = weigh_cobb_douglas(γ);
+    elseif weighting == "CES on shares"
+        weights = weigh_ces_shares(γ, prices; eta = eta);
+    elseif weighting == "CES on weights"
+        weights = weigh_ces_weights(γ; eta = eta);
+    elseif weighting == "Stone-Geary"
+        weights = weigh_stone_geary(γ; baseline = baseline);
+    else
+        throw(ArgumentError("basket_weights takes \"equal weight\", \"Cobb-Douglas\", \"CES on shares\", " *
+            "\"CES on weights\", or \"Stone-Geary\", not \"$(weighting)\""));
+    end
+
+    # checks -
+    @assert length(weights) == length(γ) "one weight per ticker"
+    @assert all(weights .>= 0.0) && sum(weights) <= 1.0 + 1e-9 "each weight must be at least 0, and the weights must add to at most 1"
+
+    # return -
+    return weights;
+end
+
+"""
     date_ticks(dates::Vector{Date}; months::Int)::Tuple{Vector{Date}, Vector{String}}
 
 The tick positions and labels of a plot with dates on the x-axis. A tick goes on the first date of a month in
@@ -336,15 +486,16 @@ end
 
 """
     five_gates(runs::DataFrame, comparison::Vector{Float64}; W0::Float64, sharpe_limit::Float64,
-        drawdown_limit::Float64, failure_limit::Float64)::DataFrame
+        drawdown_limit::Float64, failure_limit::Float64, cvar_limit::Float64, level::Float64)::DataFrame
 
 Test a strategy with the five gates of the stress test, as the practicum does. A gate passes at its limit.
 
 1. __Median Sharpe ratio:__ at least `sharpe_limit`. A `NaN` Sharpe ratio counts as the lowest one.
 2. __Median largest drawdown:__ at most `drawdown_limit`.
-3. __Failure rate:__ the share of markets on which the wealth ends below `W0`, at most `failure_limit`.
+3. __Failure rate:__ the share of markets with a negative NPV on the last day, at most `failure_limit`.
 4. __Median wealth on the last day:__ at least the median of `comparison`.
-5. __Median NPV:__ at least `0`.
+5. __Conditional value at risk:__ the CVaR of the loss against Treasury bills at the level `level`, from
+   `tail_losses`, as a share of `W0`, at most `cvar_limit`.
 
 ### Arguments
 - `runs::DataFrame`: one row per synthetic market, with the strategy's `sharpe` (dimensionless), `max_drawdown`
@@ -352,6 +503,8 @@ Test a strategy with the five gates of the stress test, as the practicum does. A
 - `comparison::Vector{Float64}`: the comparison's wealth on the last day of each market (USD), in the order of `runs`.
 - `W0::Float64`: the starting wealth (USD).
 - `sharpe_limit::Float64`, `drawdown_limit::Float64`, `failure_limit::Float64`: the limits of the first three gates.
+- `cvar_limit::Float64`: the limit of the fifth gate (fraction of `W0`).
+- `level::Float64`: the level of the CVaR, between `0` and `1`.
 
 ### Returns
 - `DataFrame`: one row per gate, with the columns `gate`, `value`, `limit`, and `passed`.
@@ -360,12 +513,13 @@ Throws `ArgumentError` when `runs` is empty or `comparison` does not have one en
 
 ### Example
 ```julia
-gates = five_gates(our_runs, W_6040_last; W0 = 100000.0, sharpe_limit = 0.3, drawdown_limit = 0.25, failure_limit = 0.10);
+gates = five_gates(our_runs, W_6040_last; W0 = 100000.0, sharpe_limit = 0.3, drawdown_limit = 0.25,
+    failure_limit = 0.10, cvar_limit = 0.20, level = 0.95);
 all(gates.passed) # true when the strategy passes every gate
 ```
 """
 function five_gates(runs::DataFrame, comparison::Vector{Float64}; W0::Float64, sharpe_limit::Float64,
-        drawdown_limit::Float64, failure_limit::Float64)::DataFrame
+        drawdown_limit::Float64, failure_limit::Float64, cvar_limit::Float64, level::Float64)::DataFrame
 
     # check the inputs -
     number_of_markets = nrow(runs);
@@ -389,10 +543,10 @@ function five_gates(runs::DataFrame, comparison::Vector{Float64}; W0::Float64, s
     # gate 2: the median of the largest drawdowns (fraction of the peak wealth) -
     median_drawdown = median(runs.max_drawdown);
 
-    # gate 3: the share of markets on which the wealth ends below W0 -
+    # gate 3: the share of markets with a negative NPV on the last day -
     failures = 0;
     for k ∈ 1:number_of_markets
-        if runs.terminal[k] < W0
+        if runs.npv[k] < 0.0
             failures = failures + 1;
         end
     end
@@ -402,8 +556,9 @@ function five_gates(runs::DataFrame, comparison::Vector{Float64}; W0::Float64, s
     median_terminal = median(runs.terminal);
     comparison_median = median(comparison);
 
-    # gate 5: the median NPV (USD) -
-    median_npv = median(runs.npv);
+    # gate 5: the CVaR of the loss against Treasury bills, as a share of W0 -
+    tail = tail_losses(runs.npv; level = level);
+    cvar_share = tail.CVaR / W0;
 
     # the table of the five gates -
     gates = DataFrame(gate = String[], value = Float64[], limit = Float64[], passed = Bool[]);
@@ -412,52 +567,52 @@ function five_gates(runs::DataFrame, comparison::Vector{Float64}; W0::Float64, s
     push!(gates, ("failure rate", failure_rate, failure_limit, failure_rate <= failure_limit));
     push!(gates, ("median wealth on the last day (USD)", median_terminal, comparison_median,
         median_terminal >= comparison_median));
-    push!(gates, ("median NPV (USD)", median_npv, 0.0, median_npv >= 0.0));
+    push!(gates, ("CVaR of the loss (share of W0)", cvar_share, cvar_limit, cvar_share <= cvar_limit));
 
     # return -
     return gates;
 end
 
 """
-    tail_losses(terminal::Vector{Float64}; W0::Float64, level::Float64)::NamedTuple
+    tail_losses(npv::Vector{Float64}; level::Float64)::NamedTuple
 
 The value at risk (VaR) and the conditional value at risk (CVaR) of a strategy's loss over the synthetic markets.
-The loss on market `p` is `W0 - terminal[p]`, so a negative loss is a gain.
+The loss on market `p` is `-npv[p]`: how far the strategy ends below the same investment in Treasury bills.
+A negative loss is a gain over Treasury bills.
 
 - __VaR:__ the `level` quantile of the losses. Only a share `1 - level` of the markets lose more.
 - __CVaR:__ the average loss on the markets whose loss is at least the VaR.
 
 ### Arguments
-- `terminal::Vector{Float64}`: the strategy's wealth on the last day of each market (USD).
-- `W0::Float64`: the starting wealth (USD).
+- `npv::Vector{Float64}`: the strategy's net present value on the last day of each market (USD).
 - `level::Float64`: the level of both numbers, between `0` and `1`, for example `0.95`.
 
 ### Returns
 - `NamedTuple`: the `VaR` and the `CVaR` of the loss (USD).
 
-Throws `ArgumentError` when `terminal` is empty or `level` is not between `0` and `1`.
+Throws `ArgumentError` when `npv` is empty or `level` is not between `0` and `1`.
 
 ### Example
 ```julia
-tail = tail_losses(our_runs.terminal; W0 = 100000.0, level = 0.95);
+tail = tail_losses(our_runs.npv; level = 0.95);
 tail.CVaR # the average loss on the worst 5% of the markets (USD)
 ```
 """
-function tail_losses(terminal::Vector{Float64}; W0::Float64, level::Float64)::NamedTuple
+function tail_losses(npv::Vector{Float64}; level::Float64)::NamedTuple
 
     # check the inputs -
-    number_of_markets = length(terminal);
+    number_of_markets = length(npv);
     if number_of_markets == 0
-        throw(ArgumentError("terminal must have one entry per synthetic market"));
+        throw(ArgumentError("npv must have one entry per synthetic market"));
     end
     if level <= 0.0 || level >= 1.0
         throw(ArgumentError("level must be between 0 and 1"));
     end
 
-    # the loss on each market: the starting wealth minus the wealth on the last day (USD) -
+    # the loss on each market: minus the net present value on the last day (USD) -
     losses = zeros(number_of_markets);
     for p ∈ 1:number_of_markets
-        losses[p] = W0 - terminal[p];
+        losses[p] = -npv[p];
     end
 
     # the VaR: the level quantile of the losses (USD) -

@@ -10,7 +10,7 @@ let d = @__DIR__
     while !isfile(joinpath(d, "Project.toml")) && d != dirname(d)
         d = dirname(d)
     end
-    Pkg.activate(d); Pkg.instantiate();
+    Pkg.activate(d; io = devnull); Pkg.instantiate(); # io = devnull hides the message that prints the folder path
 end
 
 using DataFrames

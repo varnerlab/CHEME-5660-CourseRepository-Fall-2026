@@ -68,8 +68,8 @@
       && \text{first-order condition, multiplier }\lambda\\
     \Longrightarrow\quad&\boxed{w=\frac{\Sigma^{-1}\mathbf{1}}{\mathbf{1}^{\top}\Sigma^{-1}\mathbf{1}}}
   \end{align*}}%
-  The code file then sets each negative weight to $0$ and divides the others by their sum, so that the
-  portfolio holds no short positions.
+  The code file then sets each negative weight to $0$ and divides the others by their sum. The result
+  approximates the long-only minimum-variance weights.
 \end{frame}
 
 \begin{frame}{Under the Trading Limits}
@@ -103,7 +103,7 @@
   The rule's code file is
   \href{\repo/strategies/weighting/minimum_variance.jl}{\texttt{strategies/weighting/minimum\_variance.jl}}:
   \begin{itemize}\setlength{\itemsep}{0.5em}
-    \item \texttt{weigh\_minimum\_variance(beta, sigma\_e, sigma\_m)} computes the weights with the single index covariance, before the trading limits. The engine does not call it.
+    \item \texttt{weigh\_minimum\_variance(beta, sigma\_e, sigma\_m)} computes approximate weights with the single index covariance, before the trading limits. The engine does not call it.
     \item \texttt{MyL15aMinimumVarianceRule} is the type the engine calls. The rule has no settings of its own.
     \item \texttt{MPC.allocate(rule, p)} passes the decision's problem \texttt{p} to the engine's \texttt{MPC.MyMinVarRule}, which takes the two steps.
   \end{itemize}

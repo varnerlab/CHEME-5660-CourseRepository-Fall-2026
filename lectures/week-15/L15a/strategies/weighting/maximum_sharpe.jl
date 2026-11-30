@@ -4,7 +4,7 @@ import VLQuantitativeFinancePackage.MPCPortfolio as MPC # the course backtest en
     weigh_maximum_sharpe(alpha::Vector{Float64}, beta::Vector{Float64}, sigma_e::Vector{Float64}, sigma_m::Float64,
         g_market::Float64, g_f::Float64)::Vector{Float64}
 
-Find the maximum Sharpe ratio weights under the single-index model without trading limits. The expected growth
+Approximate the long-only maximum Sharpe ratio weights under the single-index model without trading limits. The expected growth
 rate of stock `i` is `alpha[i] + beta[i] * g_market`, and its excess growth `e[i]` subtracts the risk-free rate
 `g_f`. With the covariance matrix `Σ = sigma_m^2 * beta * beta' + diag(sigma_e.^2)`, the weights are proportional
 to `Σ⁻¹ e`. The book holds no short stocks, so each negative weight is set to `0.0`, and the other weights are

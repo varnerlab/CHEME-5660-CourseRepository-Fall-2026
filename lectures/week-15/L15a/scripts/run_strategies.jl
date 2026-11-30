@@ -1,8 +1,8 @@
 # L15a: run every strategy of the menu on the real 2025–2026 market and on synthetic markets, and save the results
 # that the L15a examples load. Instructor only.
 #
-# A strategy is one picking rule, one weighting rule, the market hedge on or off, and the estimates: updated, fixed,
-# or the sector factor estimates (the fixed fit plus the sector term in each expected growth rate).
+# A strategy is one picking rule and one weighting rule. Each run sets the market hedge on or off and the estimates:
+# updated, fixed, or the sector factor estimates (the fixed fit plus the sector term in each expected growth rate).
 # The engine (`VLQuantitativeFinancePackage.MPCPortfolio`, the INFORMS v2 method) calls the strategy files in
 # strategies/picking and strategies/weighting. Every trigger picks a new basket and re-plans the book.
 #

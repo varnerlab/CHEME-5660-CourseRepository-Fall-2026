@@ -1,0 +1,52 @@
+% L15a the value at risk (VaR) and the conditional value at risk (CVaR). A histogram of the loss against
+% Treasury bills on the last day, L_p = -NPV_p, over the synthetic markets. A dashed line marks a loss of 0.
+% A solid line marks VaR_alpha: a share alpha of the markets lose at most VaR_alpha (light red bars), and the
+% worst markets, a share 1 - alpha, lose more (darker red bars). A point on the axis marks CVaR_alpha, the
+% average loss on the worst markets.
+%
+% November 30, 2026: drawn in the style of the L15a stress-test schematic (schematic-style.tex), with the same
+% bar colors. The losses are made up: var_bars.py writes them into Fig-L15a-VaR-CVaR-bars.tex, from the same
+% fixed-seed draw as the 200 markets of Fig-L15a-Stress-Test, at alpha = 0.95.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15a-VaR-CVaR-bars.tex}
+
+\begin{document}
+\begin{tikzpicture}
+  % ---------------------------------------------------------------- the losses on the synthetic markets
+  \foreach \a/\b/\c/\tail in \lossbars {
+    \ifnum\tail=1
+      \fill[gdred, fill opacity=0.75] (\a + 0.015, 0) rectangle (\b - 0.015, \c);
+    \else
+      \fill[gdred, fill opacity=0.28] (\a + 0.015, 0) rectangle (\b - 0.015, \c);
+    \fi
+  }
+
+  % ---------------------------------------------------------------- the loss axis and a loss of 0
+  \draw[axis] (\xlow - 0.3, 0) -- (\xhigh + 0.9, 0);
+  \draw[drop, draw=vnink] (\xzero, 0) -- (\xzero, \ytop + 0.25);
+  \node[font=\sffamily\footnotesize, anchor=north] at (\xzero, -0.12) {0};
+  \node[note, anchor=east] at (\xzero - 0.35, -0.32) {$\leftarrow$ gain};
+  \node[note, anchor=west] at (\xzero + 0.35, -0.32) {loss $\rightarrow$};
+  \node[font=\sffamily\small, anchor=north] at (0.5*\xlow + 0.5*\xhigh, -0.85)
+    {loss against Treasury bills on the last day, $L_{p}=-\operatorname{NPV}_{p}$};
+
+  % ---------------------------------------------------------------- the value at risk
+  \draw[draw=vnink, line width=1.4pt] (\xvar, 0) -- (\xvar, \ytop + 0.25);
+  \node[font=\sffamily\small, anchor=south] at (\xvar, \ytop + 0.25) {$\mathrm{VaR}_{\alpha}$};
+  \draw[decorate, decoration={brace, amplitude=5pt}, draw=gdgray, line width=0.8pt]
+    (\xlow, \ytop + 1.0) -- (\xvar - 0.08, \ytop + 1.0);
+  \node[font=\sffamily\small, anchor=south, align=center] at (0.5*\xlow + 0.5*\xvar, \ytop + 1.3)
+    {a share $\alpha$ of the markets:\\loss at most $\mathrm{VaR}_{\alpha}$};
+  \draw[decorate, decoration={brace, amplitude=5pt}, draw=gdgray, line width=0.8pt]
+    (\xvar + 0.08, \ytop + 1.0) -- (\xhigh, \ytop + 1.0);
+  \node[font=\sffamily\small, anchor=south, align=center, text=gdred] at (0.5*\xvar + 0.5*\xhigh, \ytop + 1.3)
+    {the worst markets:\\a share $1-\alpha$};
+
+  % ---------------------------------------------------------------- the conditional value at risk
+  \draw[drop] (\xcvar, 0) -- (\xcvar, 1.5);
+  \node[pt, fill=gdred] at (\xcvar, 0) {};
+  \node[font=\sffamily\small, anchor=west, align=left] at (\xcvar + 0.15, 1.5)
+    {$\mathrm{CVaR}_{\alpha}$: the average loss\\on the worst markets};
+\end{tikzpicture}
+\end{document}

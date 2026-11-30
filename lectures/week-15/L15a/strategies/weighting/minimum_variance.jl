@@ -3,7 +3,7 @@ import VLQuantitativeFinancePackage.MPCPortfolio as MPC # the course backtest en
 """
     weigh_minimum_variance(beta::Vector{Float64}, sigma_e::Vector{Float64}, sigma_m::Float64)::Vector{Float64}
 
-Find the minimum variance weights under the single-index model without trading limits. The model gives the
+Approximate the long-only minimum variance weights under the single-index model without trading limits. The model gives the
 covariance matrix `Σ = sigma_m^2 * beta * beta' + diag(sigma_e.^2)`, and the weights that minimize the variance
 when they add to `1` are `Σ⁻¹ 1 / (1' Σ⁻¹ 1)`. The book holds no short stocks, so each negative weight is set to
 `0.0`, and the other weights are divided by their sum. `sigma_e` and `sigma_m` are in 1/yr.

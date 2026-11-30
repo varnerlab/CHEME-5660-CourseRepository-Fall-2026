@@ -66,8 +66,9 @@
       \quad\Longrightarrow\quad w\propto\Sigma^{-1}e && \text{zero gradient}\\
     \Longrightarrow\quad&\boxed{w=\frac{\Sigma^{-1}e}{\mathbf{1}^{\top}\Sigma^{-1}e}}
   \end{align*}}%
-  The code file then sets each negative weight to $0$ and divides the others by their sum. When no weight is
-  positive, it uses the minimum-variance weights instead.
+  The code file then sets each negative weight to $0$ and divides the others by their sum. The result
+  approximates the long-only maximum-Sharpe weights. When no weight is positive, the code uses the minimum-variance
+  weights instead.
 \end{frame}
 
 \begin{frame}{Under the Trading Limits}
@@ -100,7 +101,7 @@
   The rule's code file is
   \href{\repo/strategies/weighting/maximum_sharpe.jl}{\texttt{strategies/weighting/maximum\_sharpe.jl}}:
   \begin{itemize}\setlength{\itemsep}{0.5em}
-    \item \texttt{weigh\_maximum\_sharpe(alpha, beta, sigma\_e, sigma\_m, g\_market, g\_f)} computes the weights with the single index covariance, before the trading limits. The engine does not call it.
+    \item \texttt{weigh\_maximum\_sharpe(alpha, beta, sigma\_e, sigma\_m, g\_market, g\_f)} computes approximate weights with the single index covariance, before the trading limits. The engine does not call it.
     \item \texttt{MyL15aMaximumSharpeRule} is the type the engine calls. The rule has no settings of its own.
     \item \texttt{MPC.allocate(rule, p)} passes the decision's problem \texttt{p} to the engine's \texttt{MPC.MyTangentRule}, which takes the two steps.
   \end{itemize}

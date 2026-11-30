@@ -1,0 +1,389 @@
+% L15a student companion deck: testing a trading strategy.
+% A strategy as a picking rule and a weighting rule, the backtest (the trading engine, one trading
+% day, the six triggers, the backtest algorithm, and the scores), the stress test (the wealth paths,
+% the stress-test algorithm, the gates, and the value at risk and the conditional value at risk),
+% the two examples, the optional advanced material, and the summary. The Goldman Sachs company profile follows
+% the examples list, as in the lecture.
+%
+% November 30, 2026: first build. The frame order mirrors the lecture notebook, and every slide's
+% content comes from it. The figures are figs/Fig-L15a-Backtest-Day.pdf, figs/Fig-L15a-Stress-Test.pdf,
+% and figs/Fig-L15a-VaR-CVaR.pdf. The disclaimer is slide 2, by instructor preference. The frames
+% staged from L14a in frames-from-L14a.tex are not used, because the lecture no longer teaches
+% the updating section.
+% November 30, 2026: tightening pass. Shorter sentences, labeled lines in place of dense
+% paragraphs, and the same math.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+
+\newcommand{\repo}{https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-15/L15a}
+
+\title{\texorpdfstring{{\vnheavy L15a}}{L15a}: Testing a Trading Strategy}
+\subtitle{CHEME 5660 Cornell University}
+\author{Copyright Jeffrey Varner 2026. All Rights Reserved}
+
+\begin{document}
+
+\vntitlepage
+
+\begin{frame}{Disclaimer and Risks}
+  \vspace{0.6em}
+  \textbf{\ink{Training only.}} This content is for training and informational
+  purposes only. The teaching team does not make, give, or endorse any offer or
+  solicitation to buy or sell securities or derivative products, or provide
+  investment or trading advice or strategy.
+
+  \vspace{1.1em}
+  \textbf{\ink{Risk.}} Trading involves risk and is generally not recommended for
+  those with limited resources, experience, or a low risk tolerance. Past
+  performance does not guarantee future success.
+
+  \vspace{1.1em}
+  \textbf{\ink{Responsibility.}} You are responsible for your investment decisions
+  based on your financial circumstances, objectives, risk tolerance, and
+  liquidity needs.
+\end{frame}
+
+\begin{frame}{Objectives for Today}
+  \vspace{0.3em}
+  {\large\textbf{\ink{How do we know a trading strategy works before we risk real money?}}}
+
+  \vspace{0.4em}
+  We'll test the utility basket and betting against beta (BAB) on the real market and on 200
+  synthetic markets.
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Describe a strategy and the engine that runs it}: a strategy is a picking rule and a
+      weighting rule. The engine runs a strategy day by day, and a trigger starts each new decision.
+    \item \hilite{Backtest two strategies}: run both strategies on the real market, as if we had traded
+      them, and compare their wealth with \texttt{SPY}.
+    \item \hilite{Stress-test two strategies}: run both strategies on many synthetic markets, and test the
+      range of outcomes with gates.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{What You Need to Know}
+  \vspace{0.05em}
+  {\large\textbf{\ink{Core concepts}}}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item A strategy is a picking rule and a weighting rule. The picking rule chooses the tickers, and
+      the weighting rule sets how much wealth goes into each ticker.
+    \item A backtest runs a strategy on past prices, one trading day at a time. A new decision starts
+      only when a trigger fires, and its orders fill at the next open.
+    \item A stress test runs a strategy on many synthetic markets that share the real prices up to a
+      start day. Gates test the typical outcome, how often the strategy fails, and its losses on the
+      worst markets.
+  \end{itemize}
+
+  \vspace{0.2em}
+  {\large\textbf{\ink{For understanding}} \dimmed{(you won't reproduce these)}}
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item How updated estimates give more weight to recent prices.
+    \item How the market hedge limits the portfolio's market sensitivity.
+    \item The settings of the six triggers, such as the 8\% drawdown.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Lectures and Examples}
+  \vspace{0.3em}
+  {\normalsize\textbf{\ink{Lecture:}}\par\small
+  \href{\repo/CHEME-5660-L15a-Lecture-Testing-Trading-Strategies-Fall-2026.ipynb}{\dimmed{CHEME-5660-L15a-Lecture-Testing-Trading-Strategies-Fall-2026.ipynb}}}
+
+  \vspace{0.6em}
+  {\normalsize\textbf{\ink{Examples:}}\par\small
+  \href{\repo/CHEME-5660-L15a-Example-Strategy-Backtest-Fall-2026.ipynb}{\dimmed{CHEME-5660-L15a-Example-Strategy-Backtest-Fall-2026.ipynb}}\par
+  \href{\repo/CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}{\dimmed{CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}}}
+
+  \vspace{0.6em}
+  {\normalsize\textbf{\ink{Review on your own:}}\par\small
+  \href{\repo/CHEME-5660-L15a-Example-Updating-SIM-Gamma-Fall-2026.ipynb}{\dimmed{CHEME-5660-L15a-Example-Updating-SIM-Gamma-Fall-2026.ipynb}}}
+\end{frame}
+
+% ========== Company profile: Goldman Sachs
+\begin{frame}{Company Profile: Goldman Sachs}
+  \href{https://www.goldmansachs.com/our-firm/history/moments/1869-founding-of-gs}{\hilite{Goldman Sachs}} is a
+  global investment bank. It was founded in New York in 1869.
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item \hilite{Fundamental and quantitative investing}: the firm's asset managers pick stocks by
+      studying each company, by rules applied to data, or by a blend of the two.
+    \item \hilite{Quantitative investing at scale}: its quantitative team, founded in 1989, takes ``a large
+      number of small, diversified bets.''
+    \item \hilite{Combining views with the market}: the Black--Litterman model (1990) turns an investor's views,
+      and the confidence in each view, into portfolio weights.
+  \end{itemize}
+  \textbf{\ink{Connection:}} our strategies also decide which stocks to hold and how much of each.
+  \slidenote{Video:}{\href{https://varnerlab.org/watch.html?v=bFo3LhdHZxg}{Will AI Make Markets Less Efficient? (2026)}.}
+\end{frame}
+
+% ========== Backtesting a strategy
+\begin{frame}{Backtesting a Strategy}
+  A \hilite{trading strategy} is a picking rule and a weighting rule:
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item The \hilite{picking rule} chooses the tickers in the basket at each decision.
+    \item The \hilite{weighting rule} sets how much wealth to hold long or short in each ticker.
+  \end{itemize}
+  The \href{\repo/strategies/CHEME-5660-L15a-Strategy-Menu-Fall-2026.ipynb}{strategy menu} describes
+  every rule.
+
+  \vspace{0.6em}
+  Our two strategies share the gamma by sector picking rule, which chooses the stocks with the highest preference
+  weights in each sector. The \hilite{utility basket} weights these stocks by maximizing a utility, such as
+  Cobb--Douglas. \hilite{Betting against beta (BAB)} buys the low-beta stocks and sells the high-beta stocks short.
+
+  \vspace{0.6em}
+  \textbf{\ink{Definition:}} a \hilite{backtest} runs a strategy on past prices, one trading day at a
+  time, as if we had traded it. Each decision uses only the data through that day's close.
+\end{frame}
+
+\begin{frame}{The Trading Engine}
+  The \hilite{trading engine} runs a strategy on real or synthetic prices and records the wealth, the
+  decisions, and the trades. It has two settings:
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Market hedge}: with the hedge on, the engine keeps the portfolio's market sensitivity
+      below a limit. The limit drops when the market falls, and after a steep fall the engine can sell
+      \texttt{SPY} short.
+    \item \hilite{Estimates}: each ticker's fitted single index model gives its preference weight and
+      market sensitivity.
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item \emph{Fixed} estimates keep the 2016 to 2024 fit.
+        \item \emph{Updated} estimates refit at each close, with more weight on recent days.
+        \item \emph{Sector factor} estimates keep the fixed fit and add the recent growth of the stock's
+          sector that the market does not explain.
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{One Trading Day}
+  After each close, the engine values the portfolio and checks the \hilite{triggers}, the rules that
+  start a new decision:
+  \begin{center}
+    \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{../figs/Fig-L15a-Backtest-Day.pdf}
+  \end{center}
+  On most days, no trigger fires, and the engine keeps the portfolio. When a trigger fires, the
+  strategy chooses new holdings, and the orders fill at the next open.
+\end{frame}
+
+\begin{frame}{The Six Triggers}
+  \begin{center}\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{l>{\raggedright\arraybackslash}p{0.59\textwidth}}
+    \textbf{Trigger} & \textbf{Fires when}\\ \hline
+    Scheduled & 21 trading days pass after the last decision.\\
+    Market turn & The market switches between rising and falling.\\
+    Band exit & The wealth leaves the middle 95\% of the last decision's 21-day forecast.\\
+    Drawdown & The wealth falls more than 8\% below its peak.\\
+    Market sensitivity over its limit & With the hedge on, the market sensitivity goes more than 0.1 over
+      its limit.\\
+    Back from cash & 21 trading days pass after a move to cash.\\
+  \end{tabular}
+  \end{center}
+
+  \slidenote{Trading engine notebook:}{\href{\repo/engine/CHEME-5660-L15a-Trading-Engine-Fall-2026.ipynb}{how the engine makes each decision}}
+\end{frame}
+
+\begin{frame}{Backtest Algorithm}
+  \vspace{0.1em}\small
+  \textbf{\ink{Initialize:}} a strategy; the opening prices $O_{i}(t)$ and closing prices $S_{i}(t)$ of
+  the tickers $i=1,2,\dots,N$ and the risk-free growth rate $g_{f}(t)$ on the trading days
+  $t=0,1,\dots,T$; the starting wealth $W_{0}$; and the time step $\Delta t=1/252$ year. Start in
+  cash: $c\gets W_{0}$ and $n_{i}\gets 0$ shares of each ticker.
+
+  \vspace{0.3em}
+  \textbf{\ink{For each trading day}} $t=0,1,\dots,T$:
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item \hilite{Fill}: if orders $\Delta n_{i}$ are queued, trade them at the open:
+      $n_{i}\gets n_{i}+\Delta n_{i}$ and $c\gets c-\sum_{i}\Delta n_{i}\,O_{i}(t)-C(t)$, with the
+      trading cost (USD)
+      \begin{equation*}
+        C(t)=\sum_{i}\left(0.0005+0.001\,\frac{\lvert\Delta n_{i}\rvert}{\bar{v}_{i}}\right)\lvert\Delta n_{i}\rvert\,O_{i}(t)
+      \end{equation*}
+      Each order pays half the bid-ask spread, 0.05\% of its value, plus a price impact that grows
+      with its size compared with $\bar{v}_{i}$, the ticker's average daily volume over the last 63
+      trading days. Hedge orders in \texttt{SPY} pay only the half spread.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Backtest Algorithm (continued)}
+  \vspace{0.1em}\small
+  \textbf{\ink{For each trading day}} $t=0,1,\dots,T$:
+  \begin{enumerate}\setcounter{enumi}{1}\setlength{\itemsep}{0.4em}
+    \item \hilite{Value and update}: if $t>0$, grow positive cash, $c\gets c\,e^{g_{f}(t)\Delta t}$, and
+      pay the borrowing fee of 0.75\% per year on the short positions:
+      \begin{equation*}
+        c\gets c-0.0075\,\Delta t\sum_{i:\,n_{i}<0}\lvert n_{i}\rvert\,S_{i}(t)
+      \end{equation*}
+      Value the portfolio, $W(t)\gets c+\sum_{i}n_{i}\,S_{i}(t)$. With updated estimates, refit the
+      estimates with today's growth rates.
+    \item \hilite{Decide}: if $t=0$ or a trigger fires, the strategy chooses the target shares
+      $n_{i}^{\star}$ from the data through today's close, and the engine queues
+      $\Delta n_{i}\gets n_{i}^{\star}-n_{i}$ for the next open. Otherwise, keep the holdings.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} the wealth $W(t)$, the decisions with their triggers, and the trades.
+\end{frame}
+
+\begin{frame}{Scoring a Backtest}
+  We score each backtest with three numbers:
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Sharpe ratio}: the average growth rate of the wealth above the risk-free rate, divided
+      by the volatility of the wealth.
+    \item \hilite{Largest drawdown}: the largest fall of the wealth below an earlier peak, as a fraction
+      of that peak.
+    \item \hilite{Net present value (NPV)}: the wealth on the last day, discounted to the start day at the
+      risk-free rate, minus the starting wealth. A positive NPV means the strategy beat the same
+      investment at the risk-free rate.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Example: Backtest Two Strategies}
+  \vspace{0.3em}
+  Does a strategy beat \texttt{SPY} on the real market? Let's backtest two strategies:
+
+  \vspace{0.8em}
+  {\normalsize\textbf{\ink{Example:}}\par\small
+  \href{\repo/CHEME-5660-L15a-Example-Strategy-Backtest-Fall-2026.ipynb}{\dimmed{CHEME-5660-L15a-Example-Strategy-Backtest-Fall-2026.ipynb}}}
+
+  \vspace{0.8em}
+  We backtest both strategies, compare their wealth with \texttt{SPY}, and check whether the preference
+  weights favor low-beta stocks, as BAB does.
+
+  \vspace{0.6em}
+  We also compare both strategies with saved backtests of every strategy on the menu, and run the
+  utility basket with updated estimates.
+\end{frame}
+
+% ========== Stress-testing a strategy
+\begin{frame}{Stress-Testing a Strategy}
+  A backtest runs on the one price history we have. With different prices, the same strategy could
+  end with more or less wealth.
+
+  \vspace{0.8em}
+  \textbf{\ink{Definition:}} a \hilite{stress test} runs a strategy on many synthetic markets that
+  share the real history up to a start day and differ after it.
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Generator}: any model that simulates prices can draw the future of each market. Ours
+      is the general factor model that we built previously with JumpHMM.
+    \item \hilite{Gates}: the success criteria that the range of outcomes must pass.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Stress-Test Wealth Paths}
+  Each synthetic market gives one wealth path, and every path starts from $W_{0}$:
+  \begin{center}
+    \includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{../figs/Fig-L15a-Stress-Test.pdf}
+  \end{center}
+  The darker red paths end below $W_{0}$ invested in Treasury bills (the dashed line). We count these
+  markets as failures.
+\end{frame}
+
+\begin{frame}{Stress-Test Algorithm}
+  \vspace{0.1em}\small
+  \textbf{\ink{Initialize:}} a strategy; the real history through the start day $t=0$, ending with the
+  closing prices $S_{i}(0)$ of the tickers $i=1,2,\dots,N$; a generator $\mathcal{G}$; the starting
+  wealth $W_{0}$; the risk-free growth rate $g_{f}$; the number of markets $P$ and of synthetic days
+  $T$; the time step $\Delta t=1/252$ year; and the reference year $\tau=1$ year.
+
+  \vspace{0.3em}
+  \textbf{\ink{For each market}} $p=1,2,\dots,P$:
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \hilite{Draw}: for each day $t=1,2,\dots,T$, draw the growth rates
+      $\left(g_{1}(t),\dots,g_{N}(t)\right)\gets\mathcal{G}$ and compound each price,
+      $S_{i}(t)\gets S_{i}(t-1)\exp\left(g_{i}(t)\,\Delta t\right)$. Each synthetic day has one price, so
+      $O_{i}(t)=S_{i}(t)$.
+    \item \hilite{Trade}: run the strategy on market $p$ with the trading engine, from
+      $W(0)\gets W_{0}$ in cash, with the first decision at the last real close. Each day takes the
+      backtest steps (fill, value and update, decide) and gives the wealth $W(t)$ at the close.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Stress-Test Algorithm (continued)}
+  \vspace{0.1em}\small
+  \textbf{\ink{For each market}} $p=1,2,\dots,P$:
+  \begin{enumerate}\setcounter{enumi}{2}
+    \item \hilite{Score}: compute the growth rates of the wealth,
+      $g_{W}(t)\gets\frac{1}{\Delta t}\ln\left(W(t)/W(t-1)\right)$, with sample mean $\bar{g}_{W}$ and
+      standard deviation $\sigma_{g,W}$. Record the scores of market $p$, such as:
+      \begin{align*}
+        \mathrm{SR}_{p} &\gets \sqrt{\tau/\Delta t}\,\frac{\bar{g}_{W}-g_{f}}{\sigma_{g,W}} && \text{Sharpe ratio}\\
+        D_{p} &\gets \max_{0\leq t\leq T}\left(1-\frac{W(t)}{\max_{0\leq s\leq t}W(s)}\right) && \text{largest drawdown}\\
+        W_{p}(T) &\gets W(T) && \text{wealth on the last day}\\
+        \operatorname{NPV}_{p} &\gets -W_{0}+W(T)\,e^{-g_{f}T\Delta t} && \text{net present value}
+      \end{align*}
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} the $P$ values of each score, which the gates test.
+\end{frame}
+
+\begin{frame}{Gates}
+  A gate turns the $P$ values of one score into a pass or a fail. A strategy passes the stress test
+  when it passes every gate. Gates test three things:
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{The typical outcome}: a gate tests the median of a score, such as the Sharpe ratio or
+      the NPV. A gate can also compare the median wealth on the last day with a benchmark's.
+    \item \hilite{How often the strategy fails}: the failure rate is the share of markets with
+      $\operatorname{NPV}_{p}<0$, where the strategy ended below $W_{0}$ invested at the risk-free rate.
+    \item \hilite{How much the strategy loses on the worst markets}: with the loss
+      $L_{p}=-\operatorname{NPV}_{p}$, the value at risk $\mathrm{VaR}_{\alpha}$ is the loss that only a
+      share $1-\alpha$ of the markets exceed. The conditional value at risk $\mathrm{CVaR}_{\alpha}$ is
+      the average loss on the markets with $L_{p}\geq\mathrm{VaR}_{\alpha}$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Value at Risk and Conditional Value at Risk}
+  Each bar counts the markets whose loss falls in its range. The failures lie right of $0$:
+  \begin{center}
+    \includegraphics[width=\textwidth,height=0.57\textheight,keepaspectratio]{../figs/Fig-L15a-VaR-CVaR.pdf}
+  \end{center}
+  The darker red bars hold the worst markets, a share $1-\alpha$. The red point marks
+  $\mathrm{CVaR}_{\alpha}$, the average loss on these markets.
+\end{frame}
+
+\begin{frame}{Example: Stress-Test Two Strategies}
+  \vspace{0.3em}
+  You choose each gate's limit to match your risk tolerance, such as a median Sharpe ratio of at least
+  0.3. Let's stress-test both strategies:
+
+  \vspace{0.8em}
+  {\normalsize\textbf{\ink{Example:}}\par\small
+  \href{\repo/CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}{\dimmed{CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}}}
+
+  \vspace{0.8em}
+  We stress-test both strategies on 200 synthetic markets, test them with five gates, and measure their
+  losses on the worst markets.
+
+  \vspace{0.6em}
+  Then we test the utility basket again with the market hedge on.
+\end{frame}
+
+\begin{frame}{Optional Advanced Material}
+  \vspace{0.2em}
+  {\normalsize\textbf{\ink{The daily update of the single index model:}} \dimmed{advanced/ewls/}\par
+  \href{\repo/advanced/ewls/CHEME-5660-L15a-Derivation-EWLS-Update-Fall-2026.ipynb}{\dimmed{CHEME-5660-L15a-Derivation-EWLS-Update-Fall-2026.ipynb}}}
+
+  \vspace{0.6em}
+  We derive the daily update behind the updated estimates, called exponentially weighted least
+  squares. The update keeps a few running sums and changes them at each close, so that older days
+  count less. We also show how the 2016 to 2024 fit sets the starting values of the sums.
+\end{frame}
+
+\begin{frame}{Summary}
+  We compared the utility basket and BAB, two strategies that share a picking rule. We described the
+  engine that runs them, then backtested and stress-tested both.
+
+  \vspace{0.2em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \hilite{A strategy is a picking rule and a weighting rule}: the engine ran each strategy one
+      trading day at a time, and made a new decision only when a trigger fired.
+    \item \hilite{A backtest gives one historical outcome}: we ran both strategies on the real market and
+      compared their wealth with \texttt{SPY}. Each decision used only the data through that day's close.
+    \item \hilite{A stress test gives a range of outcomes}: gates tested the typical outcome, how often
+      each strategy failed, and its losses on the worst markets.
+  \end{itemize}
+  \vspace{0.2em}
+  Before we risk real money, we can also paper trade a strategy at live market prices.
+\end{frame}
+
+\end{document}

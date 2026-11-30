@@ -1,12 +1,15 @@
 % L15a the stress test. A fan of synthetic wealth paths, all starting from the starting wealth W0 on the
 % start day (dashed line), one for each synthetic market from the generator, over one synthetic year.
-% A path that ends below W0 is drawn in the darker failure red of the histogram, the others in light red.
+% A dashed line rises from W0 with Treasury bills. A path that ends below it has a negative NPV and is drawn
+% in the darker failure red of the histogram, the others in light red.
 % At the right edge: a sideways histogram of the wealth on the last day over the markets, with the
-% bars below W0 (the failures) shaded darker red, and a tick at the median.
+% bars below Treasury bills (the failures) shaded darker red, and a tick at the median.
 %
 % November 26, 2026: drawn in the style of the L13a schematics (schematic-style.tex). The real price
 % history to the left of the start day was removed the same day, so that wealth does not read as a
 % continuation of a price.
+% November 30, 2026: the failure line moved from W0 to the wealth of Treasury bills on the last day, because
+% W0 and the wealth on the last day are amounts on different dates (the failure gate tests NPV < 0).
 % The paths are made up: stress_paths.py writes them into Fig-L15a-Stress-Test-paths.tex (a fixed-seed
 % draw, not the stress test). No calendar date appears, because the start day moves with the data.
 \documentclass[tikz,border=6pt]{standalone}
@@ -15,7 +18,7 @@
 
 \begin{document}
 \begin{tikzpicture}[
-  % the paths match the bars: darker red for a path that ends below W0, light red for the others
+  % the paths match the bars: darker red for a path that ends below Treasury bills, light red for the others
   fanok/.style={draw=gdred, line width=0.6pt, line join=round, draw opacity=0.32},
   fanfail/.style={draw=gdred, line width=0.6pt, line join=round, draw opacity=0.8},
 ]
@@ -24,10 +27,10 @@
   \draw[decorate, decoration={brace, amplitude=4pt, mirror}, draw=gdgray, line width=0.8pt] (1.75, 0.25) -- (12.95, 0.25);
   \node[note, anchor=north] at (7.35, 0.08) {one synthetic year: 252 trading days};
 
-  % ---------------------------------------------------------------- the start day and the starting wealth
+  % ---------------------------------------------------------------- the start day, the starting wealth, and Treasury bills
   \draw[drop] (1.7, 0.45) -- (1.7, 6.75);
-  \draw[drop, draw=vnink] (1.7, 2.2) -- (15.7, 2.2);
-  \node[font=\sffamily\small, anchor=east] at (1.55, 2.2) {start day};
+  \draw[drop, draw=vnink] (1.7, 2.2) -- (13.0, \ybills) -- (15.7, \ybills); % W0 in Treasury bills over the year
+  \node[font=\sffamily\small, anchor=east] at (1.55, 2.2) {$W_{0}$ on the start day};
 
   % ---------------------------------------------------------------- the synthetic markets
   \fanpaths
@@ -47,7 +50,7 @@
   \node[font=\sffamily\small, anchor=south, align=center] at (14.5, 6.8) {wealth on the last day};
   \draw[draw=vnink, line width=1.4pt] (13.45, \ymedian) -- (15.7, \ymedian);
   \node[font=\sffamily\footnotesize, anchor=west] at (15.8, \ymedian) {median};
-  \node[font=\sffamily\footnotesize, anchor=west] at (15.8, 2.2) {starting wealth $W_{0}$};
-  \node[font=\sffamily\footnotesize, anchor=west, align=left, text=gdred] at (15.8, 1.35) {failures:\\end below $W_{0}$};
+  \node[font=\sffamily\footnotesize, anchor=west] at (15.8, \ybills) {Treasury bills ($\operatorname{NPV}=0$)};
+  \node[font=\sffamily\footnotesize, anchor=west, align=left, text=gdred] at (15.8, 1.35) {failures:\\end below\\Treasury bills};
 \end{tikzpicture}
 \end{document}
