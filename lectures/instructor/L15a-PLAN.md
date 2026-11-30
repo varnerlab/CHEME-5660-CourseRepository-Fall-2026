@@ -87,7 +87,9 @@ Spec: `lectures/instructor/L15a-DESIGN.md` (approved by Jeff 11-25). Not committ
     but draw the same numbers). The runner also saves each market's TLT closes, so the stress example can compute
     the practicum's 60/40 benchmark (60% SPY, 40% TLT, rebalanced on the first trading day of each month).
   - *Same in both:* 200 paths × 252 days from the 2026-11-24 closes; the five gates and their limits (median Sharpe
-    ≥ 0.3, median drawdown ≤ 25%, failure rate ≤ 10%, median terminal wealth ≥ the comparison, median NPV ≥ 0); the
+    ≥ 0.3, median drawdown ≤ 25%, failure rate ≤ 10%, median terminal wealth ≥ the comparison, median NPV ≥ 0;
+    changed 11-30: a failure is NPV < 0, and the CVaR of the loss against T-bills at level 0.95 ≤ 20% of W_0
+    replaces the median NPV, in the practicum and the L15a examples); the
     Sharpe ratio (mean daily excess growth over its volatility, annualized); the drawdown; NPV = W_T exp(−Σ r Δt) − W_0
     over the 252 days; updated estimates carried from the fit through 2025–2026 into the synthetic year; EWLS
     half-life 63 days and prior weight 63 days; 5/25/50/75/95 percentile bands.
@@ -96,6 +98,29 @@ Spec: `lectures/instructor/L15a-DESIGN.md` (approved by Jeff 11-25). Not committ
     and the SPY and TLT closes.
   - *Fill price:* L15a decides after the 2026-11-24 close and fills at the first synthetic price; the practicum buys
     at the first synthetic close, so both fill at the same price.
+- **Strategies to run in lecture and the Goldman Sachs profile (11-30).**
+  - *Commented-out pairs* in both examples' constants cells (BAB stays the second strategy): hand-picked l8b_15
+    with equal weight, Cobb-Douglas, or CES on weights; hand-picked l8b_13 with maximum Sharpe; liquid gamma with
+    equal weight. Each beat SPY on the real market (fixed estimates, hedge off), and each fails the stress test's
+    failure-rate gate. Only deterministic picking rules were screened, so a lucky seed is never shown. A switch
+    reruns in about 11 s in the backtest example and under 1 s in the stress example.
+  - *Picking matters more than weighting:* with the picking rule fixed, the four utility rules differ by at most
+    about 7,000 USD of NPV; equal weight beats all four under every picking rule on the real market, but not in
+    the stress test. Jeff's message: the companies you hold matter more than the weights.
+  - *Profile:* Goldman Sachs, after Examples, for the trade-off between fundamental and quantitative investing
+    (GSAM's two approaches, QIS since 1989, Black–Litterman 1990). A research bullet links Black and Litterman
+    (1992), the only Goldman paper; a separate bullet, "Research outside the firm," links Michaud (1989), Grinold
+    (1989), DeMiguel, Garlappi, and Uppal (2009), Frazzini and Pedersen's BAB (2014), and Asness, Frazzini, and
+    Pedersen (2019), with the line that Asness ran GSAM's quantitative research before co-founding AQR in 1998 (AQR
+    leadership and about-us pages); every DOI was checked on Crossref. The video was checked with oEmbed as Goldman's own
+    channel. Scandals and the 2007 quant losses are left out under the profile rule.
+- **Week-15.0 release also bumps week-13 and week-14 (Jeff, 11-30).** Tag week-13.3 and week-14.4 with week-15.0, so that
+  the 11-30 link-audit fixes ship. In L13b, the two lecture links, the derivation link, and the deck links point to the
+  SectorFactor example, which moved to L14a in `0b19d9a`. They now go to its GitHub URL. Also in L13b: the one-minute
+  notebook's `Date(...)` anchor and the AQR application-window line. In L14a: the BrokerCheck link, the 2022 video
+  year (lecture and deck), "check an account and send orders", and the removed "20 countries" clause. Both decks
+  were rebuilt. The State Street video bullet keeps its careers-page link, by Jeff's decision. Commit these edits
+  before tagging, and follow the release checklist for each bundle.
 - **Practicum alignment (Jeff, 11-26: "yes go ahead, use fixed").** Everything outside the engine is the same as the
   practicum's; the engines differ by design, and the lecture says how in one table.
   - *Naming:* the estimates setting is `"fixed"` or `"updated"` ("frozen" is gone from the engine, tests, and scripts).
@@ -114,7 +139,10 @@ Spec: `lectures/instructor/L15a-DESIGN.md` (approved by Jeff 11-25). Not committ
     - The refit moves every synthetic market. Besides DOW and SMCI, it changes the IT and Materials factors and,
       through the Cholesky order, the Real Estate and Utilities series (4 of 11 sector models), `chol_L`, `μ`, every
       ticker's sector loadings, and every own-part model. The market model and the other 7 sector models stay.
-  - *Monday runbook (after the practicum session sends the two SHA-1s):*
+  - *Monday runbook: SKIPPED (Jeff, 11-30: "skip the re-run and go with the Nov 24 data").* L15a releases on the
+    2026-11-24 prices and generator, the same files (same SHA-1s) as the practicum's on 11-30. The steps below are kept
+    for reference only. The stress example's gate text no longer mentions sector factor estimates.
+  - *Former Monday runbook (after the practicum session sends the two SHA-1s):*
     1. Copy `data/prices.jld2` and `data/generator.jld2` from the practicum byte for byte, check both SHA-1s, and
        update `data/SOURCE.md` (commit, checksums).
     2. Set `_BACKTEST_STOP = Date(2026, 11, 30)` in `scripts/setup.jl`. The synthetic year follows the last loaded

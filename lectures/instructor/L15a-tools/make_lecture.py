@@ -143,7 +143,7 @@ We test a strategy first on the real market. Each trading day of the test follow
 
 {figure("Fig-L15a-Backtest-Day", 860, ALT_BACKTEST)}
 
-> __Definition (backtest):__ A backtest runs a strategy on past market data, one trading day at a time, as if we had traded it. On each day, the strategy uses only the data through that day, and its orders fill at the next day's opening prices.
+> __Definition (backtest):__ A backtest runs a strategy on past market data, one trading day at a time, as if we had traded it. Each decision uses only the data through that day's close.
 
 ### Backtest Algorithm
 __Initialize__: Given a strategy; the prices, volumes, and Treasury bill rates of the training and backtest days; the estimates of the single index model of each stock on the day before the backtest starts; and the starting wealth $W_{{0}}$, all in cash. The first decision comes after the close of the first day.

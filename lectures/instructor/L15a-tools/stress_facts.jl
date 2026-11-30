@@ -21,8 +21,8 @@ end
 off = pick(runs, "gamma by sector", "Cobb-Douglas", false, "fixed", 5660)
 on = pick(runs, "gamma by sector", "Cobb-Douglas", true, "fixed", 5660)
 println("fund A rows: off ", nrow(off), " on ", nrow(on))
-g_off = five_gates(off, c6040[off.path_id]; W0=W0, sharpe_limit=0.3, drawdown_limit=0.25, failure_limit=0.10)
-g_on = five_gates(on, c6040[on.path_id]; W0=W0, sharpe_limit=0.3, drawdown_limit=0.25, failure_limit=0.10)
+g_off = five_gates(off, c6040[off.path_id]; W0=W0, sharpe_limit=0.3, drawdown_limit=0.25, failure_limit=0.10, cvar_limit=0.20, level=0.95)
+g_on = five_gates(on, c6040[on.path_id]; W0=W0, sharpe_limit=0.3, drawdown_limit=0.25, failure_limit=0.10, cvar_limit=0.20, level=0.95)
 println(g_off); println(g_on)
 b = Float64.(bands["gamma by sector | Cobb-Douglas | hedge off | fixed"])
 bo = Float64.(bands["gamma by sector | Cobb-Douglas | hedge on | fixed"])
@@ -56,7 +56,7 @@ for c in eachrow(combos)
         q = pick(runs, c.picking, c.weighting, c.hedge, "fixed", c.seed)
         comp = q.terminal
     end
-    g = five_gates(r, comp; W0=W0, sharpe_limit=0.3, drawdown_limit=0.25, failure_limit=0.10)
+    g = five_gates(r, comp; W0=W0, sharpe_limit=0.3, drawdown_limit=0.25, failure_limit=0.10, cvar_limit=0.20, level=0.95)
     push!(passed, all(g.passed))
     push!(failed_gates, join(g.gate[.!g.passed], "; "))
 end
@@ -68,7 +68,7 @@ println(combine(groupby(combos, :picking), :passed => sum, nrow))
 fails = combine(groupby(combos, :failed), nrow)
 sort!(fails, :nrow, rev=true); println(first(fails, 15))
 println("--- each gate over the menu")
-for gname in ["median Sharpe ratio", "median largest drawdown", "failure rate", "median wealth on the last day (USD)", "median NPV (USD)"]
+for gname in ["median Sharpe ratio", "median largest drawdown", "failure rate", "median wealth on the last day (USD)", "CVaR of the loss (share of W0)"]
     println(rpad(gname, 40), " fail ", count(occursin.(gname, combos.failed)))
 end
 println("fail only the failure rate: ", count(combos.failed .== "failure rate"))
