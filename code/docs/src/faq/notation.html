@@ -4006,6 +4006,26 @@
 <td>1; 1</td>
 </tr>
 <tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>p</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">W_p(T)</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>p</mi></msub><annotation encoding="application/x-tex">L_p</annotation></semantics></math></td>
+<td>Wealth of the strategy on the last day of market <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>, and its loss on that market, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>p</mi></msub><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mo>−</mo><msub><mi>W</mi><mi>p</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">L_p=W_0-W_p(T)</annotation></semantics></math>.</td>
+<td>USD; USD</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></td>
+<td>Level of the value at risk and the conditional value at risk, a share between 0 and 1, such as <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.95</mn></mrow><annotation encoding="application/x-tex">\alpha=0.95</annotation></semantics></math>.</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">R</mi></mrow><mi>α</mi></msub><annotation encoding="application/x-tex">\mathrm{VaR}_\alpha</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">R</mi></mrow><mi>α</mi></msub><annotation encoding="application/x-tex">\mathrm{CVaR}_\alpha</annotation></semantics></math></td>
+<td>Value at risk: the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math> quantile of the losses <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>L</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">L_1,\dots,L_P</annotation></semantics></math>, which only a share <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">1-\alpha</annotation></semantics></math> of the markets exceed. Conditional value at risk: the average loss on the markets with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>p</mi></msub><mo>≥</mo><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">R</mi></mrow><mi>α</mi></msub></mrow><annotation encoding="application/x-tex">L_p\geq\mathrm{VaR}_\alpha</annotation></semantics></math>.</td>
+<td>USD; USD</td>
+</tr>
+<tr class="even">
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>α</mi></msub><annotation encoding="application/x-tex">P_\alpha</annotation></semantics></math> (example)</td>
+<td>Number of markets whose loss is at least <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">R</mi></mrow><mi>α</mi></msub><annotation encoding="application/x-tex">\mathrm{VaR}_\alpha</annotation></semantics></math>: the markets that the CVaR averages.</td>
+<td>1</td>
+</tr>
+<tr class="odd">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math> (derivation notebook)</td>
 <td>Half-life of the weights, with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>=</mo><msup><mn>2</mn><mrow><mo>−</mo><mn>1</mn><mi>/</mi><mi>H</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\phi=2^{-1/H}</annotation></semantics></math>. The trading engine uses <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>63</mn></mrow><annotation encoding="application/x-tex">H=63</annotation></semantics></math>.</td>
 <td>Trading days</td>
@@ -4058,8 +4078,8 @@
 <tbody>
 <tr class="odd">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></td>
-<td>Tail index; regression significance level; Dirichlet concentration; SIM intercept; parameter of a standard utility form; histories per agent in the minority game.</td>
-<td>L3a; L4b; L5b-L6a; L6b-L7b; L7b; L12a</td>
+<td>Tail index; regression significance level; Dirichlet concentration; SIM intercept; parameter of a standard utility form; histories per agent in the minority game; level of the value at risk.</td>
+<td>L3a; L4b; L5b-L6a; L6b-L7b; L7b; L12a; L15a</td>
 </tr>
 <tr class="even">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math></td>
