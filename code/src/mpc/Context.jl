@@ -5,7 +5,7 @@
 
 Market-data-only precomputation for one settings group. `rows` are the run's market-data rows;
 `G` is the ξ gain (dimensionless); `ξ` (dimensionless) and `g̃` (yr⁻¹) are per market-data row;
-`sim` is the online SIM path; `γ` (yr⁻¹) is `length(rows) × tickers`; `pool` holds, per run row,
+`sim` is the online SIM path; `γ` (dimensionless) is `length(rows) × tickers`; `pool` holds, per run row,
 the hedge-pool ticker indices; `X` is the excess-growth window matrix (yr⁻¹) for the bandit.
 `fm` holds the forecast models of the factor forecast (method v2), or `nothing` for runs that use the GBM forecast.
 """

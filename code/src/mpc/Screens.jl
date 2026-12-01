@@ -142,7 +142,7 @@ at most `N` names), sectors in sorted-name order.
 - `MyBanditScreen`: per-sector bandit on `X` (excess growth rates, yr⁻¹, from `excess_growth_windows`
   with the screen's `horizon`). Training windows start on days `t-lookback+1-horizon … t-horizon`, so every
   window ends in `(t-lookback, t]`. Seed of sector rank `s`: `_stream_seed(seed, md.dates[t], s)`.
-- `MyGammaScreen`: the `N` highest `γ_t` (yr⁻¹) per sector, ties by column index.
+- `MyGammaScreen`: the `N` highest `γ_t` (dimensionless) per sector, ties by column index.
 - `MyRandomScreen`: one `MersenneTwister(_stream_seed(seed, md.dates[t], 0))` stream, sectors in order.
 """
 function pick(screen::MyBanditScreen, md::MyMarketData, t::Int; X::AbstractMatrix,
@@ -217,7 +217,7 @@ end
 """
     MyGlobalGammaScreen <: AbstractScreen
 
-The `K` highest-γ names (yr⁻¹) over the whole universe. Field: `K` (names, ≥ 1).
+The `K` highest-γ names (γ dimensionless) over the whole universe. Field: `K` (names, ≥ 1).
 """
 mutable struct MyGlobalGammaScreen <: AbstractScreen
     K::Int
@@ -227,7 +227,7 @@ end
 """
     MyLiquidGammaScreen <: AbstractScreen
 
-The `K` highest-γ names (yr⁻¹) within the liquid shortlist. Fields: `K` (names, ≥ 1), `shortlist`
+The `K` highest-γ names (γ dimensionless) within the liquid shortlist. Fields: `K` (names, ≥ 1), `shortlist`
 (names kept by median dollar volume), `window` (trading days of the dollar-volume median).
 """
 mutable struct MyLiquidGammaScreen <: AbstractScreen
@@ -299,7 +299,7 @@ build(::Type{MyGlobalRandomScreen}, d::NamedTuple)::MyGlobalRandomScreen = MyGlo
 build(::Type{MyLiquidRandomScreen}, d::NamedTuple)::MyLiquidRandomScreen = MyLiquidRandomScreen(d.K, d.shortlist, d.window)
 build(::Type{MyFixedScreen}, d::NamedTuple)::MyFixedScreen = MyFixedScreen(collect(String, d.tickers))
 
-# The K highest γ_t (yr⁻¹) among `pool`, ties by column index; sorted columns.
+# The K highest γ_t (dimensionless) among `pool`, ties by column index; sorted columns.
 function _top_gamma(pool::Vector{Int}, γ_t::AbstractVector, K::Int)::Vector{Int}
     order = sortperm(collect(zip(-γ_t[pool], pool)))
     return sort(pool[order[1:min(K, length(pool))]])
@@ -310,7 +310,7 @@ end
 
 Sorted column indices of `min(K, eligible)` names. `N` is ignored. All use data dated ≤ `t` only.
 
-- `MyGlobalGammaScreen`: the `K` highest `γ_t` (yr⁻¹), ties by column index.
+- `MyGlobalGammaScreen`: the `K` highest `γ_t` (dimensionless), ties by column index.
 - `MyLiquidGammaScreen`: the same, within `liquid_shortlist(md, t; size=shortlist, window)`.
 - `MyCorrGammaScreen`: walk the global γ ranking; accept j if `cor(gⱼ, gₐ) ≤ corr_max` for every
   accepted a, where g is the daily growth rate `ln(close[k]/close[k-1])/Δt` (yr⁻¹), Δt = 1/252, for
@@ -380,7 +380,7 @@ end
 """
     short_candidates(γ_t::AbstractVector, md::MyMarketData; N::Int, exclude::AbstractVector{Int}=Int[])::Vector{Int}
 
-130/30 short candidates: per sector, the up to `N` names with `γ_t < 0` (yr⁻¹) that are not in
+130/30 short candidates: per sector, the up to `N` names with `γ_t < 0` (dimensionless) that are not in
 `exclude`, most negative first (ties by column index). Returns sorted column indices.
 """
 function short_candidates(γ_t::AbstractVector, md::MyMarketData; N::Int,
