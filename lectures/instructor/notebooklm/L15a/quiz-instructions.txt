@@ -1,0 +1,13 @@
+L15a Self-Check: Testing a Trading Strategy
+
+This is an ungraded self-check on the three core concepts from L15a:
+
+1. A strategy is a picking rule and a weighting rule. The picking rule chooses the tickers to hold, and the weighting rule sets how much of the wealth goes into each ticker.
+2. A backtest runs a strategy on past prices, one trading day at a time. The trading engine values the portfolio at each close, starts a new decision only when a trigger fires, and fills the orders at the next open.
+3. A stress test runs the same strategy on many synthetic markets that share the real prices up to a start day. Gates test the typical outcome, how often the strategy fails, and how much it loses on the worst markets.
+
+There are 14 multiple-choice questions, each with a short explanation. Take it as many times as you like; it does not count toward your grade.
+
+Keep the lecture and the backtest and stress-test examples open while you work. Every number used in a question is given in the question. You will not need to explain how updated estimates weight recent prices, how the market hedge works, or the settings of the six triggers.
+
+The questions were written from the course materials. If you think an answer is wrong, post it on the course discussion board.
