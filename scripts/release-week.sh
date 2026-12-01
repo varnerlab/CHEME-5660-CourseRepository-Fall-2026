@@ -64,8 +64,11 @@ else
 fi
 # One-off exceptions to the rule. week-13.1 was re-cut on November 17, 2026 as
 # an L13a-only update; L13b first ships in week-13.2 with the complete week.
+# week-15.1 (December 1, 2026) is an L15a-only update because L15b is not ready; L15b
+# first ships in week-15.2 with the complete week.
 case "$TAG" in
   week-13.1) COUNT=1 ;;
+  week-15.1) COUNT=1 ;;
 esac
 INCLUDED=("${MEETINGS[@]:0:$COUNT}")
 if (( COUNT == ${#MEETINGS[@]} )); then COMPLETE=true; else COMPLETE=false; fi
