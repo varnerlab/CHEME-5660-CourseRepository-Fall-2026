@@ -124,6 +124,7 @@ rsync -a \
   --exclude '*.xdv' \
   --exclude 'tmp/' \
   --exclude 'apidata.toml' \
+  --exclude 'data/live/' \
   ${RSYNC_EXCLUDES[@]+"${RSYNC_EXCLUDES[@]}"} \
   "$WEEK_DIR" "$BUILD/lectures/"
 

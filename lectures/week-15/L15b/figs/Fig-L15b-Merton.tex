@@ -1,0 +1,59 @@
+% L15b Merton's model of default. The firm's assets A(t) follow GBM from A(0). The face value of the debt D is
+% due at the maturity T (red dashed line). Only the asset value at T counts: a path that ends at or above D pays
+% the debt, and the equity holders keep A(T) - D (ink). A path that ends below D defaults, and the bondholders take
+% the assets (red). The sideways density at T is the distribution of A(T), and its red area below D is the
+% real-world default probability.
+%
+% November 30, 2026: drawn in the style of the L15a schematics (schematic-style.tex), with the axes and curves of
+% the L10b profit diagrams. The two paths and the density are made up: merton_paths.py (seed 5660, A(0) = 100,
+% drift 0.08/yr, volatility 0.30/sqrt(yr), T = 1 yr, D = 80) writes them into Fig-L15b-Merton-paths.tex, and
+% asserts that the red area matches the closed-form default probability (0.195). The settings match the notation
+% of CHEME-5660-L15b-Example-Credit-Risk-Fall-2026.ipynb (A(t), D, T, q_P).
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15b-Merton-paths.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  barrier/.style={draw=gdred, line width=1.0pt, dash pattern=on 4pt off 2.5pt},
+  maturity/.style={draw=gdgray, line width=0.8pt, dash pattern=on 3pt off 2pt},
+  redpt/.style={pt, draw=gdred},
+]
+  % ---------------------------------------------------------------- axes
+  \draw[axis] (0, 0) -- (0, 6.4);
+  \draw[axis] (0, 0) -- (9.6, 0);
+  \node[anchor=south west, inner sep=2pt] at (0.08, 6.4) {firm's assets $A(t)$ (USD)};
+  \node[anchor=north, inner sep=2pt] at (4.5, -0.12) {time $t$ (years)};
+  \node[anchor=north, inner sep=2pt] at (0, -0.12) {$0$};
+
+  % ---------------------------------------------------------------- the maturity and the face value of the debt
+  \draw[maturity] (\xT, 0) -- (\xT, \yTop);
+  \draw[spine] (\xT, -0.08) -- (\xT, 0.08);
+  \node[anchor=north, inner sep=2pt] at (\xT, -0.12) {maturity $T$};
+
+  % ---------------------------------------------------------------- the density of A(T), sideways at T
+  \fill[redfill] (\xT, 0.042) -- plot coordinates {\densityTail} -- (\xT, \yD) -- cycle;
+  \draw[series, draw=gdred, line width=1.0pt] plot coordinates {\densityTail};
+  \draw[series, line width=1.0pt] plot coordinates {\densityOutline};
+
+  % the debt is due at T: a dashed red line at the face value D
+  \draw[barrier] (0, \yD) -- (\xT + 2.45, \yD);
+  \node[anchor=east, inner sep=3pt, text=gdred] at (0, \yD) {$D$};
+  \node[anchor=north west, inner sep=2pt, text=gdred, font=\sffamily\footnotesize] at (0.12, \yD - 0.06)
+    {face value of the debt, due at $T$};
+
+  % ---------------------------------------------------------------- two asset paths from A(0)
+  \draw[curve, line width=1.2pt] plot coordinates {\pathNoDefault};
+  \draw[curve, draw=gdred, line width=1.2pt] plot coordinates {\pathDefault};
+  \node[pt] at (0, \yAzero) {};
+  \node[anchor=east, inner sep=3pt] at (-0.1, \yAzero) {$A(0)$};
+  \node[pt] at (\xT, \yNoDefault) {};
+  \node[redpt] at (\xT, \yDefault) {};
+
+  % ---------------------------------------------------------------- what happens at T
+  \node[anchor=west, align=left, inner sep=2pt] at (\xT + 2.6, 3.55)
+    {\textbf{no default}, $A(T)\geq D$:\\ the firm pays $D$, and the\\ equity holders keep $A(T)-D$};
+  \node[anchor=west, align=left, inner sep=2pt, text=gdred] at (\xT + 2.6, 0.95)
+    {\textbf{default}, $A(T)<D$:\\ the bondholders take the assets\\ red area: the real-world\\ default probability};
+\end{tikzpicture}
+\end{document}
