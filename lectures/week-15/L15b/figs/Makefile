@@ -1,9 +1,10 @@
 # Build the L15b figures to PDF (for slides), SVG (for the notebook), and PNG (preview).
-# The two schematics share schematic-style.tex, a copy of the L15a style (week-12 schematics), and get the dark
+# The schematics share schematic-style.tex, a copy of the L15a style (week-12 schematics), and get the dark
 # screen palette from theme_svg.py. The laundering-patterns figure is a copy of what-could-be/figs, built with
 # pdflatex and its own palette, without the dark palette, as in the money-laundering example.
 
-SCHEMATICS := Fig-L15b-Paper-Day Fig-L15b-Merton
+SCHEMATICS := Fig-L15b-Paper-Day Fig-L15b-Merton Fig-L15b-Beyond-GBM Fig-L15b-Fed-Lattice Fig-L15b-Bracket \
+              Fig-L15b-Order-Book
 LAUNDERING := Fig-L15b-Laundering-Patterns
 
 XELATEX ?= xelatex
@@ -24,6 +25,30 @@ Fig-L15b-Merton-paths.tex: merton_paths.py
 	$(PYTHON) merton_paths.py
 
 Fig-L15b-Merton.pdf: Fig-L15b-Merton-paths.tex
+
+# The made-up growth-rate series of the beyond-GBM schematic come from beyond_gbm_series.py (a fixed-seed draw), and
+# the made-up win chances of the bracket schematic come from bracket_probs.py.
+Fig-L15b-Beyond-GBM-series.tex: beyond_gbm_series.py
+	$(PYTHON) beyond_gbm_series.py
+
+Fig-L15b-Beyond-GBM.pdf: Fig-L15b-Beyond-GBM-series.tex
+
+Fig-L15b-Bracket-probs.tex: bracket_probs.py
+	$(PYTHON) bracket_probs.py
+
+Fig-L15b-Bracket.pdf: Fig-L15b-Bracket-probs.tex
+
+# The made-up rates and chances of the Fed-lattice schematic come from fed_lattice.py, and the made-up book of the
+# order-book schematic comes from order_book_walk.py. Each script checks its numbers before it writes them.
+Fig-L15b-Fed-Lattice-values.tex: fed_lattice.py
+	$(PYTHON) fed_lattice.py
+
+Fig-L15b-Fed-Lattice.pdf: Fig-L15b-Fed-Lattice-values.tex
+
+Fig-L15b-Order-Book-book.tex: order_book_walk.py
+	$(PYTHON) order_book_walk.py
+
+Fig-L15b-Order-Book.pdf: Fig-L15b-Order-Book-book.tex
 
 $(addsuffix .pdf,$(SCHEMATICS)): %.pdf: %.tex $(STYLE)
 	$(XELATEX) $(LATEX_FLAGS) $<

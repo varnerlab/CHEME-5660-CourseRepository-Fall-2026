@@ -1,0 +1,54 @@
+% L15b a lattice of the Fed's policy rate, for the research project on the Fed's next decision. Each step is one
+% meeting of the Federal Reserve, where the Fed cuts the rate by a quarter point, holds it, or raises it by a
+% quarter point, so each node has three branches. The chances of the three decisions come from a prediction market.
+% The box prices a Treasury bill on the lattice and compares its spot rate with the market's.
+%
+% December 1, 2026: drawn in the style of the L15a schematics (schematic-style.tex). The rates, chances, and spot
+% rates are made up: fed_lattice.py prices the bill on the lattice, checks the numbers, and writes them into
+% Fig-L15b-Fed-Lattice-values.tex.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\newcommand{\xstep}{4.2}
+\newcommand{\ystep}{1.15}
+\input{Fig-L15b-Fed-Lattice-values.tex}
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+\begin{document}
+\begin{tikzpicture}[
+  ratenode/.style={draw=vnink, fill=white, line width=0.8pt, rounded corners=3pt, minimum width=1.3cm,
+    minimum height=0.6cm, inner sep=2pt, font=\sffamily\footnotesize},
+  edge/.style={draw=gdgray, line width=0.8pt},
+  first/.style={draw=saorange, line width=1.6pt},
+  chance/.style={font=\sffamily\small, text=saorange, inner sep=2pt},
+]
+  % ---------------------------------------------------------------- the lattice
+  \latticenodes
+  \begin{pgfonlayer}{background}
+    \latticeedges
+    % the three decisions at the first meeting, in orange, each labeled with its chance
+    \draw[first] (n0p0) -- node[chance, above, sloped] {$p_{\text{raise}}=\qraise$} (n1p1);
+    \draw[first] (n0p0) -- node[chance, above] {$p_{\text{hold}}=\qhold$} (n1p0);
+    \draw[first] (n0p0) -- node[chance, below, sloped] {$p_{\text{cut}}=\qcut$} (n1m1);
+  \end{pgfonlayer}
+
+  % ---------------------------------------------------------------- the meetings and the notes
+  \node[note, anchor=east] at (-0.8, 0) {today's\\policy rate};
+  \node[note] at (0, {-(\nmeetings + 0.85) * \ystep}) {today};
+  \foreach \m in {1,...,\nmeetings} {
+    \node[note] at ({\m * \xstep}, {-(\nmeetings + 0.85) * \ystep}) {meeting \m};
+  }
+  \node[note, align=left, anchor=north west] at (-0.75, -1.05)
+    {moves: the Fed's\\quarter-point steps\\[2pt]chances: a prediction\\market's prices, which\\sum to one};
+
+  % ---------------------------------------------------------------- the bill priced on the lattice
+  \draw[sumbox] (10.3, -1.7) rectangle (17.1, 1.7);
+  \node[font=\sffamily\small\bfseries, anchor=north, align=center] at (13.7, 1.55)
+    {a Treasury bill that\\matures at meeting 2};
+  \node[font=\sffamily\small, anchor=west] at (10.6, 0.05) {spot rate on the lattice};
+  \node[font=\sffamily\small\bfseries, text=gdblue, anchor=east] at (16.8, 0.05) {\latticespot\%};
+  \node[font=\sffamily\small, anchor=west] at (10.6, -0.6) {spot rate in the market};
+  \node[font=\sffamily\small\bfseries, text=gdblue, anchor=east] at (16.8, -0.6) {\marketspot\%};
+  \node[font=\sffamily\small\bfseries, text=saorange] at (13.7, -1.3) {do the two markets agree?};
+\end{tikzpicture}
+\end{document}

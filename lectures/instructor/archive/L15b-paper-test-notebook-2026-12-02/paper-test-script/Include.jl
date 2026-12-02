@@ -1,10 +1,10 @@
+# Include.jl: the setup of the paper test. The run.jl script and scripts/check_paper.jl load this file.
+
 # setup paths -
 const _ROOT = @__DIR__;
 const _PATH_TO_SRC = joinpath(_ROOT, "src");
-const _PATH_TO_DATA = joinpath(_ROOT, "data");
-const _PATH_TO_FIGS = joinpath(_ROOT, "figs");
-const _PATH_TO_CONF = joinpath(_ROOT, "conf");
-const _PATH_TO_L15A = joinpath(_ROOT, "..", "L15a");
+const _PATH_TO_LOGS = joinpath(_ROOT, "logs"); # the tickets and fills that run.jl writes
+const _PATH_TO_L15A = joinpath(_ROOT, "..", "..", "L15a");
 const _PATH_TO_L15A_DATA = joinpath(_PATH_TO_L15A, "data");
 
 # activate the nearest course environment -
@@ -19,24 +19,25 @@ end
 using DataFrames
 using Distributions
 using LinearAlgebra
-using Plots
-using PrettyTables
+using PrettyTables # prints the ticket and the fills in the terminal
 using Random
 using Statistics
 using StatsBase
 using VLQuantitativeFinancePackage
 using Dates # the trading days of the market data
-using CSV # read the Treasury bill rates
-using JLD2 # read the saved forecast models and backtests
+using CSV # write the fills
+using JLD2 # read the stored prices and the saved forecast models
 using CodecZlib # read the compressed JLD2 files
 using Alpaca # the paper trading account
 import JumpHMM # the saved forecast models of the band trigger are JumpHMM models
+import TOML # read settings.toml and the TOML tickets
+using Printf # write the shares and the prices with a fixed number of decimals
 
 # the INFORMS 2026 model-predictive portfolio method, a submodule of the course package: always call it
 # qualified (MPC.calibrate, ...), because some of its names are also used by the course package itself.
 import VLQuantitativeFinancePackage.MPCPortfolio as MPC
 
-# load the strategy files of the previous lecture: the picking rules, the weighting rules, and the menu -
+# load the strategy files: the picking rules, the weighting rules, and the menu -
 const _PATH_TO_STRATEGIES = joinpath(_PATH_TO_L15A, "strategies");
 for folder ∈ ("picking", "weighting")
     for file ∈ sort(readdir(joinpath(_PATH_TO_STRATEGIES, folder)))
@@ -47,7 +48,5 @@ for folder ∈ ("picking", "weighting")
 end
 include(joinpath(_PATH_TO_STRATEGIES, "menu.jl"));
 
-# load the functions in the local src directory, once the file exists -
-if isfile(joinpath(_PATH_TO_SRC, "Helper.jl")) == true
-    include(joinpath(_PATH_TO_SRC, "Helper.jl"));
-end
+# load the functions of the paper test -
+include(joinpath(_PATH_TO_SRC, "Helper.jl"));

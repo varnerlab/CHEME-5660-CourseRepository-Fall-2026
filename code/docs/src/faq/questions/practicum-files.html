@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Which files do I change to build my funds? · CHEME 5660</title>
+  <meta name="description" content="You change four files: `TRACK.txt` picks your track, `config/funds.toml` holds your two funds, one code file holds the functions of your track, and one response file holds your answers. Your Alpaca key and secret go in a credentials file in your home folder, outside the practicum folder.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Practicum &amp; paper test</span>
+    </p>
+    <h1 id='article-title'>Which files do I change to build my funds?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>You change four files: <code>TRACK.txt</code> picks your track, <code>config/funds.toml</code> holds your two funds, one code file holds the functions of your track, and one response file holds your answers. Your Alpaca key and secret go in a credentials file in your home folder, outside the practicum folder.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>The files you change:</strong></p>
+<div class="table-wrap" tabindex="0" aria-label="Comparison table"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">What you change</th>
+<th style="text-align: left;">Track</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>TRACK.txt</code></td>
+<td style="text-align: left;">The one word <code>standard</code>, <code>advanced</code>, or <code>expert</code></td>
+<td style="text-align: left;">All</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>config/funds.toml</code></td>
+<td style="text-align: left;">Your two funds, <code>[fund_a]</code> and <code>[fund_b]</code>, and the <code>deploy</code> line that names the fund of the paper test</td>
+<td style="text-align: left;">All</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>src/Standard.jl</code></td>
+<td style="text-align: left;">Complete six functions: two weight the equity sleeve, and four choose the strikes of the option orders</td>
+<td style="text-align: left;">Standard</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>src/Advanced.jl</code></td>
+<td style="text-align: left;">Complete nine functions: the six Standard functions, <code>ewls_update</code>, <code>bab_weights</code>, and <code>wheel_next</code></td>
+<td style="text-align: left;">Advanced</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>src/Expert.jl</code></td>
+<td style="text-align: left;">Write the <code>decide(...)</code> function, which returns the fund’s orders for each trading day</td>
+<td style="text-align: left;">Expert</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>responses/Standard.md</code>, <code>responses/Advanced.md</code>, or <code>responses/Expert.md</code></td>
+<td style="text-align: left;">Answer the questions of your track</td>
+<td style="text-align: left;">All</td>
+</tr>
+</tbody>
+</table></div>
+<p>To complete a function in <code>src/Standard.jl</code> or <code>src/Advanced.jl</code>, replace each <code>error("Complete ...")</code> line with the code that the TODO comment above it gives. Keep the function names and arguments.</p>
+<p><strong>The credentials file:</strong> Your paper account’s key and secret go in <code>~/.alpaca/apidata.toml</code>, in a folder named <code>.alpaca</code> in your home folder. The paper command refuses a credentials file inside the practicum folder, so that your submission never carries your keys. The paper-trading guide gives the commands that make this file.</p>
+<p><strong>The files you leave alone:</strong></p>
+<ul>
+<li><strong>The settings of grading:</strong> The file <code>config/defaults.toml</code> holds the settings that every fund and test use, such as the starting capital and the gates. Grading uses the supplied copy.</li>
+<li><strong>The record of the paper test:</strong> The files in <code>logs/paper/</code> are written by the paper runs. Leave them as the runs wrote them.</li>
+<li><strong>The practicum’s code:</strong> The other files in <code>src/</code> run your funds, and <code>run.jl</code> holds the commands.</li>
+</ul>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md">Practicum Standard handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/5660/README.md">Practicum Advanced handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/Expert/README.md">Practicum Expert handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md">Practicum paper-trading guide</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L15a">L15a symbols and units</a></li><li><a href="../notation.html#L15b">L15b symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li><li><a href="practicum-unfilled-order.html">What happens if an order on my ticket never fills?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# The two funds of the collar example. Both funds run the decide function of src/Expert.jl and hold the same four
+# tickers at the same weights. SMCI and INTC are the two stocks with the highest volatility in the practicum's data
+# among the stocks that closed below USD 75 on 2026-11-24, the last day of the data. Fund A collars its SMCI and INTC
+# shares, with strikes 10% from the close. Fund B holds the same shares with no collar.
+
+# The name of the fund you deploy to the paper test: "fund_a" or "fund_b".
+deploy = "fund_a"
+
+# Fund A: SPY, SMCI, INTC, and TLT, with a collar on the SMCI and the INTC shares.
+[fund_a]
+design = "expert"
+
+# The settings that each test passes to the decide function, one per line.
+[fund_a.expert_settings]
+tickers = ["SPY", "SMCI", "INTC", "TLT"]
+weights = [0.40, 0.10, 0.10, 0.40]
+collar_tickers = ["SMCI", "INTC"]
+moneyness = 0.10
+days_to_expiration = 30
+
+# Fund B: the same four tickers at the same weights, with no collar.
+[fund_b]
+design = "expert"
+
+[fund_b.expert_settings]
+tickers = ["SPY", "SMCI", "INTC", "TLT"]
+weights = [0.40, 0.10, 0.10, 0.40]
+collar_tickers = []
+moneyness = 0.10
+days_to_expiration = 30

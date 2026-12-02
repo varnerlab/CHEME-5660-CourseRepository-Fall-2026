@@ -98,12 +98,17 @@ so at 10% all 36 tickers get an order (read-only run, 12-01). An order worth les
 ```
 lectures/week-15/L15b/
   CHEME-5660-L15b-Lecture-The-End-of-the-Beginning-Fall-2026.ipynb
-  CHEME-5660-L15b-Example-Paper-Test-Fall-2026.ipynb
-  Include.jl                 loads the course engine, and the L15a strategy files from ../L15a/strategies
-  src/Helper.jl              paper-test functions (ticket, safety checks, fills, comparison)
-  conf/apidata-template.toml credentials template of the paper account (the student's one account)
-  conf/.gitignore            ignores conf/apidata.toml
-  data/                      the saved paper run (TOML/CSV, small)
+  paper-test/                the paper-test example (decision 8): a walkthrough of the practicum's own commands
+    README.md                the activity: buy the shares (place them two ways), collar the shares, weigh the collar
+    TRACK.txt                expert (changed from the practicum)
+    src/Expert.jl            the collar fund's decide function: listed tickers at fixed weights, collars on the
+                             tickers of collar_tickers from the day after the shares are bought (changed)
+    config/funds.toml        fund A: SPY/SMCI/INTC/TLT 40/10/10/40, collar SMCI and INTC at 10%; fund B: same, no
+                             collar (changed from the practicum)
+    everything else          the practicum's student ZIP as shipped: run.jl, src/, data/ (36 MB), alpaca-mcp/,
+                             .mcp.json, .codex/, PAPER-TRADING.md, AGENTS.md, Project.toml, Manifest.toml (force-add
+                             it: the root .gitignore ignores Manifest*.toml); logs/paper and results/ are ignored by
+                             the folder's own .gitignore and excluded in scripts/release-week.sh
   figs/                      lecture schematics and their sources
   slides/                    the deck
   what-could-be/
@@ -116,6 +121,7 @@ lectures/week-15/L15b/
     CHEME-5660-L15b-Example-Beyond-GBM-Fall-2026.ipynb
     CHEME-5660-L15b-Example-Beyond-Basic-Options-Fall-2026.ipynb
     CHEME-5660-L15b-Example-Event-Contracts-Fall-2026.ipynb
+    CHEME-5660-L15b-What-Could-Be-Fall-2026.ipynb   index of the five examples (12-02)
   README.md
 ```
 
@@ -143,11 +149,13 @@ The "What you need to know" box has three core concepts and three for-understand
 
 **Examples.** All six links, in lecture order, as "[▶ Title](link). In this example, …".
 
-**Company profile: Kalshi (Jeff, 11-30: "big deal now. Kids love Kalshi").** After Examples, as in the other
-lectures. It teaches the idea behind the event-contracts item: a contract that pays 1 USD if an event happens, so
-its price in cents reads as the market's probability. Bullets carry dated facts tied to the lecture, each checked
-against the page it cites. Kalshi's legal and regulatory fights stay out, under the profile rule (Jeff tells those
-stories live). A video, if any, comes from Kalshi's own channel, checked with oEmbed.
+**Company profile: Berkshire Hathaway (Jeff, 12-02; replaces Kalshi after Warren Buffett died on 12-01).** After
+Examples, as in the other lectures. It ties to the fundamental investor of the L15a Goldman Sachs profile and to the
+value investors of the Farmer–Joshi market. Jeff asked to point out that Buffett sold long-dated index puts while
+calling derivatives "financial weapons of mass destruction" (2002 letter) and blaming them for leverage and risk
+in the financial system (2008 letter). Every fact is checked against Berkshire's 2002, 2008, and 2017 letters, its
+December 1, 2026 release, and the Financial Analysts Journal abstract of Buffett's Alpha. Kalshi stays in the
+event-contracts example.
 
 **Section 1: Paper Testing a Strategy (about half the class).**
 - Lead: a paper test is the third test a strategy faces. The backtest gave one historical outcome, and the stress
@@ -352,4 +360,87 @@ reviews at the end through previews.
    close-out step later that day, while the market is open, or on Friday. The live run writes to `data/live/` and
    leaves the saved run unchanged.
 3. **A "what could be" item for the End.** Answered: review only, no bandit notebook.
-4. **The company profile.** Answered: Kalshi.
+4. **The company profile.** Answered: Kalshi (11-30), changed to Berkshire Hathaway (12-02). Later 12-02, Jeff asked
+   for videos and internships: Explore further gained BNSF's Summer Internship Program (the official 2027 page;
+   GEICO's careers site is JS-only and was left out), CNBC Television's 12-01 tribute and its full 2025 meeting,
+   and a 2016 Fox Business clip of the newspaper toss. Each video was checked with oEmbed and playableInEmbed. The
+   deck frame got a Video note, with its bullets set in \small to fit.
+5. **The examples list.** Answered (12-02): the five "what could be" examples left the lecture's Examples cell
+   and deck, so that students do not read them as review. One markdown index,
+   `what-could-be/CHEME-5660-L15b-What-Could-Be-Fall-2026.ipynb`, links them, as the L15a strategy menu does.
+6. **The research areas.** Answered (12-02, Jeff's outline): five areas. Credit risk and money laundering are
+   unchanged. Event contracts open with the Monte Carlo price (the fraction of the runs in which the event
+   happens) and three short parts: earnings (Cboe's KPI binary options, launched 11-24, offered by Robinhood as
+   earnings predictions; Cboe's release is the source), the Fed (the lattice text cut to the three-branch
+   lattice, so the u, d, p notation row is gone), and sports (the bracket). The classical problem holds beyond
+   GBM (synthetic markets) and a new forward-volatility project (the calendar spread's far call is valued at
+   today's implied volatility). Agent-based models open with the FCIC quote, and hold hidden states and
+   attention (the conviction ladder of the first PS6 draft and the 11-19 spike, not linked: L12b is outside
+   the week-15 bundle), simulating the event, and market impact (folded in, Jeff 12-02). Later 12-02, Jeff found the section
+   still choppy and hard to follow: the areas became `###` headings (they were `####`, below `### More Project
+   Ideas`), their parts `####`, and "But Is It Really the End?" its own `##` section. The lead names the five
+   areas, the bold run-in labels became lead sentences, the agent-based area names its three projects, and the
+   Fed's short-rate sentence moved into its project. Then Jeff set the order: agent-based models, event contracts, the
+   classical problem, credit risk, money laundering. "More Project Ideas" left the lecture and the deck for
+   `what-could-be/CHEME-5660-L15b-More-Project-Ideas-Fall-2026.ipynb` ("maybe we'll delete, maybe not"); nothing
+   links it but the L15b README. The index table and the README list follow the new order. Jeff then asked to
+   credit Bob Jarrow: the credit-risk area names Merton's model as structural and adds the reduced-form approach
+   (Jarrow and Turnbull 1995, DOI checked in Crossref) and Lando's Credit Risk Modeling (Princeton University
+   Press, 2004; RePEc lists Jarrow as Lando's advisor). Task 1 of the credit-risk example is the reduced-form
+   case (a default probability for each period).
+7. **The stress-test carryover.** Answered (12-02): class covered the L15a stress test but not its example. L15b
+   opens with "Review: Stress-Testing a Strategy" between the Examples and the company profile (L15a's text,
+   shortened, with `Fig-L15a-Stress-Test` copied into `figs/`), and the L15a stress-test example is first in the
+   Examples list, linked as `../L15a/` (same week bundle). The deck has a matching review frame. LOs and KTs are
+   unchanged.
+8. **The paper-test example is the practicum's own paper test.** Answered (12-02). Jeff first asked for a
+   practicum-style command-line activity, and a separate L15b script (`run.jl` with its own helpers and a copy of
+   the L14a server) was built and live-tested in his account (26 of 36 buys filled, closed out). He then asked why
+   the demo did not use exactly the practicum's code, since it must show what students will run and see. The
+   example became `paper-test/README.md`, a walkthrough of the practicum's `run.jl paper` (both ways to place a
+   ticket). Jeff then asked that it all live in the lecture folder, so `paper-test/` holds the practicum's student
+   ZIP (release tag practicum-cheme-4660-5660-2026.1) less its submission docs (README, RUBRIC, track handouts,
+   responses, notebooks, submit.jl, check_submission.jl, test/), with three files changed for an Expert-track fund:
+   `TRACK.txt` (expert), `src/Expert.jl`, and `config/funds.toml`. The fund is the supplied
+   SPY/TLT example plus a protective put on the TLT shares, which makes a collar (Jeff asked for an Expert decide
+   example; the menu tracks cannot hold a collar, one option choice per fund). The call waits for the TLT shares
+   and is sold on the next run, as the practicum does for covered calls. The README quotes real tickets written
+   12-02 without sending: the collar fund's put order, and fund B's KMI cash-secured put. The collar backtest has 0
+   dropped orders; fund A (5% strikes) passes 3 of 5 gates and fund B (10%) passes 2. The lecture's algorithm,
+   safety checks, deck, figure label, and notation now describe the practicum's paper command (no phi, no
+   fractional shares, tag prefix `prac-`). The script version and its README are archived in
+   `lectures/instructor/archive/L15b-paper-test-notebook-2026-12-02/paper-test-script/`. Jeff's paper account was
+   emptied 12-02 with his OK (the 11-30 practicum positions had no `logs/paper` state, so a first run would fail
+   the fresh-account check).
+
+   Later on 12-02, Jeff asked whether a collar on TLT makes sense, with SPY, RIVN, another single stock, and TLT in
+   mind. It does not: TLT is the fund's cushion (the sold call gives away its rally when stocks fall), and its
+   realized volatility of 9.8% puts a 5% strike about 1.8 standard deviations away over a month. A scratch test on
+   SPY/SMCI/INTC/TLT at 40/10/10/40 showed the TLT collar changing almost nothing (net premium USD 173 over 23
+   months) and a collar on the two stocks cutting the drawdown and CVaR. RIVN is not in the practicum's universe,
+   so the stocks come from a stated rule: the two most volatile stocks (one year of daily growth rates to
+   2026-11-24) that closed below USD 75, so that a 10% weight buys at least 100 shares. Jeff said yes, and asked
+   that the example first show how the fund establishes the long position in each asset, then the collars, and
+   that "ticket" and other jargon be defined or cut. So `src/Expert.jl` collars only the shares held that morning
+   (the collars start the day after the buys, and the call never waits on unfilled shares), fund B is the same
+   fund with no collar, and the README tasks are Buy the Shares, Collar the Shares, and Weigh the Collar. The
+   README's first ticket is a real dry run of 12-02 (no orders sent); its collar ticket is the second run's logic
+   on the first ticket's shares as if filled, priced on 12-02 with live option quotes. In place: fund A's backtest
+   maximum drawdown is 10.8% against 18.8% for fund B, and its stress CVaR is 18.3% (passes the 20% gate) against
+   22.2%, at a cost of USD 126,332 against USD 134,944 at the end of the backtest. The lecture and the deck define
+   the ticket ("a file that lists each order with the arguments that place it") and the tag, and say "the fund's
+   holdings" in place of "the books"; the figure's box reads "read the fills of the last run's orders".
+
+   Then Jeff found `src/Expert.jl` far too hard for students who are not Julia programmers ("I have no idea
+   what/who is calling this function") and asked how one decide function runs two funds. The file was rewritten:
+   a plain header (who calls decide and when, its four inputs and its output, one function and two funds, what the
+   fund does, Julia notes as in the practicum's example), and three short functions: `decide` (shares on the
+   first trading day of the month, options on every other day), `rebalance_orders`, and `collar_orders` (a stock
+   with no open option and at least 100 shares gets a put and a call with the same expiration). The
+   expiration-matching and per-leg bookkeeping are gone: if only one leg fills in the paper test, the stock keeps
+   that option until it expires. Jeff also asked for examples of a funds file on the Standard and Advanced tracks:
+   the README's "The Code" section now shows the practicum's Standard fund A and an Advanced fund (betting against
+   beta, updated estimates, the wheel on KMI, USDG), both checked with the practicum's `load_funds`, and says why
+   a collar needs the Expert track (a menu fund makes one option choice). Dry runs of both paper runs with the new
+   code wrote the same kind of tickets (the README now quotes the 15:34 dry run). Rerun in place: fund A 10.8%
+   maximum drawdown, CVaR 18.2%, USD 129,075 at the end of the backtest; fund B unchanged.

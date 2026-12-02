@@ -1,0 +1,45 @@
+% L15b walking the book, for the research project on market impact. The order book holds the limit orders
+% that wait at each price: bids (limit orders to buy) left of the mid price, asks (limit orders to sell) right
+% of it. A market buy fills against the cheapest asks first (orange), so a large order pays higher prices, and
+% the best ask moves up.
+%
+% December 1, 2026: drawn in the style of the L15a schematics (schematic-style.tex). The book is made up:
+% order_book_walk.py writes the bars and labels into Fig-L15b-Order-Book-book.tex and checks the walk.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15b-Order-Book-book.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  bidbar/.style={draw=gdblue, fill=bluefill, line width=0.8pt},
+  askbar/.style={draw=gdred, fill=redfill, line width=0.8pt},
+  fillbar/.style={draw=saorange, fill=orangefill, line width=1.0pt},
+  price/.style={anchor=north, font=\sffamily\footnotesize, inner sep=2pt},
+]
+  % ---------------------------------------------------------------- the axes and the bars
+  \draw[spine] ({-5.6 * \xstep}, 0) -- ({5.6 * \xstep}, 0);
+  \bookbars
+  \node[font=\sffamily\small] at (0, -0.85) {price (USD/share)};
+  \node[note, anchor=east] at ({-5.6 * \xstep}, {0.5 * \barmax}) {shares\\waiting\\at each\\price};
+
+  % ---------------------------------------------------------------- the mid price
+  \draw[drop] (0, 0) -- (0, {\barmax + 0.9});
+  \node[note, anchor=south] at (0, {\barmax + 0.9}) {mid price \midbefore};
+
+  % ---------------------------------------------------------------- the two sides of the book
+  \node[font=\sffamily\small\bfseries, text=gdblue] at ({-3 * \xstep}, {\barmax + 0.55}) {bids};
+  \node[note] at ({-3 * \xstep}, {\barmax + 0.15}) {limit orders to buy};
+  \node[font=\sffamily\small\bfseries, text=gdred] at ({3 * \xstep}, {\barmax + 0.55}) {asks};
+  \node[note] at ({3 * \xstep}, {\barmax + 0.15}) {limit orders to sell};
+
+  % ---------------------------------------------------------------- the market buy walks the asks
+  \node[font=\sffamily\small, text=saorange, align=left, anchor=west] (buy) at ({5.65 * \xstep}, 1.6)
+    {\textbf{a market buy of \ordersize\ shares}\\fills the orange shares,\\cheapest first\\[2pt]
+     average price paid: \avgprice};
+
+  % ---------------------------------------------------------------- the best ask moves up
+  \draw[feedback] (\xstep, -1.35) -- (\xaskafter, -1.35);
+  \node[note, anchor=north] at ({0.5 * (\xstep + \xaskafter)}, -1.45)
+    {the best ask moves up, from \askbefore\ to \askafter};
+\end{tikzpicture}
+\end{document}

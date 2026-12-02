@@ -1,0 +1,33 @@
+% Written by fed_lattice.py. Do not edit by hand.
+% Bill price on the lattice 0.990256, spot rate 3.9262%; market spot 3.8800%.
+\newcommand{\latticenodes}{%
+  \node[ratenode] (n0p0) at (0 * \xstep, 0 * \ystep) {4.00\%};
+  \node[ratenode] (n1m1) at (1 * \xstep, -1 * \ystep) {3.75\%};
+  \node[ratenode] (n1p0) at (1 * \xstep, 0 * \ystep) {4.00\%};
+  \node[ratenode] (n1p1) at (1 * \xstep, 1 * \ystep) {4.25\%};
+  \node[ratenode] (n2m2) at (2 * \xstep, -2 * \ystep) {3.50\%};
+  \node[ratenode] (n2m1) at (2 * \xstep, -1 * \ystep) {3.75\%};
+  \node[ratenode] (n2p0) at (2 * \xstep, 0 * \ystep) {4.00\%};
+  \node[ratenode] (n2p1) at (2 * \xstep, 1 * \ystep) {4.25\%};
+  \node[ratenode] (n2p2) at (2 * \xstep, 2 * \ystep) {4.50\%};
+}
+\newcommand{\latticeedges}{%
+  \draw[edge] (n0p0) -- (n1m1);
+  \draw[edge] (n0p0) -- (n1p0);
+  \draw[edge] (n0p0) -- (n1p1);
+  \draw[edge] (n1m1) -- (n2m2);
+  \draw[edge] (n1m1) -- (n2m1);
+  \draw[edge] (n1p0) -- (n2m1);
+  \draw[edge] (n1m1) -- (n2p0);
+  \draw[edge] (n1p0) -- (n2p0);
+  \draw[edge] (n1p1) -- (n2p0);
+  \draw[edge] (n1p0) -- (n2p1);
+  \draw[edge] (n1p1) -- (n2p1);
+  \draw[edge] (n1p1) -- (n2p2);
+}
+\newcommand{\qcut}{0.64}
+\newcommand{\qhold}{0.31}
+\newcommand{\qraise}{0.05}
+\newcommand{\latticespot}{3.93}
+\newcommand{\marketspot}{3.88}
+\newcommand{\nmeetings}{2}

@@ -1,17 +1,19 @@
-# L15b: check the paper-test functions in src/Helper.jl.
+# L15b: check the paper-test functions in src/Helper.jl, the commands of run.jl, and the Alpaca server's
+# submit_order tool on the orders of a ticket.
 #
-# Run from the repository root (about a minute, most of it the engine run of the last check):
+# Run from the repository root (a few minutes, most of it the engine runs):
 #
-#   julia --project=. lectures/week-15/L15b/scripts/check_paper.jl
+#   julia --project=. lectures/week-15/L15b/paper-test/scripts/check_paper.jl
 #
 # The checks use fake credentials files in temporary folders, fake tables, and a fake broker that answers in this
-# process. They make no network calls, and they never open the real apidata.toml files. One check runs the send cell
-# of the paper-test notebook against the fake broker.
+# process. They make no network calls, and they never open the real apidata.toml files.
 
 include(joinpath(@__DIR__, "..", "Include.jl"));
+include(joinpath(@__DIR__, "..", "run.jl")); # defines FIXED and paper_test_main, and runs nothing
+include(joinpath(@__DIR__, "..", "alpaca-mcp", "src", "AlpacaMCP.jl")); # the server module, called by its full names
 using Test
 
-# the tag prefixes, as the Constants cell of the paper-test notebook sets them -
+# the tag prefixes, as FIXED in run.jl sets them -
 tag_prefix = "l15b-"; # the start of the tag of every paper-test order
 practicum_prefix = "prac-"; # the start of the tag of every practicum order
 
@@ -118,29 +120,35 @@ end
 
 # --- the checks -------------------------------------------------------------------------------------------------- #
 
-function test_credentials_prefers_conf()
+function test_credentials_path_rule()
 
-    # a fake conf folder and a fake home folder, each with its own fake credentials file -
-    conf_dir = mktempdir();
+    # a fake home folder with a fake practicum file, and a fake file named by ALPACA_CREDENTIALS -
     home_dir = mktempdir();
     mkpath(joinpath(home_dir, ".alpaca"));
-    conf_path = write_fake_credentials(conf_dir, "https://paper-api.alpaca.markets/v2");
     home_path = write_fake_credentials(joinpath(home_dir, ".alpaca"), "https://paper-api.alpaca.markets/v2");
-    empty_conf_dir = mktempdir();
+    other_path = write_fake_credentials(mktempdir(), "https://paper-api.alpaca.markets/v2");
     empty_home_dir = mktempdir();
 
-    # point the home folder at the fake one, and put the real one back at the end -
+    # point the home folder and the environment variable at the fake ones, and put the real ones back at the end -
     real_home = ENV["HOME"];
+    real_variable = get(ENV, "ALPACA_CREDENTIALS", nothing);
     try
         ENV["HOME"] = home_dir;
-        @test credentials_path(conf_dir) == conf_path # the conf file comes first
-        @test credentials_path(empty_conf_dir) == home_path # then the home file
+        ENV["ALPACA_CREDENTIALS"] = other_path;
+        @test credentials_path() == other_path # the environment variable comes first
+        ENV["ALPACA_CREDENTIALS"] = "";
+        @test credentials_path() == home_path # then the practicum's file
 
         ENV["HOME"] = empty_home_dir;
-        @test_throws ArgumentError credentials_path(empty_conf_dir) # neither file exists
-        @test occursin("apidata.toml", error_text(credentials_path, empty_conf_dir))
+        @test_throws ArgumentError credentials_path() # no file
+        @test occursin("apidata.toml", error_text(credentials_path))
     finally
         ENV["HOME"] = real_home;
+        if real_variable === nothing
+            delete!(ENV, "ALPACA_CREDENTIALS");
+        else
+            ENV["ALPACA_CREDENTIALS"] = real_variable;
+        end
     end
 end
 
@@ -244,11 +252,10 @@ function test_practicum_guard()
     @test_throws ArgumentError check_no_practicum_orders(["l15b-20261201-01"]; practicum_prefix = "")
 end
 
-function test_send_refused_when_closed()
-    @test_throws ArgumentError check_market_open(false, true)
-    @test check_market_open(false, false) === nothing
-    @test check_market_open(true, true) === nothing
-    @test check_market_open(true, false) === nothing
+function test_market_must_be_open()
+    @test_throws ArgumentError check_market_open(false)
+    @test check_market_open(true) === nothing
+    @test occursin("The market is closed", error_text(check_market_open, false))
 end
 
 function test_append_bars_no_new_days()
@@ -635,7 +642,7 @@ const FAKE_SECRET = "FAKE_SECRET_L15B_9c1e"; # the fake secret of the fake clien
 const FAKE_BROKER = Dict{String,Any}("mode" => "ok", "requests" => String[], "bodies" => Any[]); # the mode: see Alpaca._http_call below
 FAKE_BROKER["mode_method"] = "any"; # the requests the mode applies to: "any", or one method such as "POST"
 FAKE_BROKER["open_order"] = true; # true when the fake order history holds an open paper-test order
-const PATH_TO_NOTEBOOK = joinpath(@__DIR__, "..", "CHEME-5660-L15b-Example-Paper-Test-Fall-2026.ipynb");
+FAKE_BROKER["is_open"] = true; # true when the fake clock says the market is open
 
 """
     fake_client()::Alpaca.AlpacaClient
@@ -679,6 +686,7 @@ function fake_reply(method::String, request_url::String, body)::String
         end
         orders = [fake_order_record("ord-1", "l15b-20261201-01", "AAA", "buy", "limit", 10.0, 10.0, "filled"),
             fake_order_record("ord-2", "l15b-20261201-02", "BBB", "buy", "limit", 20.0, 0.0, status)];
+        orders[1]["filled_avg_price"] = "100.5"; # the filled order has a fill price (USD/share)
         reply = Alpaca.JSON3.write(orders);
     elseif method == "POST" && endswith(path, "/orders")
         status = "new";
@@ -691,7 +699,7 @@ function fake_reply(method::String, request_url::String, body)::String
     elseif method == "DELETE" && occursin("/orders/", path)
         reply = "";
     elseif endswith(path, "/clock")
-        reply = Alpaca.JSON3.write(Dict("timestamp" => "2026-12-01T10:00:00-05:00", "is_open" => true,
+        reply = Alpaca.JSON3.write(Dict("timestamp" => "2026-12-01T10:00:00-05:00", "is_open" => FAKE_BROKER["is_open"],
             "next_open" => "2026-12-02T09:30:00-05:00", "next_close" => "2026-12-01T16:00:00-05:00"));
     elseif endswith(path, "/account")
         reply = Alpaca.JSON3.write(Dict("id" => "FAKE-ACCOUNT-ID", "account_number" => "PA-FAKE", "status" => "ACTIVE",
@@ -700,8 +708,12 @@ function fake_reply(method::String, request_url::String, body)::String
         reply = Alpaca.JSON3.write([Dict("asset_id" => "asset-AAA", "symbol" => "AAA", "qty" => "5", "side" => "long")]);
     elseif endswith(path, "/stocks/bars")
         bars = Dict{String,Any}();
+        day_text = "2026-11-25"; # one bar, on the first day of the request
+        if haskey(query, "start") == true
+            day_text = query["start"][1:10];
+        end
         for symbol ∈ split(query["symbols"], ",")
-            bars[String(symbol)] = [Dict("t" => "2026-11-25T05:00:00Z", "o" => 10.0, "h" => 11.0, "l" => 9.0,
+            bars[String(symbol)] = [Dict("t" => day_text * "T05:00:00Z", "o" => 10.0, "h" => 11.0, "l" => 9.0,
                 "c" => 10.5, "v" => 1000.0, "n" => 10, "vw" => 10.2)];
         end
         reply = Alpaca.JSON3.write(Dict("bars" => bars, "next_page_token" => nothing));
@@ -742,7 +754,7 @@ function Alpaca._http_call(client::Alpaca.AlpacaClient, method::String, request_
         throw(Alpaca.HTTP.RequestError(request, Base.IOError("connection reset by peer", -54)));
     end
 
-    # a kernel interrupt during the request: bare, or wrapped by HTTP.jl in a RequestError (which holds the request),
+    # an interrupt (Ctrl-C) during the request: bare, or wrapped by HTTP.jl in a RequestError (which holds the request),
     # in a ConnectError (during the connect), or in a ConnectError inside a RequestError -
     if mode == "interrupt"
         throw(InterruptException());
@@ -821,7 +833,7 @@ function test_network_failure_hides_the_key()
     @test occursin(FAKE_KEY_ID, raw) == true
     @test occursin(FAKE_SECRET, raw) == true
 
-    # every request of Helper.jl, as the notebook calls it -
+    # every request of Helper.jl, as run.jl calls it -
     reports = [
         caller_error_report(read_orders_page, client; page_size = 500, until = nothing),
         caller_error_report(all_orders, client; page_size = 500),
@@ -897,66 +909,29 @@ function test_interrupt_reaches_the_caller(mode::String)
 end
 
 """
-    notebook_send_cell()::String
+    send_three_orders(mode::String)::NamedTuple
 
-The source of the send cell of the paper-test notebook: the code cell that starts with "sent = let".
+Send a ticket of 3 limit orders with `send_orders`, without asking. The fake broker uses `mode` for the orders it
+receives (POST) and answers the other requests normally. Returns the error report (see `caller_error_report`) and
+the number of orders the fake broker received.
 """
-function notebook_send_cell()::String
-    notebook = Alpaca.JSON3.read(read(PATH_TO_NOTEBOOK, String));
-    source = "";
-    for cell ∈ notebook.cells
-        text = join(cell.source);
-        if cell.cell_type == "code" && startswith(text, "sent = let") == true
-            source = text;
-        end
-    end
-    @assert length(source) > 0 "the notebook has a send cell"
-    return source;
-end
+function send_three_orders(mode::String)::NamedTuple
 
-"""
-    run_send_cell(mode::String)::NamedTuple
+    # a ticket of 3 limit orders -
+    table = DataFrame(tag = ["l15b-20261203-01", "l15b-20261203-02", "l15b-20261203-03"], ticker = ["AAA", "BBB", "CCC"],
+        side = ["buy", "buy", "buy"], qty = [10.0, 20.0, 30.0], type = ["limit", "limit", "limit"],
+        limit_price = [100.0, 50.0, 25.0], reason = ["a", "b", "c"]);
 
-Run the send cell of the paper-test notebook in a first live run that sends a ticket of 3 orders. The fake broker
-uses `mode` for the orders it receives (POST) and answers the other requests normally, with no open order in the
-history. Returns the error report (see `caller_error_report`) and the number of orders the fake broker received.
-"""
-function run_send_cell(mode::String)::NamedTuple
-
-    # the globals the send cell reads, as the cells above it set them in a first live run -
-    day = today();
-    stem = "l15b-" * Dates.format(day, "yyyymmdd") * "-";
-    ticket = DataFrame(tag = [stem * "01", stem * "02", stem * "03"], ticker = ["AAA", "BBB", "CCC"],
-        side = ["buy", "buy", "buy"], qty = [10.0, 20.0, 30.0], limit_price = [100.0, 50.0, 25.0]);
-    Core.eval(Main, :(live_trading = true));
-    Core.eval(Main, :(later_run = false));
-    Core.eval(Main, :(send_orders = true));
-    Core.eval(Main, :(page_size = 500));
-    Core.eval(Main, :(tag_prefix = "l15b-"));
-    Core.eval(Main, :(practicum_prefix = "prac-"));
-    Core.eval(Main, :(practicum_check = true));
-    Core.eval(Main, :(order_day = $(day)));
-    Core.eval(Main, :(ticket = $(ticket)));
-    Core.eval(Main, :(client = $(fake_client())));
-
-    # run the cell, with the mode on the orders only -
+    # send the orders, with the mode on the orders only -
     FAKE_BROKER["mode"] = mode;
     FAKE_BROKER["mode_method"] = "POST";
-    FAKE_BROKER["open_order"] = false;
-    number_before = length(FAKE_BROKER["requests"]);
-    report = caller_error_report(Core.eval, Main, Meta.parseall(notebook_send_cell()));
-    number_sent = 0;
-    for k ∈ (number_before + 1):length(FAKE_BROKER["requests"])
-        if startswith(FAKE_BROKER["requests"][k], "POST") == true
-            number_sent = number_sent + 1;
-        end
-    end
+    first = length(FAKE_BROKER["requests"]);
+    report = caller_error_report(send_orders, fake_client(), table; time_in_force = "day", confirm = false);
+    number_sent = count_requests("POST", first);
 
-    # put the fake broker back in its normal mode, and remove the client -
+    # put the fake broker back in its normal mode -
     FAKE_BROKER["mode"] = "ok";
     FAKE_BROKER["mode_method"] = "any";
-    FAKE_BROKER["open_order"] = true;
-    Core.eval(Main, :(client = nothing));
 
     # return -
     return (report = report, number_sent = number_sent);
@@ -965,14 +940,14 @@ end
 function test_interrupt_stops_the_send_loop()
 
     # the control: a refused order does not stop the loop, so all 3 orders go to the fake broker -
-    control = run_send_cell("refuse");
+    control = send_three_orders("refuse");
     @test control.report.error_type == Nothing
     @test control.number_sent == 3
 
-    # a kernel interrupt during the first order stops the loop there: bare, or wrapped by HTTP.jl -
+    # an interrupt during the first order stops the loop there: bare, or wrapped by HTTP.jl -
     modes = ["interrupt", "interrupt-request", "interrupt-connect", "interrupt-nested"];
     for k ∈ 1:length(modes)
-        result = run_send_cell(modes[k]);
+        result = send_three_orders(modes[k]);
         @test result.report.error_type == InterruptException
         @test result.report.stack_length == 1
         @test result.number_sent == 1
@@ -1117,7 +1092,7 @@ function test_cancel_open_orders()
     FAKE_BROKER["mode_method"] = "DELETE";
     @test cancel_open_orders(client, history; prefix = "l15b-") == 0
 
-    # a kernel interrupt during a cancel reaches the caller as a new interrupt, with no part of the request -
+    # an interrupt during a cancel reaches the caller as a new interrupt, with no part of the request -
     FAKE_BROKER["mode"] = "interrupt-request";
     report = caller_error_report(cancel_open_orders, client, history; prefix = "l15b-");
     @test report.error_type == InterruptException
@@ -1148,201 +1123,326 @@ function test_read_after_cancels()
     @test_throws ArgumentError read_after_cancels(client; prefix = "l15b-", page_size = 500, checks = 1, wait = 0.0)
 end
 
-function test_ticket_order_rows()
-    client = fake_client();
-    FAKE_BROKER["mode"] = "ok";
-    FAKE_BROKER["open_order"] = true;
-    history = all_orders(client; page_size = 500);
+"""
+    answers_file(answers::String)::String
 
-    # the rows of the history whose tags are on the ticket, with 0 filled shares when nothing filled -
-    ticket = DataFrame(tag = ["l15b-20261201-01", "l15b-20261201-02", "l15b-20261201-09"], ticker = ["AAA", "BBB", "CCC"],
-        side = ["buy", "buy", "buy"], qty = [10.0, 20.0, 5.0], limit_price = [100.0, 50.0, 25.0]);
-    rows = ticket_order_rows(history, ticket);
-    @test rows.client_order_id == ["l15b-20261201-01", "l15b-20261201-02"]
-    @test rows.filled_qty == [10.0, 0.0]
-    @test rows.status == ["filled", "new"]
-
-    # fills_table reads the rows: the order missing from the history is not found -
-    fills = fills_table(ticket, rows);
-    @test fills.matched == [true, true, false]
-    @test_throws ArgumentError ticket_order_rows(DataFrame(client_order_id = ["x"]), ticket)
+Write the answers that a test types at the `Send this order? [y/n]` prompts, one per line, to a temporary file, and
+return its path. A test reads the answers by redirecting the standard input to the file.
+"""
+function answers_file(answers::String)::String
+    path = joinpath(mktempdir(), "answers.txt");
+    write(path, answers);
+    return path;
 end
 
-function test_send_ticket_and_closeout()
+"""
+    fake_ticket_table()::DataFrame
+
+A ticket of the fake broker's two orders of 2026-12-01: a buy of 10 AAA, which filled at USD 100.5, and a buy of 20
+BBB, which did not fill.
+"""
+function fake_ticket_table()::DataFrame
+    return DataFrame(tag = ["l15b-20261201-01", "l15b-20261201-02"], ticker = ["AAA", "BBB"], side = ["buy", "buy"],
+        qty = [10.0, 20.0], type = ["limit", "limit"], limit_price = [100.0, 50.0], reason = ["a", "b"]);
+end
+
+function test_settings_and_summary()
+
+    # the shipped settings file reads, with the default strategy -
+    settings = read_settings(joinpath(_ROOT, "settings.toml"));
+    @test settings.picking == "gamma by sector"
+    @test settings.weighting == "Cobb-Douglas"
+    @test settings.estimates == "fixed"
+    @test settings.equity_fraction == 0.10
+    @test settings.practicum_check == true
+
+    # a value out of range, a missing value, and a missing file stop the run -
+    dir = mktempdir();
+    bad = joinpath(dir, "settings.toml");
+    good_text = read(joinpath(_ROOT, "settings.toml"), String);
+    write(bad, replace(good_text, "equity_fraction = 0.10" => "equity_fraction = 1.5"));
+    @test_throws ArgumentError read_settings(bad)
+    write(bad, replace(good_text, "estimates = \"fixed\"" => "estimates = \"later\""));
+    @test_throws ArgumentError read_settings(bad)
+    write(bad, replace(good_text, "practicum_check = true" => "practicum_check = 1"));
+    @test_throws ArgumentError read_settings(bad)
+    write(bad, replace(good_text, "seed = 5660" => ""));
+    @test occursin("seed", error_text(read_settings, bad))
+    @test_throws ArgumentError read_settings(joinpath(dir, "none.toml"))
+
+    # the one-line summary of an order -
+    @test order_summary("buy", 1.5, "AAA", "limit", 100.0) == "buy 1.500000 shares of AAA at a limit of 100.00"
+    @test order_summary("sell", 1.0, "AAA", "market", NaN) == "sell 1.000000 share of AAA at market"
+end
+
+function test_ticket_files()
+    logs_dir = joinpath(mktempdir(), "logs"); # the folder does not exist yet
+    day = Date(2026, 12, 3);
+
+    # the day's ticket, from make_ticket, gets limit orders and a reason for each order -
+    built = DataFrame(tag = ["l15b-20261203-01", "l15b-20261203-02"], ticker = ["AAA", "BBB"], side = ["buy", "sell"],
+        qty = [12.345678, 2.0], limit_price = [100.05, 50.0]);
+    table = ticket_table(built; targets = Dict("AAA" => 0.125), held = Dict("BBB" => 2.0));
+    @test table.type == ["limit", "limit"]
+    @test occursin("12.50% of the budget", table.reason[1]) == true
+    @test occursin("holds 2.000000 shares of BBB", table.reason[2]) == true
+
+    # the close-out, from closeout_orders, gets market orders with no limit price -
+    closeout = ticket_table(DataFrame(tag = ["l15b-20261203-03"], ticker = ["AAA"], side = ["sell"], qty = [5.0],
+        type = ["market"]); targets = Dict{String,Float64}(), held = Dict("AAA" => 5.0));
+    @test closeout.type == ["market"]
+    @test isnan(closeout.limit_price[1]) == true
+
+    # the first ticket of the day, then a second one with -2, and a close-out with its own name -
+    header = Dict{String,Any}("strategy" => "gamma by sector | Cobb-Douglas", "budget" => 10000.0);
+    first_files = write_ticket_files(table, day, logs_dir; kind = "ticket", time_in_force = "day",
+        notes = ["CCC: no quote"], header = header);
+    second_files = write_ticket_files(table, day, logs_dir; kind = "ticket", time_in_force = "day", notes = String[],
+        header = header);
+    closeout_files = write_ticket_files(closeout, day, logs_dir; kind = "closeout", time_in_force = "day",
+        notes = String[], header = header);
+    @test basename(first_files.md) == "ticket-2026-12-03.md" && first_files.number == 1
+    @test basename(second_files.toml) == "ticket-2026-12-03-2.toml" && second_files.number == 2
+    @test basename(closeout_files.md) == "closeout-2026-12-03.md"
+    @test_throws ArgumentError write_ticket_files(table, day, logs_dir; kind = "other", time_in_force = "day",
+        notes = String[], header = header)
+
+    # the TOML file reads back as the same orders. A market order has no limit price -
+    ticket = read_ticket(first_files.toml);
+    @test ticket.kind == "ticket" && ticket.date == day && ticket.number == 1
+    @test ticket.orders.tag == table.tag
+    @test ticket.orders.qty == table.qty
+    @test ticket.orders.limit_price == table.limit_price
+    @test isnan(read_ticket(closeout_files.toml).orders.limit_price[1]) == true
+
+    # the latest ticket is the second one, and a ticket of a later day comes after it. Close-outs are left out -
+    @test latest_ticket(logs_dir) == second_files.toml
+    later = write_ticket_files(table, day + Day(1), logs_dir; kind = "ticket", time_in_force = "day",
+        notes = String[], header = header);
+    @test latest_ticket(logs_dir) == later.toml
+    @test latest_ticket(joinpath(mktempdir(), "none")) == ""
+
+    # the Markdown file names the tool, and each JSON block holds the arguments of submit_order, with the tag as the
+    # client_order_id -
+    text = read(first_files.md, String);
+    @test startswith(text, "# Ticket of 2026-12-03") == true
+    @test occursin("Tool: `submit_order`", text) == true
+    @test occursin("## Notes\n\n- CCC: no quote", text) == true
+    @test occursin("This is ticket 2 of 2026-12-03", read(second_files.md, String)) == true
+    @test startswith(read(closeout_files.md, String), "# Close-out of 2026-12-03") == true
+    blocks = split(text, "```json\n");
+    @test length(blocks) == 3
+    first_block = Alpaca.JSON3.read(split(blocks[2], "\n```")[1]);
+    @test first_block.symbol == "AAA"
+    @test first_block.qty == 12.345678
+    @test first_block.limit_price == 100.05
+    @test first_block.client_order_id == "l15b-20261203-01"
+    market_text = read(closeout_files.md, String);
+    market_block = Alpaca.JSON3.read(split(split(market_text, "```json\n")[2], "\n```")[1]);
+    @test market_block.type == "market"
+    @test haskey(market_block, :limit_price) == false
+end
+
+function test_send_orders()
     client = fake_client();
     FAKE_BROKER["mode"] = "ok";
-    ticket = DataFrame(tag = ["l15b-20261201-01", "l15b-20261201-02"], ticker = ["AAA", "BBB"], side = ["buy", "sell"],
-        qty = [10.0, 20.0], limit_price = [100.0, 50.0]);
-    orders = DataFrame(tag = ["l15b-20261202-01", "l15b-20261202-02"], ticker = ["AAA", "BBB"], side = ["sell", "sell"],
-        qty = [5.0, 3.0], type = ["market", "market"]);
+    table = DataFrame(tag = ["l15b-20261203-01", "l15b-20261203-02"], ticker = ["AAA", "BBB"], side = ["buy", "sell"],
+        qty = [10.0, 3.0], type = ["limit", "market"], limit_price = [100.0, NaN], reason = ["a", "b"]);
 
-    # every order goes out: the limit orders are new, and the market sells fill -
+    # without asking, every order goes out: the limit order is new, and the market sell fills -
     first = length(FAKE_BROKER["requests"]);
-    sent = send_ticket(client, ticket; time_in_force = "day");
-    @test sent.tag == ticket.tag
-    @test sent.status == ["new", "new"]
-    @test send_closeout(client, orders; time_in_force = "day") == ["filled", "filled"]
-    @test count_requests("POST", first) == 4
+    sent = send_orders(client, table; time_in_force = "day", confirm = false);
+    @test sent.tag == table.tag
+    @test sent.status == ["new", "filled"]
+    @test count_requests("POST", first) == 2
+    @test FAKE_BROKER["bodies"][end - 1]["type"] == "limit"
+    @test FAKE_BROKER["bodies"][end]["type"] == "market"
+
+    # asking: y sends the first order, and n skips the second -
+    real_stdin = stdin;
+    answers = open(answers_file("y\nn\n"));
+    first = length(FAKE_BROKER["requests"]);
+    sent = DataFrame();
+    try
+        redirect_stdin(answers);
+        sent = send_orders(client, table; time_in_force = "day", confirm = true);
+    finally
+        redirect_stdin(real_stdin);
+        close(answers);
+    end
+    @test sent.status == ["new", "skipped"]
+    @test count_requests("POST", first) == 1
 
     # a refused order keeps a plain status, with neither the key nor the secret, and the loop goes on -
     FAKE_BROKER["mode"] = "refuse";
     FAKE_BROKER["mode_method"] = "POST";
-    first = length(FAKE_BROKER["requests"]);
-    status = send_closeout(client, orders; time_in_force = "day");
-    @test count_requests("POST", first) == 2
-    for k ∈ 1:length(status)
-        @test startswith(status[k], "refused: ") == true
-        @test occursin(FAKE_KEY_ID, status[k]) == false
-        @test occursin(FAKE_SECRET, status[k]) == false
+    sent = send_orders(client, table; time_in_force = "day", confirm = false);
+    for k ∈ 1:nrow(sent)
+        @test startswith(sent.status[k], "refused: ") == true
+        @test occursin(FAKE_KEY_ID, sent.status[k]) == false
+        @test occursin(FAKE_SECRET, sent.status[k]) == false
     end
-
-    # a kernel interrupt stops the close-out loop at the order it interrupts -
-    FAKE_BROKER["mode"] = "interrupt-request";
-    first = length(FAKE_BROKER["requests"]);
-    report = caller_error_report(send_closeout, client, orders; time_in_force = "day");
-    @test report.error_type == InterruptException
-    @test report.stack_length == 1
-    @test count_requests("POST", first) == 1
-
-    # put the fake broker back in its normal mode -
     FAKE_BROKER["mode"] = "ok";
     FAKE_BROKER["mode_method"] = "any";
+
+    # a market order never buys -
+    market_buy = copy(table);
+    market_buy.side[2] = "buy";
+    @test_throws ArgumentError send_orders(client, market_buy; time_in_force = "day", confirm = false)
 end
 
-function test_closeout_record()
+function test_server_takes_the_ticket()
 
-    # the ticket's first order went out at 15:00 on 2026-12-01. The record keeps the paper-test market sells from then
-    # on, and leaves out an earlier close-out, a practicum sell, a limit order, and an order with no tag -
-    history = DataFrame(
-        client_order_id = Union{Missing,String}["l15b-20261201-01", "l15b-20261130-05", "l15b-20261201-03",
-            "prac-20261201-01", missing, "l15b-20261201-02"],
-        symbol = ["AAA", "AAA", "AAA", "CCC", "DDD", "BBB"],
-        side = ["buy", "sell", "sell", "sell", "sell", "sell"],
-        type = ["limit", "market", "market", "market", "market", "limit"],
-        qty = Union{Missing,Float64}[10.0, 4.0, 10.0, 2.0, 1.0, 3.0],
-        status = ["filled", "filled", "filled", "filled", "filled", "canceled"],
-        created_at = Union{Missing,DateTime}[DateTime(2026, 12, 1, 15), DateTime(2026, 11, 30, 19),
-            DateTime(2026, 12, 1, 19), DateTime(2026, 12, 1, 19, 30), DateTime(2026, 12, 1, 19), DateTime(2026, 12, 1, 15)]);
-    ticket = DataFrame(tag = ["l15b-20261201-01", "l15b-20261201-02"]);
-    orders = DataFrame(tag = ["l15b-20261201-03", "l15b-20261201-04"], ticker = ["AAA", "BBB"], qty = [10.0, 2.0]);
-    record = closeout_record(history, ticket, orders, ["filled", "refused: insufficient qty"]; prefix = "l15b-");
-    @test record.tag == ["l15b-20261201-03", "l15b-20261201-04"]
-    @test record.status == ["filled", "refused: insufficient qty"]
-    @test record.qty == [10.0, 2.0]
+    # the server, with a fake credentials file of the paper endpoint. Its requests go to the fake broker -
+    path = write_fake_credentials(mktempdir(), "https://paper-api.alpaca.markets/v2");
+    configuration = L15bAlpacaMCP.load_server_configuration(path);
+    @test haskey(configuration, "setup_error") == false
+    server = L15bAlpacaMCP.build_alpaca_server(configuration);
+    FAKE_BROKER["mode"] = "ok";
 
-    # an order that was not sent is kept, and one status is needed per order -
-    not_sent = closeout_record(history, ticket, orders[2:2, :], ["not sent"]; prefix = "l15b-");
-    @test not_sent.tag == ["l15b-20261201-03", "l15b-20261201-04"]
-    @test_throws ArgumentError closeout_record(history, ticket, orders, ["filled"]; prefix = "l15b-")
+    # a ticket with a fractional limit buy and a market sell, written as the assistant reads it -
+    table = DataFrame(tag = ["l15b-20261203-01", "l15b-20261203-02"], ticker = ["AAA", "BBB"], side = ["buy", "sell"],
+        qty = [12.345678, 3.5], type = ["limit", "market"], limit_price = [100.05, NaN], reason = ["a", "b"]);
+    files = write_ticket_files(table, Date(2026, 12, 3), mktempdir(); kind = "ticket", time_in_force = "day",
+        notes = String[], header = Dict{String,Any}());
+    blocks = split(read(files.md, String), "```json\n");
 
-    # with no order of the ticket in the history, no market sell of the history is kept -
-    no_ticket = closeout_record(history, DataFrame(tag = ["l15b-20261203-01"]), orders, ["filled", "not sent"];
-        prefix = "l15b-");
-    @test no_ticket.tag == ["l15b-20261201-04"]
+    # pass the arguments of each order to the submit_order tool, as written. The fake broker gets each order with its
+    # tag as its client_order_id -
+    for k ∈ 1:nrow(table)
+        arguments = L15bAlpacaMCP.JSON.parse(split(blocks[k + 1], "\n```")[1]);
+        message = Dict{String,Any}("jsonrpc" => "2.0", "id" => k, "method" => "tools/call",
+            "params" => Dict{String,Any}("name" => "submit_order", "arguments" => arguments));
+        response = L15bAlpacaMCP.process_message(server, L15bAlpacaMCP.JSON.json(message));
+        @test haskey(response, "result") == true
+        @test response["result"]["isError"] == false
+        body = FAKE_BROKER["bodies"][end];
+        @test body["client_order_id"] == table.tag[k]
+        @test body["symbol"] == table.ticker[k]
+        @test body["side"] == table.side[k]
+        @test parse(Float64, body["qty"]) == table.qty[k]
+        @test body["type"] == table.type[k]
+    end
+    @test parse(Float64, string(FAKE_BROKER["bodies"][end - 1]["limit_price"])) == 100.05
 end
 
-"""
-    notebook_cell(start::String)::String
+function test_closeout_command()
+    settings = read_settings(joinpath(_ROOT, "settings.toml"));
+    fixed = merge(FIXED, (cancel_checks = 2, cancel_wait = 0.01));
+    day = Date(2026, 12, 1);
+    FAKE_BROKER["mode"] = "ok";
+    FAKE_BROKER["open_order"] = false;
 
-The source of the code cell of the paper-test notebook that starts with `start`.
-"""
-function notebook_cell(start::String)::String
-    notebook = Alpaca.JSON3.read(read(PATH_TO_NOTEBOOK, String));
-    source = "";
-    for cell ∈ notebook.cells
-        text = join(cell.source);
-        if cell.cell_type == "code" && startswith(text, start) == true
-            source = text;
+    # the ticket of the fake broker's two orders, in a temporary logs folder -
+    logs_dir = joinpath(mktempdir(), "logs");
+    write_ticket_files(fake_ticket_table(), day, logs_dir; kind = "ticket", time_in_force = "day", notes = String[],
+        header = Dict{String,Any}());
+
+    # the close-out without --send: no cancel and no order, the fills of the ticket, and a close-out file that sells
+    # the 5 AAA shares the account holds (the paper test bought 10) -
+    first = length(FAKE_BROKER["requests"]);
+    md_path = paper_test_run(fake_client(), "closeout", false, settings; day = day, fixed = fixed,
+        logs_dir = logs_dir, data_dir = _PATH_TO_L15A_DATA);
+    @test count_requests("DELETE", first) == 0
+    @test count_requests("POST", first) == 0
+    @test basename(md_path) == "closeout-2026-12-01.md"
+    fills = CSV.read(joinpath(logs_dir, "fills-2026-12-01.csv"), DataFrame);
+    @test fills.tag == ["l15b-20261201-01", "l15b-20261201-02"]
+    @test fills.filled_qty == [10.0, 0.0]
+    @test fills.paper_price[1] == 100.5
+    @test fills.engine_price[1] == 10.0 # the open of the fake bar
+    orders = read_ticket(replace(md_path, ".md" => ".toml")).orders;
+    @test orders.tag == ["l15b-20261201-03"] # the numbers continue after the ticket's two orders
+    @test orders.side == ["sell"] && orders.type == ["market"] && orders.qty == [5.0]
+
+    # a ticket whose orders never reached the account (no order in the fake history has its tag) writes no fills
+    # file, but still writes the close-out -
+    unplaced_dir = joinpath(mktempdir(), "logs");
+    unplaced = DataFrame(tag = ["l15b-20261202-01"], ticker = ["ZZZ"], side = ["buy"], qty = [1.5], type = ["limit"],
+        limit_price = [50.0], reason = ["a"]);
+    write_ticket_files(unplaced, Date(2026, 12, 2), unplaced_dir; kind = "ticket", time_in_force = "day",
+        notes = String[], header = Dict{String,Any}());
+    unplaced_path = paper_test_run(fake_client(), "closeout", false, settings; day = Date(2026, 12, 2), fixed = fixed,
+        logs_dir = unplaced_dir, data_dir = _PATH_TO_L15A_DATA);
+    @test isfile(joinpath(unplaced_dir, "fills-2026-12-02.csv")) == false
+    @test basename(unplaced_path) == "closeout-2026-12-02.md"
+
+    # with --send, y sends the market sell -
+    real_stdin = stdin;
+    answers = open(answers_file("y\n"));
+    first = length(FAKE_BROKER["requests"]);
+    try
+        redirect_stdin(answers);
+        paper_test_run(fake_client(), "closeout", true, settings; day = day, fixed = fixed, logs_dir = logs_dir,
+            data_dir = _PATH_TO_L15A_DATA);
+    finally
+        redirect_stdin(real_stdin);
+        close(answers);
+    end
+    @test count_requests("POST", first) == 1
+    @test FAKE_BROKER["bodies"][end]["type"] == "market"
+
+    # an order that stays open after the cancels stops the run, after one cancel -
+    FAKE_BROKER["open_order"] = true;
+    first = length(FAKE_BROKER["requests"]);
+    report = caller_error_report(paper_test_run, fake_client(), "closeout", false, settings; day = day, fixed = fixed,
+        logs_dir = logs_dir, data_dir = _PATH_TO_L15A_DATA);
+    @test report.error_type == ArgumentError
+    @test occursin("open paper-test order(s) after the cancels", report.text) == true
+    @test count_requests("DELETE", first) == 1
+
+    # a closed market stops the run before any cancel -
+    FAKE_BROKER["open_order"] = false;
+    FAKE_BROKER["is_open"] = false;
+    first = length(FAKE_BROKER["requests"]);
+    report = caller_error_report(paper_test_run, fake_client(), "closeout", false, settings; day = day, fixed = fixed,
+        logs_dir = logs_dir, data_dir = _PATH_TO_L15A_DATA);
+    @test report.error_type == ArgumentError
+    @test occursin("The market is closed", report.text) == true
+    @test count_requests("DELETE", first) == 0
+    FAKE_BROKER["is_open"] = true;
+    FAKE_BROKER["open_order"] = true;
+end
+
+function test_paper_command()
+    settings = read_settings(joinpath(_ROOT, "settings.toml"));
+    fixed = merge(FIXED, (cancel_checks = 2, cancel_wait = 0.01));
+    FAKE_BROKER["mode"] = "ok";
+    FAKE_BROKER["open_order"] = false;
+
+    # the order day: two days after the last stored day, so the engine adds one new day from the fake bars -
+    last_stored_day = JLD2.load(joinpath(_PATH_TO_L15A_DATA, "prices.jld2"), "dates")[end];
+    day = last_stored_day + Day(2);
+
+    # the day's ticket without --send: the engine runs, and no order goes out -
+    logs_dir = joinpath(mktempdir(), "logs");
+    first = length(FAKE_BROKER["requests"]);
+    md_path = paper_test_run(fake_client(), "paper", false, settings; day = day, fixed = fixed, logs_dir = logs_dir,
+        data_dir = _PATH_TO_L15A_DATA);
+    @test count_requests("POST", first) == 0
+    @test basename(md_path) == "ticket-" * Dates.format(day, "yyyy-mm-dd") * ".md"
+    ticket = read_ticket(replace(md_path, ".md" => ".toml"));
+    @test nrow(ticket.orders) > 0
+    @test all(ticket.orders.type .== "limit")
+    record = TOML.parsefile(replace(md_path, ".md" => ".toml"));
+    @test record["budget"] == 0.10 * 100000.0
+    @test record["decision_day"] == last_stored_day + Day(1)
+
+    # the buys of the ticket cost at most the budget (USD) -
+    buy_value = 0.0;
+    for k ∈ 1:nrow(ticket.orders)
+        if ticket.orders.side[k] == "buy"
+            buy_value = buy_value + ticket.orders.qty[k] * ticket.orders.limit_price[k];
         end
     end
-    @assert length(source) > 0 "the notebook has a code cell that starts with $(start)"
-    return source;
-end
-
-"""
-    run_later_cell(mode::String; open_order::Bool)::NamedTuple
-
-Run the later-run cell of the paper-test notebook (the code cell that starts with "fills, closeout = let") with
-`send_orders = true` and `close_out = true`, against the fake broker. The cell writes its files to a temporary folder,
-not to `data/live`. The fake broker uses `mode` for the orders it receives (POST). Returns the error report (see
-`caller_error_report`), the number of cancels and orders the fake broker received, and the rows of
-`broker-orders.csv`.
-"""
-function run_later_cell(mode::String; open_order::Bool)::NamedTuple
-
-    # the globals the later-run cell reads, as the cells above it set them in a later live run -
-    ticket = DataFrame(tag = ["l15b-20261201-01", "l15b-20261201-02"], ticker = ["AAA", "BBB"], side = ["buy", "buy"],
-        qty = [10.0, 20.0], limit_price = [100.0, 50.0]);
-    temporary = mktempdir();
-    mkdir(joinpath(temporary, "live"));
-    Core.eval(Main, :(TEMPORARY_DATA = $(temporary)));
-    Core.eval(Main, :(live_trading = true));
-    Core.eval(Main, :(later_run = true));
-    Core.eval(Main, :(send_orders = true));
-    Core.eval(Main, :(close_out = true));
-    Core.eval(Main, :(page_size = 500));
-    Core.eval(Main, :(tag_prefix = "l15b-"));
-    Core.eval(Main, :(practicum_prefix = "prac-"));
-    Core.eval(Main, :(practicum_check = true));
-    Core.eval(Main, :(cancel_checks = 2));
-    Core.eval(Main, :(cancel_wait = 0.01));
-    Core.eval(Main, :(closeout_wait = 0.01));
-    Core.eval(Main, :(ticket = $(ticket)));
-    Core.eval(Main, :(client = $(fake_client())));
-
-    # run the cell with its files in the temporary folder -
-    source = replace(notebook_cell("fills, closeout = let"), "_PATH_TO_DATA" => "TEMPORARY_DATA");
-    FAKE_BROKER["mode"] = mode;
-    FAKE_BROKER["mode_method"] = "POST";
-    FAKE_BROKER["open_order"] = open_order;
-    first = length(FAKE_BROKER["requests"]);
-    report = caller_error_report(Core.eval, Main, Meta.parseall(source));
-    number_canceled = count_requests("DELETE", first);
-    number_sent = count_requests("POST", first);
-    rows = DataFrame();
-    if isfile(joinpath(temporary, "live", "broker-orders.csv")) == true
-        rows = CSV.read(joinpath(temporary, "live", "broker-orders.csv"), DataFrame);
-    end
-
-    # put the fake broker back in its normal mode, and remove the client -
-    FAKE_BROKER["mode"] = "ok";
-    FAKE_BROKER["mode_method"] = "any";
-    FAKE_BROKER["open_order"] = true;
-    Core.eval(Main, :(client = nothing));
-
-    # return -
-    return (report = report, number_canceled = number_canceled, number_sent = number_sent, rows = rows);
-end
-
-function test_later_run_cell()
-
-    # no open order: no cancel, the fills of both orders, and one market sell of the 5 AAA shares the account holds -
-    result = run_later_cell("ok"; open_order = false);
-    @test result.report.error_type == Nothing
-    @test result.number_canceled == 0
-    @test result.number_sent == 1
-    @test nrow(result.rows) == 2
-
-    # an order that stays open: one cancel, then the check stops the run with no fills and no close-out -
-    result = run_later_cell("ok"; open_order = true);
-    @test result.report.error_type == AssertionError
-    @test occursin("open paper-test order(s) after the cancels", result.report.text) == true
-    @test result.number_canceled == 1
-    @test result.number_sent == 0
-
-    # a kernel interrupt during the close-out stops the run, with no part of the request -
-    result = run_later_cell("interrupt-request"; open_order = false);
-    @test result.report.error_type == InterruptException
-    @test result.report.stack_length == 1
-    @test result.number_sent == 1
-    @test occursin(FAKE_KEY_ID, result.report.text * result.report.stack_text) == false
-    @test occursin(FAKE_SECRET, result.report.text * result.report.stack_text) == false
+    @test buy_value <= record["budget"] * (1.0 + 1e-3)
+    println("run.jl paper against the fake broker: $(nrow(ticket.orders)) orders, buys of USD $(round(buy_value, digits = 2))");
 end
 
 # --- run the checks ---------------------------------------------------------------------------------------------- #
 @testset "L15b paper-test helpers" begin
-    @testset "credentials_path prefers the conf file" begin
-        test_credentials_prefers_conf();
+    @testset "credentials_path reads ALPACA_CREDENTIALS, then the practicum's file" begin
+        test_credentials_path_rule();
     end
     @testset "check_paper_endpoint refuses the live endpoint" begin
         test_endpoint_refuses_live();
@@ -1356,8 +1456,8 @@ end
     @testset "check_no_practicum_orders stops on prac- tags" begin
         test_practicum_guard();
     end
-    @testset "check_market_open refuses to send when closed" begin
-        test_send_refused_when_closed();
+    @testset "check_market_open stops when the market is closed" begin
+        test_market_must_be_open();
     end
     @testset "append_bars with no new day" begin
         test_append_bars_no_new_days();
@@ -1404,13 +1504,13 @@ end
     @testset "is_interrupt finds a wrapped interrupt" begin
         test_is_interrupt();
     end
-    @testset "a kernel interrupt reaches the caller, bare or wrapped by HTTP.jl" begin
+    @testset "an interrupt reaches the caller, bare or wrapped by HTTP.jl" begin
         test_interrupt_reaches_the_caller("interrupt");
         test_interrupt_reaches_the_caller("interrupt-request");
         test_interrupt_reaches_the_caller("interrupt-connect");
         test_interrupt_reaches_the_caller("interrupt-nested");
     end
-    @testset "a kernel interrupt stops the send loop of the notebook" begin
+    @testset "an interrupt stops the send loop of send_orders" begin
         test_interrupt_stops_the_send_loop();
     end
     @testset "a refusal keeps the type name, the status, and Alpaca's reason" begin
@@ -1428,16 +1528,22 @@ end
     @testset "read_after_cancels reads until no paper-test order is open" begin
         test_read_after_cancels();
     end
-    @testset "ticket_order_rows keeps the orders of the ticket" begin
-        test_ticket_order_rows();
+    @testset "read_settings and order_summary" begin
+        test_settings_and_summary();
     end
-    @testset "send_ticket and send_closeout send every order, and stop on an interrupt" begin
-        test_send_ticket_and_closeout();
+    @testset "the ticket files: names, TOML, Markdown, and the latest ticket" begin
+        test_ticket_files();
     end
-    @testset "closeout_record keeps only this paper test's close-out" begin
-        test_closeout_record();
+    @testset "send_orders asks y or n, and sends limit orders and market sells" begin
+        test_send_orders();
     end
-    @testset "the later-run cell of the notebook against the fake broker" begin
-        test_later_run_cell();
+    @testset "the Alpaca server places the orders of a ticket as written" begin
+        test_server_takes_the_ticket();
+    end
+    @testset "run.jl closeout against the fake broker" begin
+        test_closeout_command();
+    end
+    @testset "run.jl paper against the fake broker" begin
+        test_paper_command();
     end
 end

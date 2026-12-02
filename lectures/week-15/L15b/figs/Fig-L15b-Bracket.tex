@@ -1,0 +1,54 @@
+% L15b pricing a bracket, for the research project on March Madness. Four teams play two semifinals and a final.
+% Each game is an event contract that pays 1 USD if a team wins, and a model of the teams' strengths gives the
+% chance of each win. A Monte Carlo simulation of the whole bracket gives each team's chance of the title (bars).
+%
+% December 1, 2026: drawn in the style of the L15a schematics (schematic-style.tex). The chances are made up:
+% bracket_probs.py writes them into Fig-L15b-Bracket-probs.tex from made-up team strengths, and checks the exact
+% title chances against a Monte Carlo estimate.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15b-Bracket-probs.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  line/.style={draw=vnink, line width=0.9pt},
+  team/.style={font=\sffamily\small\bfseries, anchor=east, inner sep=3pt},
+  game/.style={sumbox, align=left, inner sep=5pt, anchor=west},
+  bar/.style={draw=none, fill=gdblue},
+]
+  % ---------------------------------------------------------------- the teams and the two semifinals
+  \foreach \name/\y in {A/4.5, B/3.0, C/1.0, D/-0.5} {
+    \node[team] at (0, \y) {team \name};
+    \draw[line] (0, \y) -- (0.9, \y);
+  }
+  \draw[line] (0.9, 4.5) -- (0.9, 3.0);
+  \draw[line] (0.9, 3.75) -- (1.4, 3.75);
+  \draw[line] (0.9, 1.0) -- (0.9, -0.5);
+  \draw[line] (0.9, 0.25) -- (1.4, 0.25);
+  \node[game] (g1) at (1.4, 3.75)
+    {\textbf{game 1: A against B}\\a contract pays 1 USD if A wins\\[1pt]
+     {\color{gdblue}model: A wins with chance \pAB}};
+  \node[game] (g2) at (1.4, 0.25)
+    {\textbf{game 2: C against D}\\a contract pays 1 USD if C wins\\[1pt]
+     {\color{gdblue}model: C wins with chance \pCD}};
+
+  % ---------------------------------------------------------------- the final
+  \draw[line] (g1.east) -- (7.9, 3.75) -- (7.9, 0.25) -- (g2.east);
+  \draw[line] (7.9, 2.0) -- (8.4, 2.0);
+  \node[game] (fin) at (8.4, 2.0)
+    {\textbf{final: the two winners}\\a contract on each pairing\\[1pt]
+     {\color{gdblue}model: a chance for each}};
+
+  % ---------------------------------------------------------------- Monte Carlo over the bracket
+  \draw[flow] (fin.east) -- (14.6, 2.0);
+  \node[note, anchor=south] at ($(fin.east)!0.5!(14.6, 2.0)$) {simulate};
+  \draw[sumbox] (14.6, -0.1) rectangle (20.0, 3.85);
+  \node[font=\sffamily\small\bfseries, anchor=north] at (17.3, 3.75) {chance of the title};
+  \foreach \name/\value/\y in {A/\titleA/2.9, B/\titleB/2.25, C/\titleC/1.6, D/\titleD/0.95} {
+    \node[font=\sffamily\small, anchor=east] at (15.7, \y) {\name};
+    \fill[bar] (15.8, \y - 0.18) rectangle ({15.8 + 6.0 * \value}, \y + 0.18);
+    \node[font=\sffamily\small, text=gdblue, anchor=west] at ({15.85 + 6.0 * \value}, \y) {\value};
+  }
+  \node[note] at (17.3, 0.3) {from a Monte Carlo simulation\\[-1pt] of the bracket};
+\end{tikzpicture}
+\end{document}
