@@ -15,11 +15,12 @@ ___
 ## Setup and Prerequisites
 In class, we'll run the paper test using the instructor's paper account. The first paper run of your practicum needs an account with no positions and no open orders. Do __not__ place the orders of this example using your practicum account! Instead, create a new paper account if you want to play around with the Alpaca tools (you can have as many as you want).
 
-This `paper-test` folder holds a copy of the practicum's code, its data, and its Alpaca server. However, three files differ from the practicum:
+This `paper-test` folder holds a copy of the practicum's code, its data, and its Alpaca server. However, four files differ from the practicum:
 
 * The `TRACK.txt` file chooses the Expert track by default. In the Expert track, we write the fund's `decide(...)` function, which returns the fund's orders for the day.
 * The [src/Expert.jl](src/Expert.jl) file holds the collar fund's `decide(...)` function, in place of the example of the Expert track.
 * The [config/funds.toml](config/funds.toml) file holds the two funds of this example, and its `deploy` line sends fund A to the paper test.
+* The [orders.jl](orders.jl) script, which the practicum does not have, lists, cancels, or changes the open orders of the paper account.
 
 Each fund holds 40% of its equity in SPY, 10% in SMCI, 10% in INTC, and 40% in TLT. In addition to the equity positions, each fund also holds a collar on each volatile stock.
 
@@ -74,6 +75,20 @@ julia --project=. --startup-file=no run.jl paper --send
 ```
 
 Use one way to place a ticket. Each new run cancels the orders of the earlier tickets that have not filled. The fund buys its shares only at its monthly rebalance, so a second run before the shares fill leaves them unbought until the next month.
+
+### Cancel or Change an Order
+An order that has not filled waits at Alpaca until the 4:00 PM ET close. In this example, the `orders.jl` script lists, cancels, or changes the open orders of the paper account. The practicum does not have this script. In the practicum, place each order as the ticket writes it.
+
+```sh
+julia --project=. --startup-file=no orders.jl list
+julia --project=. --startup-file=no orders.jl cancel prac-20261203-02
+julia --project=. --startup-file=no orders.jl price prac-20261203-02 25.90
+julia --project=. --startup-file=no orders.jl market prac-20261203-02
+```
+
+The first command lists the open orders with their tags. The other three cancel order `prac-20261203-02`, change its limit price to USD 25.90, or cancel it and send its unfilled quantity as a market order. Each of the three asks `y` or `n` before it changes the order.
+
+A new price or a market order makes a new order with a new tag, such as `prac-20261203-02-1`. The next run records the fill of the new order as not matched to the ticket, because the ticket does not list the new tag. You can also cancel an order in the Alpaca paper dashboard, or ask the AI assistant, for example `Cancel order prac-20261203-02.`
 
 ___
 
@@ -146,6 +161,7 @@ ___
 ## The Code
 * The [src/Expert.jl](src/Expert.jl) file holds the `decide(...)` function of the collar fund.
 * The [config/funds.toml](config/funds.toml) file holds the two funds, with their `expert_settings` tables.
+* The [orders.jl](orders.jl) script lists, cancels, or changes the open orders of the paper account.
 * The other files are the practicum's code, data, and Alpaca server, as the practicum ships them.
 
 ### The Funds File on the Standard and Advanced Tracks

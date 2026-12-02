@@ -444,3 +444,10 @@ reviews at the end through previews.
    a collar needs the Expert track (a menu fund makes one option choice). Dry runs of both paper runs with the new
    code wrote the same kind of tickets (the README now quotes the 15:34 dry run). Rerun in place: fund A 10.8%
    maximum drawdown, CVaR 18.2%, USD 129,075 at the end of the backtest; fund B unchanged.
+   Later 12-02, Jeff asked whether the README's tickets were real: the first came from a dry run (written, never
+   placed) and the second from a simulated second run. Both tables and the order excerpts were deleted, and Jeff
+   runs the demo live in class on 12-03 after 10:00 AM ET. The README now gives the assistant requests (place a
+   ticket, check its fills by tag, the `-2` name of a second ticket on the same day). Jeff then asked how to cancel
+   or change an order without an LLM: `paper-test/orders.jl` (list, cancel by tag or all, a new limit price, or a
+   switch to a market order after Alpaca confirms the cancel; each change asks y/n; a new order gets the tag plus
+   `-1`). It is in this example only, so the practicum needs no new release.
