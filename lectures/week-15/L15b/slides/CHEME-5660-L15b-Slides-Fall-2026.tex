@@ -175,13 +175,12 @@
   Each day of a paper test starts with a run of the practicum's paper command, \mbox{\texttt{run.jl paper}}, after
   the open. The run reads the fills of the previous run's orders. Then the run decides on the closing prices
   through the day before and on the price of each ticker's latest trade. It writes the day's limit orders to a
-  \hilite{ticket}, a file that lists each order: the ticker, buy or sell, the quantity, and the limit price. We
-  place the ticket's orders, with an AI assistant or from the terminal, and the paper account fills them during
-  the day:
+  \hilite{ticket}, a file that lists each order. We place the ticket's orders, and the paper account fills them
+  during the day:
 
   \vspace{0.2em}
   \centering
-  \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{../figs/Fig-L15b-Paper-Day.pdf}
+  \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{../figs/Fig-L15b-Paper-Day.pdf}
 \end{frame}
 
 \begin{frame}{Paper-Test Algorithm}

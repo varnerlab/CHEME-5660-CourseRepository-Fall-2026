@@ -6,7 +6,7 @@ In this example, we run the practicum's paper test with the same commands that y
 > By the end of this example, you should be able to:
 > * __Buy the shares:__ Run the paper command, read the orders that buy each ticker of the fund, and place them with an AI assistant or from the terminal.
 > * __Collar the shares:__ Run the paper command again after the shares fill, and read the orders that buy a put and sell a call on each stock.
-> * __Weigh the collar:__ Read how the fund's `decide(...)` function builds the collars, and compare the fund with and without them in the backtest and the stress test.
+> * __Backtest and stress-test the collars:__ Read how the fund's `decide(...)` function builds the collars, and compare funds with and without collars in the backtest and the stress test.
 
 Let's get started!
 
@@ -22,7 +22,7 @@ This `paper-test` folder holds a copy of the practicum's code, its data, and its
 * The [config/funds.toml](config/funds.toml) file holds the two funds of this example, and its `deploy` line sends fund A to the paper test.
 * The [orders.jl](orders.jl) script, which the practicum does not have, lists, cancels, or changes the open orders of the paper account.
 
-Each fund holds 40% of its equity in SPY, 10% in SMCI, 10% in INTC, and 40% in TLT. In addition to the equity positions, each fund also holds a collar on each volatile stock.
+Each fund holds 40% of its equity in SPY, 10% in SMCI, 10% in INTC, and 40% in TLT. Fund A also holds a collar on each volatile stock, and fund B holds the same shares without collars.
 
 * __What is a collar?__ A collar protects the shares of a volatile stock by setting a minimum and maximum price for the stock using options. For example, SMCI and INTC are the two most volatile stocks in the practicum's data that closed below USD 75 on November 24, 2026, the last day of the data. We'll purchase a put on each stock at a strike about 10% below its price, and sell a call at a strike about 10% above its price. The put limits the loss below its strike, and the call caps the gain above its strike. On a volatile stock, the call can pay for the put.
 
@@ -45,9 +45,9 @@ In this task, we run the paper command once, and place the orders that buy the f
 julia --project=. --startup-file=no run.jl paper
 ```
 
-The first run checks that the account is fresh: no positions, no open orders, and equity of at least USD 99,000. The run then calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the tool that places the order, and the arguments to pass to that tool.
+The first run checks that the account is fresh: no positions, no open orders, and equity of at least USD 99,000. The run then calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
 
-The first ticket has four orders, one for each ticker. Each order buys the shares that put its ticker at its weight, with a limit price at the mid of the latest bid and ask. A share order uses the `submit_order` tool.
+The first ticket has four orders, one for each ticker. Each order buys enough shares to bring its ticker to its weight, with a limit price at the mid of the latest bid and ask.
 
 Each order has a **tag**, a label such as `prac-20261203-02` (the date of the run and the order's number), which the paper account stores as the order's `client_order_id`. The next run finds the fills of each order by its tag.
 
@@ -68,13 +68,13 @@ Place the orders in logs/paper/ticket-2026-12-03.md.
 The assistant calls the `submit_order` tool once for each order. Approve each call after you check that its arguments match the ticket.
 
 ### Version 2: Place the Orders from the Terminal
-This way needs no AI assistant. Run the command below in place of the first command. It writes the ticket, and asks `y` or `n` before it sends each order:
+This way needs no AI assistant. Run the command below in place of `run.jl paper`. The command writes the ticket and asks `y` or `n` before it sends each order:
 
 ```sh
 julia --project=. --startup-file=no run.jl paper --send
 ```
 
-Use one way to place a ticket. Each new run cancels the orders of the earlier tickets that have not filled. The fund buys its shares only at its monthly rebalance, so a second run before the shares fill leaves them unbought until the next month.
+Place each ticket one way, not both. Each new run cancels the orders of the earlier tickets that have not filled. The fund buys its shares only at its monthly rebalance, so a second run before the shares fill leaves the fund without those shares until the next month.
 
 ### Cancel or Change an Order
 An order that has not filled waits at Alpaca until the 4:00 PM ET close. In this example, the `orders.jl` script lists, cancels, or changes the open orders of the paper account. The practicum does not have this script. In the practicum, place each order as the ticket writes it.
@@ -88,7 +88,7 @@ julia --project=. --startup-file=no orders.jl market prac-20261203-02
 
 The first command lists the open orders with their tags. The other three cancel order `prac-20261203-02`, change its limit price to USD 25.90, or cancel it and send its unfilled quantity as a market order. Each of the three asks `y` or `n` before it changes the order.
 
-A new price or a market order makes a new order with a new tag, such as `prac-20261203-02-1`. The next run records the fill of the new order as not matched to the ticket, because the ticket does not list the new tag. You can also cancel an order in the Alpaca paper dashboard, or ask the AI assistant, for example `Cancel order prac-20261203-02.`
+A new price or a market order makes a new order with a new tag, such as `prac-20261203-02-1`. The fill of the new order does not count as a ticket order, because the ticket does not list the new tag. You can also cancel an order in the Alpaca paper dashboard, or ask the AI assistant, for example `Cancel order prac-20261203-02.`
 
 ___
 
@@ -119,8 +119,8 @@ Place the orders in logs/paper/ticket-2026-12-03-2.md.
 
 ___
 
-## Task 3: Weigh the Collar
-In this task, we read how the `decide(...)` function builds the collars, and compare the fund with and without them in the backtest and the stress test.
+## Task 3: Backtest and Stress-Test the Collars
+In this task, we read how the `decide(...)` function builds the collars, and compare fund A, which holds the collars, with fund B, which does not, in the backtest and the stress test.
 
 The practicum's code calls the `decide(...)` function once for each trading day, and the function returns the fund's orders for that day. The comments at the top of [src/Expert.jl](src/Expert.jl) list who calls the function, what it receives, and what it returns.
 
@@ -130,7 +130,7 @@ The example of the Expert track, in the practicum's `src/Expert.jl`, holds SPY a
 * __Shares and options on different days:__ On the first trading day of each month, the fund trades shares only. On every other trading day, it trades options only, so the collars start with the run after the fund buys its shares.
 * __A put with each call:__ For each 100 shares of a stock in the `collar_tickers` list that has no open option, the function buys one put `moneyness` below the close and sells one call `moneyness` above it. Both options expire on the listed expiration closest to `days_to_expiration` days away.
 
-Both funds of [config/funds.toml](config/funds.toml) run the same `decide(...)` function, each with its own settings. The backtest runs fund A with the settings of fund A, and then runs fund B with the settings of fund B. The two funds differ in one line: fund A sets `collar_tickers = ["SMCI", "INTC"]`, and fund B sets `collar_tickers = []`, so fund B holds the same shares with no collar.
+Both funds of [config/funds.toml](config/funds.toml) run the same `decide(...)` function, each with its own settings. The backtest runs fund A with the settings of fund A, and then runs fund B with the settings of fund B. The two funds differ in one line: fund A sets `collar_tickers = ["SMCI", "INTC"]`, and fund B sets `collar_tickers = []`.
 
 ```sh
 julia --project=. --startup-file=no run.jl backtest
@@ -152,9 +152,9 @@ In this example, we run the practicum's paper test for a fund that holds SPY, SM
 
 > __Key Takeaways:__
 >
-> * __The shares come first:__ The first ticket buys each ticker at its weight with limit orders at the mid price. Alpaca sells a call only when the account holds its shares, so the collars wait for the second run.
+> * __The collars wait for the shares:__ The first ticket buys each ticker at its weight with limit orders at the mid price. Alpaca sells a call only when the account holds its shares, so the collars wait for the second run.
 > * __A collar is a put bought and a call sold on the same shares:__ The put limits the loss below its strike, and the call caps the gain above its strike. On a volatile stock, the call can pay for the put.
-> * __A collar trades gains for protection:__ The collars cut the maximum drawdown of the backtest and the CVaR of the loss in the stress test. In return, the fund gave up part of the gains of its two stocks.
+> * __Fund A lost less and gained less than fund B:__ The collars cut the maximum drawdown of the backtest and the CVaR of the loss in the stress test. In return, the fund gave up part of the gains of its two stocks.
 
 ___
 
@@ -167,7 +167,7 @@ ___
 ### The Funds File on the Standard and Advanced Tracks
 On the Standard and Advanced tracks, you write no `decide(...)` function. Each fund of `config/funds.toml` picks from a menu of choices, and the practicum's code builds the orders from those choices, with the functions that you complete in `src/Standard.jl` or `src/Advanced.jl`.
 
-A menu fund splits its money into three sleeves: the equity sleeve holds stocks, the option sleeve trades options, and the fixed income sleeve holds bonds, bills, or USDG. Each fund makes one choice for each sleeve. A collar needs two options on the same shares, so a collar fund needs the Expert track.
+A fund on these tracks splits its money into three sleeves: the equity sleeve holds stocks, the option sleeve trades options, and the fixed income sleeve holds bonds, bills, or USDG. Each fund makes one choice for each sleeve. A collar needs two options on the same shares, so a collar fund needs the Expert track.
 
 Here is fund A of the practicum's own `config/funds.toml`, a fund of the Standard track, with a comment on each line:
 
