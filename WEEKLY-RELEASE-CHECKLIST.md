@@ -128,6 +128,13 @@ BUNDLE_DIR="${RELEASE_TEST_DIR}/${RELEASE_BUNDLE}"
 julia --startup-file=no --project="${BUNDLE_DIR}" -e \
     'using Pkg; Pkg.instantiate(); using VLQuantitativeFinancePackage; println("SETUP-OK")'
 
+# A folder with its own Project.toml, such as L15b/paper-test, is a separate environment.
+while IFS= read -r PROJECT_FILE; do
+    julia --startup-file=no --project="$(dirname "${PROJECT_FILE}")" -e \
+        'using Pkg; Pkg.instantiate()'
+done < <(find "${BUNDLE_DIR}/lectures/week-${WEEK_NUMBER}" \
+    -name 'Project.toml' | sort)
+
 while IFS= read -r INCLUDE_FILE; do
     julia --startup-file=no --project="${BUNDLE_DIR}" -e \
         'include(ARGS[1])' "${INCLUDE_FILE}"
