@@ -28,6 +28,22 @@ Each example fund holds 40% of its equity in SPY, 10% in SMCI, 10% in INTC, and 
 
   The low price matters, because one option contract covers 100 shares. At a price below USD 75, a 10% weight buys enough shares of each stock for at least one contract.
 
+We write each fund as a table in [config/funds.toml](config/funds.toml). The fund's `expert_settings` table holds the settings that the practicum's code passes to the `decide(...)` function. Here is fund A, with a comment on each line:
+
+```toml
+[fund_a]
+design = "expert"                         # the fund runs the decide(...) function in src/Expert.jl
+
+[fund_a.expert_settings]
+tickers = ["SPY", "SMCI", "INTC", "TLT"]  # the tickers that the fund holds
+weights = [0.40, 0.10, 0.10, 0.40]        # the fraction of the fund's equity in each ticker
+collar_tickers = ["SMCI", "INTC"]         # the stocks whose shares the fund collars
+moneyness = 0.10                          # each strike about 10% from the price of the stock
+days_to_expiration = 30                   # both options expire on the listed expiration closest to 30 days away
+```
+
+Because the four weights add to 1.00, each fund puts all of its equity into the four tickers. In the paper test, the fund's equity is the equity of the whole paper account. To hold part of the fund's equity as cash, make the weights add to less than 1.00.
+
 Run commands from a terminal in the root of the `paper-test` folder. The first time, install the packages of the practicum:
 
 ```sh
@@ -101,13 +117,20 @@ ___
 ## Task 2: Collar the Shares
 In this task, we run the paper command again after the shares fill, and place the orders that collar the SMCI and the INTC shares.
 
-Wait until every order of the first ticket fills. To check the orders, look them up in the Alpaca paper dashboard, or type this request into the assistant:
+Wait until every order of the first ticket fills, because the second run cancels each order of the first ticket that is still open. To check the orders, look them up in the Alpaca paper dashboard, or type this request into the assistant:
 
 ```text
 Have the orders in logs/paper/ticket-2026-12-03.md filled? Look up each order by its tag.
 ```
 
-Then run the paper command again, with or without `--send`. The run reads the fills of the first ticket by their tags and records the fund's new shares, so the fund's `decide(...)` function now puts on the collars.
+Then run the paper command a second time. Run the first command below if you placed the first ticket with the AI assistant, or the second command if you placed it from the terminal:
+
+```sh
+julia --project=. --startup-file=no run.jl paper
+julia --project=. --startup-file=no run.jl paper --send
+```
+
+The second run reads the SMCI and the INTC shares that the paper account now holds. Because the second run falls in the same month as the first run, the `decide(...)` function returns no orders for shares. Instead, the function returns the orders that collar the SMCI and the INTC shares, and the second run writes those orders to a second ticket.
 
 A collar has one put and one call for each 100 shares of a stock. The second ticket lists the put and then the call for SMCI, and then for INTC:
 
@@ -117,7 +140,7 @@ A collar has one put and one call for each 100 shares of a stock. The second tic
 
 An option order uses the `submit_option_order` tool, and its leg names the contract. A contract symbol such as `SMCI261231P00023000` reads: the stock SMCI, the expiration 2026-12-31, `P` for a put, and the strike of USD 23.000 in thousandths of a dollar. The `position_intent` of a leg tells Alpaca that the order opens a new position: `buy_to_open` for the put that we buy, and `sell_to_open` for the call that we sell.
 
-Place the orders of the second ticket with the same version that you used for the first ticket. A second ticket on the same day ends in `-2`, so for a second run on December 3, 2026, the request reads:
+The `run.jl paper --send` command asks `y` or `n` before it sends each order of the second ticket. With the AI assistant, type the request that the second run printed. A second ticket on the same day ends in `-2`, so for a second run on December 3, 2026, the request reads:
 
 ```text
 Place the orders in logs/paper/ticket-2026-12-03-2.md.
