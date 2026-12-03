@@ -1,0 +1,870 @@
+% CHEME 5660 L15b: Key Results of the Course (December 3, 2026).
+% One slide for each key result of the three parts listed in the lecture's "The End of the Beginning"
+% section, with a divider slide at the start of each part. Each result is copied from the deck of the
+% lecture that teaches it, with the notation of that deck. The market model uses the later notation,
+% g_i(t) and g_m(t), on both the single index and the sector factor slides, so that the two slides
+% match. A "Used later" note names where the course used a result again; on the slides of the end, a
+% "Builds on" note names the earlier results. Notes name topics, never lecture numbers.
+% December 3, 2026 (later): part dividers; the real-world and risk-neutral lattices on separate slides;
+% growth rates and the stylized facts on separate slides; multiple-asset GBM; call and put contracts;
+% the general factor model; algorithm slides copied from the lecture decks (Monte Carlo simulation of
+% GBM, pricing on the CRR lattice, sampling a jump hidden Markov model path, sampling the general factor
+% model, the backtest, and the stress test); a closing slide. The beginning has no pseudocode in its
+% lectures, so its part has none.
+% December 3, 2026 (evening): Malkiel's theorems; long-only minimum-variance portfolios; risky and
+% risk-free assets; a result slide for each of the backtest, the stress test, and the paper test, each
+% followed by its algorithm (the paper-test algorithm is copied from the L15b deck); the fitting
+% algorithm of the general factor model, copied from L14a, before its sampling algorithm.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Pmeasure}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\NPV}{\operatorname{NPV}}
+\newcommand{\SR}{\operatorname{SR}}
+\newcommand{\Dinv}{\mathcal{D}^{-1}_{T,0}(g_{y})}
+\newcommand{\Dfv}{\mathcal{D}_{T,0}(g_{y})}
+\newcommand{\Dstep}{\mathcal{D}^{-1}_{t+1,t}(g_{y})}
+\newcommand{\Sc}{\mathcal{S}}
+
+% A part divider: the name of the part, then its topics.
+\newcommand{\partframe}[2]{%
+  \begin{frame}
+    \vfill
+    {\fontsize{24}{29}\selectfont\vnheavy\color{vnslideink}#1\par}
+    \vspace{10pt}
+    {\Large\color{vnslidebody}#2\par}
+    \vfill
+  \end{frame}}
+
+\title{\texorpdfstring{{\vnheavy L15b}}{L15b}: Key Results of the Course}
+\subtitle{CHEME 5660 Cornell University}
+\author{Copyright Jeffrey Varner 2026. All Rights Reserved}
+
+\begin{document}
+
+\vntitlepage
+
+\begin{frame}{Disclaimer and Risks}
+  \vspace{0.6em}
+  \textbf{\ink{Training only.}} This content is for training and informational
+  purposes only. The teaching team does not make, give, or endorse any offer or
+  solicitation to buy or sell securities or derivative products, or provide
+  investment or trading advice or strategy.
+
+  \vspace{1.1em}
+  \textbf{\ink{Risk.}} Trading involves risk and is generally not recommended for
+  those with limited resources, experience, or a low risk tolerance. Past
+  performance does not guarantee future success.
+
+  \vspace{1.1em}
+  \textbf{\ink{Responsibility.}} You are responsible for your investment decisions
+  based on your financial circumstances, objectives, risk tolerance, and
+  liquidity needs.
+\end{frame}
+
+% ---- road map ---------------------------------------------------------------
+\begin{frame}{The Course in Three Parts}
+  Most slides of this deck state one key result of the course and what the result means. The
+  algorithm slides list the steps of the key methods. We built the tools in three parts:
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{The beginning}: we valued cash flows, and priced Treasury bills, notes, and bonds.
+    \item \hilite{The middle}: we modeled growth rates and share prices, built portfolios, and priced
+      options.
+    \item \hilite{The end}: we built synthetic markets, and backtested, stress-tested, and paper-tested a
+      strategy.
+  \end{itemize}
+
+  \vspace{0.6em}
+  On the result slides of the beginning and the middle, a \hilite{Used later} note says where the
+  course used the result again. On the result slides of the end, a \hilite{Builds on} note names the
+  earlier results that each tool uses.
+\end{frame}
+
+% ---- the beginning -------------------------------------------------------------
+\partframe{The Beginning}{Abstract Assets, Time Value of Money, and Debt Instruments}
+
+\begin{frame}{Discounting and Net Present Value}
+  An \hilite{abstract asset} is a sequence of net cash flows $\bar c_{j}$, received minus paid, on the dates
+  $j=0,\dots,N$. At a declared yield $y$, compounded $n$ times per year, its NPV is:
+  \[
+    \boxed{\NPV_{0}(y)=\sum_{j=0}^{N}\mathcal{D}_{j,0}^{-1}(y;n)\,\bar c_{j},
+      \qquad \mathcal{D}_{j,0}^{-1}(y;n)=\left(1+\frac{y}{n}\right)^{-j}}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{The sign of NPV}: at the declared rate, a positive NPV means the asset is worth more
+      than its price, a negative NPV means less, and a zero NPV means exactly its price.
+    \item \hilite{The declared rate}: the Federal Open Market Committee (FOMC) sets a target range for
+      the federal funds rate. Other rates respond to policy, but no single rate prices every asset.
+  \end{itemize}
+  \slidenote{Used later:}{the backtest and the stress test score a strategy by its NPV at the risk-free
+    rate.}
+\end{frame}
+
+\begin{frame}{Pricing Treasury Bills, Notes, and Bonds}
+  A Treasury security's price makes its NPV zero at the market yield. A note or bond with $N$ coupon
+  periods left pays the coupon $C$ each period and the par value $V_{P}$ at maturity. At the yield to
+  maturity $y$, compounded semiannually ($n=2$):
+  \[
+    \boxed{V_{B}=\mathcal{D}_{N,0}^{-1}(y;n)\,V_{P}+C\sum_{j=1}^{N}\mathcal{D}_{j,0}^{-1}(y;n)}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Bills}: a Treasury bill pays no coupon. Its price is the discounted par value,
+      $V_{B}=\left(1+y/n\right)^{-nT}V_{P}$, for a maturity of $T$ years.
+    \item \hilite{Zero NPV}: a zero NPV does not mean a zero return or zero risk. The price gives the
+      buyer the return that the market requires.
+  \end{itemize}
+  \slidenote{Used later:}{the practicum uses the Treasury bill rate as the risk-free rate in the Sharpe
+    ratio, in a strategy's NPV, and in the Black–Scholes–Merton formula.}
+\end{frame}
+
+\begin{frame}{Yield, Duration, and Convexity}
+  A bond's price falls when its yield rises. Modified duration $D_{\mathrm{mod}}$ and convexity $K$
+  measure the slope and the curvature of the price-yield curve, as a fraction of the price:
+  \[
+    D_{\mathrm{mod}}=-\frac{1}{V_{B}}\frac{dV_{B}}{dy},
+    \qquad K=\frac{1}{V_{B}}\frac{d^{2}V_{B}}{dy^{2}},
+    \qquad
+    \boxed{\frac{\Delta V_{B}}{V_{B}}\approx-D_{\mathrm{mod}}\,\Delta y+\tfrac{1}{2}K(\Delta y)^{2}}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Convexity}: because $K>0$, the curvature term adds to the gain when the yield falls,
+      and it shrinks the loss when the yield rises.
+    \item \hilite{The yield curve}: each payment date has its own spot rate. The level, slope, and
+      curvature of the yield curve show how discounting changes with maturity.
+  \end{itemize}
+  \slidenote{Used later:}{the same second-order expansion gives the change in an option premium from Delta
+    and Gamma.}
+\end{frame}
+
+\begin{frame}{Malkiel's Bond-Pricing Theorems}
+  Malkiel's five theorems describe the prices of \hilite{option-free} bonds with fixed positive cash flows.
+  With $N$ periods left, a par bond, whose coupon rate equals the yield $y$, has:
+  \[
+    \boxed{D_{\mathrm{mod}}(N)=\frac{1-(1+y/n)^{-N}}{y}}
+  \]
+  \begin{enumerate}\setlength{\itemsep}{0.15em}
+    \item The price falls when the yield rises.
+    \item A longer-maturity par bond is more sensitive to a change in yield.
+    \item Each period adds less sensitivity than the one before, and $D_{\mathrm{mod}}(N)\to1/y$.
+    \item A decrease in yield raises the price more than an equal increase in yield lowers it.
+    \item A higher coupon rate reduces the percentage price response to a change in yield.
+  \end{enumerate}
+  \slidenote{Used later:}{a change in yields moves the share price of TLT, a fund of long-term Treasury
+    bonds, far more than that of SGOV, a fund of Treasury bills.}
+\end{frame}
+
+% ---- the middle ----------------------------------------------------------------
+\partframe{The Middle}{Share Price Models, Portfolios, and Options Contracts}
+
+\begin{frame}{Growth Rates}
+  Let $S_{t}$ be the share price at the end of step $t$. Over a step of $\Delta t$ years, the growth rate
+  (year$^{-1}$) and the excess growth rate over a benchmark rate $g_{y}$ are:
+  \[
+    \boxed{g_{t}=\frac{1}{\Delta t}\ln\left(\frac{S_{t}}{S_{t-1}}\right),
+      \qquad \bar g_{t}=g_{t}-g_{y}}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Log returns}: the log return $r_{t}=(\Delta t)\,g_{t}$ has no units, and the log returns
+      of adjacent steps add to $\ln(S_{T}/S_{1})$. We compare annualized rates with $g_{t}$, and we add
+      across time with $r_{t}$.
+    \item \hilite{Excess growth}: a positive excess growth rate means the share price grew faster than the
+      benchmark.
+  \end{itemize}
+  \slidenote{Used later:}{every price model we fit to data, from the lattice to the jump hidden Markov
+    model, uses growth rates.}
+\end{frame}
+
+\begin{frame}{The Stylized Facts}
+  A \hilite{stylized fact} is a pattern that recurs across assets and time periods, and growth rates show
+  three. Two of the tests use the autocorrelation function (ACF) of the growth rates $g_{2},\dots,g_{T}$,
+  with sample mean $g'$, at a lag of $k$ steps:
+  \[
+    \boxed{\rho(k)=\frac{\widehat{R}(k)}{\widehat{R}(0)},
+      \qquad \widehat{R}(k)=\frac{1}{T-1}\sum_{t=2}^{T-k}\left(g_{t}-g'\right)\left(g_{t+k}-g'\right)}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item \hilite{Heavy tails}: large growth rates occur more often than a fitted normal model predicts.
+      A smaller Hill estimate of the tail index means heavier tails.
+    \item \hilite{Weak linear autocorrelation}: the ACF of $g_{t}$ is near zero for lags $k>0$.
+    \item \hilite{Volatility clustering}: large moves of either sign tend to follow large moves. The ACF of
+      $|g_{t}|$ stays positive across many lags.
+  \end{itemize}
+  \slidenote{Used later:}{we tested every price model against these facts. The lattice and geometric
+    Brownian motion fail two of them.}
+\end{frame}
+
+\begin{frame}{Binomial Lattice: Real-World Probability}
+  In each step of $\Delta t$ years, the share price moves up by the factor $u$ with probability $p$, or
+  down by the factor $d$. After $t$ independent steps with $k$ up moves, the share price and its
+  probability under the real-world probability $\Pmeasure$ are:
+  \[
+    \boxed{S_{t,k}=S_{0}u^{k}d^{t-k},
+      \qquad \Pmeasure(k\text{ up moves in }t\text{ steps})=\binom{t}{k}p^{k}(1-p)^{t-k}}
+  \]
+  where $S_{0}$ is today's share price.
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Estimates from data}: the move factors $u$ and $d$ are the averages of $e^{g_{t}\Delta t}$
+      over the steps with $g_{t}>0$ and over the steps with $g_{t}<0$. The probability $p$ is the fraction of
+      the $T-1$ observed steps that rise.
+    \item \hilite{Forecasts}: we use $\Pmeasure$ to forecast which prices may occur and to measure risk.
+  \end{itemize}
+  \slidenote{Used later:}{the lattice trade rule adds the probabilities of the final nodes above a target
+    NPV per dollar invested.}
+\end{frame}
+
+\begin{frame}{Binomial Lattice: Risk-Neutral Probability}
+  Over one step, the risk-free rate $g_{y}$ grows one dollar to $R_{f}=e^{g_{y}\Delta t}$. No arbitrage
+  requires $d<R_{f}<u$, and the risk-neutral probability $q$ solves $qu+(1-q)d=R_{f}$:
+  \[
+    \boxed{q=\frac{R_{f}-d}{u-d},
+      \qquad V_{0}=\frac{1}{R_{f}}\left[q\,H_{u}+(1-q)\,H_{d}\right]}
+  \]
+  where $V_{0}$ is the value today of a claim paying $H_{u}$ (up move) or $H_{d}$ (down move).
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{Arbitrage}: an arbitrage costs nothing, cannot lose money, and makes money in at least
+      one state. If $R_{f}\leq d$, borrow and buy the share. If $R_{f}\geq u$, sell a borrowed share and
+      invest the proceeds.
+    \item \hilite{A pricing weight}: the probability $q$ values future payoffs. It is not a forecast, and
+      the historical up probability is still $p$.
+  \end{itemize}
+  \slidenote{Used later:}{the binomial tree prices American options with this $q$, using
+    $u=e^{\sigma\sqrt{\Delta t}}$ and $d=1/u$.}
+\end{frame}
+
+\begin{frame}{Geometric Brownian Motion}
+  Geometric Brownian motion (GBM) models a share price with drift $\mu$ (year$^{-1}$) and volatility
+  $\sigma$ (year$^{-1/2}$). Its solution gives the share price at time $T$ (years):
+  \[
+    \boxed{S(T)=S(0)\exp\Bigl[\bigl(\mu-\tfrac{\sigma^{2}}{2}\bigr)T+\sigma\sqrt{T}\,Z\Bigr],
+      \qquad Z\sim\mathcal{N}(0,1)}
+  \]
+  \[
+    \E\bigl[S(T)\bigr]=S(0)\,e^{\mu T},
+    \qquad \Var\bigl(S(T)\bigr)=S(0)^{2}e^{2\mu T}\bigl(e^{\sigma^{2}T}-1\bigr)
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Lognormal prices}: the log price ratio $\ln(S(T)/S(0))$ is normal with mean
+      $(\mu-\sigma^{2}/2)T$, and the price stays positive. The mean growth rate is below the drift.
+    \item \hilite{Simulation}: the same solution over one step of $\Delta t$ years, with a new $Z$ each
+      step, gives exact GBM prices on a time grid.
+  \end{itemize}
+  \slidenote{Used later:}{the Monte Carlo premium draws $S(T)$ from this solution with the risk-free rate
+    $g_{y}$ in place of $\mu$.}
+\end{frame}
+
+\begin{frame}{Algorithm: Monte Carlo Simulation of GBM}
+  Given $S_{0}$, $\mu$, $\sigma$, $\Delta t$, $N$ steps, and $M$ paths, store the simulated prices on the
+  grid $t_{j}=j\Delta t$ in $\mathbf{S}\in\mathbb{R}^{(N+1)\times M}$, one path per column, rows indexed by
+  $j=0,\dots,N$.
+
+  \vspace{0.5em}
+  For each sample path (each column of $\mathbf{S}$):
+  \begin{enumerate}\setlength{\itemsep}{0.45em}
+    \item Set the price in row $j=0$ to $S_{0}$.
+    \item For $j=1,\dots,N$: draw $Z_{j}\sim\mathcal{N}(0,1)$ and apply the one-step transition:
+      \[
+        S_{t_{j}}\gets S_{t_{j-1}}\exp\Bigl[\bigl(\mu-\tfrac{\sigma^{2}}{2}\bigr)\Delta t
+          +\sigma\sqrt{\Delta t}\,Z_{j}\Bigr].
+      \]
+  \end{enumerate}
+
+  \vspace{0.3em}
+  Each step of each path uses a fresh independent draw. The result is $M$ price trajectories of $N$ steps
+  each.
+\end{frame}
+
+\begin{frame}{Multiple-Asset Geometric Brownian Motion}
+  Multiple-asset GBM lets $M$ share prices move together. Row $i$ of the loading matrix $\mathbf{A}$ sets
+  how asset $i$, with drift $\mu_{i}$, responds to $M$ independent Wiener increments:
+  \[
+    \frac{dS_{i}(t)}{S_{i}(t)}=\mu_{i}\,dt+\sum_{\ell=1}^{M}A_{i\ell}\,dW_{\ell}(t),
+    \qquad \mathbf{C}=\mathbf{A}\mathbf{A}^{\top}
+  \]
+  where the diagonal of the covariance rate $\mathbf{C}$ (year$^{-1}$) holds the squared volatilities
+  $C_{ii}=\sigma_{i}^{2}$. All assets share one draw $\mathbf{Z}$ of $M$ independent standard normals per step:
+  \[
+    \boxed{S_{i}(t+\Delta t)=S_{i}(t)\exp\Bigl[\bigl(\mu_{i}-\tfrac{C_{ii}}{2}\bigr)\Delta t
+      +\sqrt{\Delta t}\,(\mathbf{A}\mathbf{Z})_{i}\Bigr]}
+  \]
+  \begin{itemize}
+    \item \hilite{The Cholesky factor}: when $\mathbf{C}$ is positive definite, the lower triangular
+      $\mathbf{L}$ with $\mathbf{C}=\mathbf{L}\mathbf{L}^{\top}$ gives $\mathbf{A}=\mathbf{L}$.
+  \end{itemize}
+  \slidenote{Used later:}{the general factor model untangles its correlated factors with a Cholesky
+    factor.}
+\end{frame}
+
+\begin{frame}{Minimum-Variance Portfolios}
+  The \hilite{global minimum-variance (GMV) portfolio} is the fully invested portfolio with the smallest variance:
+  \[
+    \boxed{\mathbf{w}_{\mathrm{GMV}}=\frac{\symbf{\Sigma}_{g}^{-1}\mathbf{1}}
+      {\mathbf{1}^{\top}\symbf{\Sigma}_{g}^{-1}\mathbf{1}},
+      \qquad \sigma^{2}_{g,\mathrm{GMV}}=\frac{1}{\mathbf{1}^{\top}\symbf{\Sigma}_{g}^{-1}\mathbf{1}}}
+  \]
+  where $\symbf{\Sigma}_{g}$ is the covariance matrix of the growth rates and $\mathbf{1}$ is a vector of ones.
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{The efficient frontier}: minimizing the variance at each target growth rate, from the
+      growth rate of the GMV portfolio up, traces the efficient frontier.
+    \item \hilite{Short positions}: a negative weight is a short position. With 1,000 USD and the weights
+      $w_{1}=1.2$ and $w_{2}=-0.2$, we borrow and sell 200 USD of asset 2, and buy 1,200 USD of asset 1.
+  \end{itemize}
+  \slidenote{Used later:}{the practicum's minimum-variance sleeve computes these weights from the single
+    index model covariance, sets each negative weight to zero, and rescales the rest to sum to one.}
+\end{frame}
+
+\begin{frame}{Long-Only Minimum-Variance Portfolios}
+  Many funds cannot take short positions. With the sample mean growth rates $\mathbf{g}'$, the estimated
+  covariance $\hat{\symbf{\Sigma}}_{g}$, and a growth floor $g_{\star}$, the long-only problem is:
+  \[
+    \boxed{
+    \begin{aligned}
+      \underset{\mathbf{w}}{\text{minimize}}\quad & \mathbf{w}^{\top}\hat{\symbf{\Sigma}}_{g}\mathbf{w}\\
+      \text{subject to}\quad & (\mathbf{g}')^{\top}\mathbf{w}\geq g_{\star},
+        \qquad \mathbf{1}^{\top}\mathbf{w}=1,\qquad 0\leq w_{i}\leq 1
+    \end{aligned}}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{The solution}: if the GMV weights are nonnegative and meet the floor, they solve the
+      problem. Otherwise, we solve the problem numerically.
+    \item \hilite{The growth floor}: when the floor is above the growth rate of the long-only GMV portfolio,
+      the optimal portfolio meets the floor exactly. Raising the floor traces the long-only efficient
+      frontier, which lies on or to the right of the short-allowed frontier.
+  \end{itemize}
+  \slidenote{Used later:}{the minimum-variance weighting rule holds the long-only portfolio with the
+    smallest variance.}
+\end{frame}
+
+\begin{frame}{Risky and Risk-Free Assets}
+  A \hilite{risk-free asset}, such as a Treasury bill held to maturity, has a known growth rate $g_{f}$ and
+  zero variance. A complete portfolio $c$ holds $w_{f}$ in the risk-free asset and $1-w_{f}$ in a risky
+  portfolio $p$. For $w_{f}\leq1$, the portfolio $c$ lies on the \hilite{capital allocation line} (CAL):
+  \[
+    \boxed{\E[g_{c}]=g_{f}+\SR_{p}\,\sigma_{g,c},
+      \qquad \SR_{p}=\frac{\E[g_{p}]-g_{f}}{\sigma_{g,p}}}
+  \]
+  where $\sigma_{g,c}$ and $\sigma_{g,p}$ are volatilities. We lend for $0<w_{f}<1$ and borrow for $w_{f}<0$.
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{The tangent portfolio}: the risky portfolio $\mathcal{T}$ with the largest Sharpe ratio
+      gives the steepest CAL. With short positions,
+      $\mathbf{w}_{\mathcal{T}}\propto\symbf{\Sigma}_{g}^{-1}(\E[\mathbf{g}]-g_{f}\mathbf{1})$.
+    \item \hilite{Two-fund separation}: investors with the same inputs, who can lend and borrow at $g_{f}$,
+      hold the same risky fund $\mathcal{T}$. Their risk preferences set only $w_{f}$.
+  \end{itemize}
+  \slidenote{Used later:}{the maximum-Sharpe weighting rule holds the long-only portfolio with the largest
+    Sharpe ratio.}
+\end{frame}
+
+\begin{frame}{The Single Index Model}
+  The single index model splits the growth rate of stock $i$ on day $t$ into a baseline, a market
+  part, and a residual:
+  \[
+    \boxed{g_{i}(t)=\alpha_{i}+\beta_{i}\,g_{m}(t)+\varepsilon_{i}(t)}
+  \]
+  where $g_{m}(t)$ is the growth rate of \texttt{SPY}. Residuals with zero mean, uncorrelated with the
+  market and across stocks, give the covariance matrix:
+  \[
+    \symbf{\Sigma}_{g}=\underbrace{\Var(g_{m})\,\boldsymbol{\beta}\boldsymbol{\beta}^{\top}}_{\textstyle\text{market}}
+      +\underbrace{\operatorname{diag}\bigl(\Var(\varepsilon_{1}),\dotsc,\Var(\varepsilon_{n})\bigr)}_{\textstyle\text{residual}}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item \hilite{Fewer parameters}: the model needs $2n+1$ numbers for $n$ stocks, not $n(n+1)/2$.
+    \item \hilite{Updated estimates}: a strategy can refit the model at each close, with more weight on
+      recent days.
+  \end{itemize}
+  \slidenote{Used later:}{the sector factor model splits $\varepsilon_{i}(t)$ into a sector part and a
+    stock-specific part.}
+\end{frame}
+
+\begin{frame}{Utility-Based Allocation}
+  Maximizing the Cobb–Douglas utility $U=\prod_{i}n_{i}^{\gamma_{i}}$ within a budget gives the share
+  counts of the assets $\mathcal{A}^{+}$ with a positive preference weight $\gamma_{i}$:
+  \[
+    \boxed{n_{i}^{\star}=\frac{\gamma_{i}}{\sum_{j\in\mathcal{A}^{+}}\gamma_{j}}
+      \cdot\frac{W_{\mathrm{adj}}}{S_{i}(t)}\qquad(i\in\mathcal{A}^{+})}
+  \]
+  where $S_{i}(t)$ is the share price and $W_{\mathrm{adj}}$ is the budget left after the other assets
+  are held at a share floor. The formula holds while each preferred holding stays above the floor.
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{Preference weights}: each day, the weight $\gamma_{i}(t)\in(-1,1)$ comes from the
+      stock's single index model, the recent market growth rate, and the market-state signal.
+    \item \hilite{Mean-variance utility}: with risk aversion $A$, the fraction held in the tangent
+      portfolio $\mathcal{T}$ is $(\E[g_{\mathcal{T}}]-g_{f})/(A\,\Delta t\,\sigma^{2}_{g,\mathcal{T}})$.
+  \end{itemize}
+  \slidenote{Used later:}{the utility basket maximizes a utility over the stocks with the highest
+    preference weights in each sector.}
+\end{frame}
+
+\begin{frame}{Call and Put Contracts}
+  A \hilite{call} gives its buyer the right to buy 100 shares per contract from the seller at the strike
+  price $K$ by the expiration date. A \hilite{put} gives its buyer the right to sell 100 shares to the seller
+  at $K$. The buyer holds a right and the seller an obligation, and the buyer pays the seller a premium
+  per share, $\mathcal{P}_{c}$ or $\mathcal{P}_{p}$. The payoffs per share at expiration are:
+  \[
+    \boxed{V_{c}(K,S(T))=\bigl(S(T)-K\bigr)^{+},\qquad V_{p}(K,S(T))=\bigl(K-S(T)\bigr)^{+}}
+  \]
+  where $S(T)$ is the share price at expiration $T$ and $(x)^{+}=\max(x,0)$.
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{Profit}: the buyer's profit per share is the payoff minus the premium's future value,
+      $V_{\star}-\Dfv\cdot\mathcal{P}_{\star}$, with $\Dfv=e^{g_{y}T}$ and $\star\in\{c,p\}$. The seller's
+      profit is the buyer's loss, so options are a zero-sum game.
+    \item \hilite{Risk}: a buyer can lose at most the premium. A call seller's loss has no limit.
+  \end{itemize}
+  \slidenote{Used later:}{composite contracts, such as covered calls and protective collars, combine
+    shares with calls and puts.}
+\end{frame}
+
+\begin{frame}{The Monte Carlo Premium}
+  The holder of a European option can exercise it only at expiration. Its premium sets the expected NPV
+  of the contract under the risk-neutral measure $\Q$ to zero:
+  \[
+    \boxed{\mathcal{P}^{\text{EU}}_{\star}=\Dinv\cdot\E_{\Q}\bigl[V_{\star}(K,S(T))\bigr],
+      \qquad \star\in\{c,p\}}
+  \]
+  where $\Dinv=e^{-g_{y}T}$ discounts at the risk-free rate $g_{y}$.
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Monte Carlo}: draw $M$ share prices
+      $S_{i}(T)=S(0)\exp\bigl[(g_{y}-\sigma^{2}/2)\,T+\sigma\sqrt{T}\,Z_{i}\bigr]$, average their
+      payoffs, and discount the average.
+    \item \hilite{An estimate}: the Monte Carlo premium changes with the random draws, and it becomes
+      more precise as $M$ grows.
+  \end{itemize}
+  \slidenote{Used later:}{the Longstaff–Schwartz method prices American options on simulated paths.}
+\end{frame}
+
+\begin{frame}{Black–Scholes–Merton and Implied Volatility}
+  The Black–Scholes–Merton formulas give the European premiums in closed form:
+  \[
+    \boxed{
+    \begin{aligned}
+      \mathcal{P}_{c} & = N(d_{+})\cdot S(0)-N(d_{-})\cdot K\cdot\Dinv\\
+      \mathcal{P}_{p} & = N(-d_{-})\cdot K\cdot\Dinv-N(-d_{+})\cdot S(0)
+    \end{aligned}}
+  \]
+  where $N$ is the standard normal CDF and:
+  \[
+    d_{+}=\frac{1}{\sigma\sqrt{T}}\left[\ln\left(\frac{S(0)}{K}\right)+\Bigl(g_{y}+\frac{\sigma^{2}}{2}\Bigr)T\right],
+    \qquad d_{-}=d_{+}-\sigma\sqrt{T}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{One input to choose}: we know $S(0)$, $K$, $T$, and $g_{y}$, but we must choose $\sigma$.
+    \item \hilite{Implied volatility}: the premium rises with $\sigma$, so one $\sigma$ matches the market
+      premium. Bisection finds this implied volatility by halving a bracket around it.
+  \end{itemize}
+  \slidenote{Used later:}{the practicum prices each call with this formula, at the realized volatility
+    of the price path.}
+\end{frame}
+
+\begin{frame}{American Options and the Greeks}
+  The holder of an American option can exercise it on any day up to expiration. On the binomial tree,
+  the holder takes the larger of exercising now and holding:
+  \[
+    \boxed{\hat{V}_{t,k}=\max\Bigl\{\underbrace{V(K,S_{t,k})}_{\text{exercise now}},~
+      \underbrace{e^{-g_{y}\Delta t}\bigl(q\,\hat{V}_{t+1,k+1}+(1-q)\,\hat{V}_{t+1,k}\bigr)}_{\text{hold}}\Bigr\}}
+  \]
+  where $q$ is the risk-neutral probability, and $S_{t,k}=S_{0}u^{k}d^{t-k}$ is the share price after $k$
+  up moves in $t$ steps. The premium is the value at the root, $\hat{V}_{0,0}$.
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Early-exercise premium}: the American premium is at least the European premium,
+      $\mathcal{P}^{\text{AM}}-\mathcal{P}^{\text{EU}}\geq0$.
+    \item \hilite{Delta and Gamma}: Delta $\Delta_{\star}$ and Gamma $\Gamma_{\star}$ are the slope and
+      the curvature of the premium against the share price, so
+      $\Delta\mathcal{P}_{\star}\approx\bigl(\Delta_{\star}+\tfrac{1}{2}\Gamma_{\star}\Delta S\bigr)\Delta S$.
+  \end{itemize}
+  \slidenote{Used later:}{the practicum prices each American put with a binomial tree.}
+\end{frame}
+
+\begin{frame}{Algorithm: Pricing on the CRR Lattice}
+  \setbeamerfont{itemize/enumerate subsubbody}{size=\small}
+  \hilite{Initialize}: given $S_{0}$, $K$, the payoff function $V(K,S)$ of the call or put, $T$, $\sigma$,
+  $g_{y}$, and the number of time steps $h$. Compute $\Delta t=T/h$, the Cox–Ross–Rubinstein (CRR) factors
+  $u=e^{\sigma\sqrt{\Delta t}}$ and $d=1/u$, $q$, and $\Dstep=e^{-g_{y}\Delta t}$.
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item Build the share price lattice: $S_{t,k}\gets S_{0}u^{k}d^{t-k}$ for each level $t=0,1,\dots,h$
+      and node $k=0,1,\dots,t$.
+    \item At expiration, set each node to its payoff, $\hat{V}_{h,k}\gets V(K,S_{h,k})$, for $k=0,1,\dots,h$.
+    \item For each level $t=h-1,h-2,\dots,0$ \textbf{do}:
+      \begin{itemize}
+        \item For each node $k=0,1,\dots,t$ \textbf{do}:
+          \begin{itemize}
+            \item[a.] Compute the value of holding for the future:
+              $H_{t,k}\gets\Dstep\cdot\bigl(q\,\hat{V}_{t+1,k+1}+(1-q)\,\hat{V}_{t+1,k}\bigr)$.
+            \item[b.] If the contract is American, \textbf{then}:
+              $\hat{V}_{t,k}\gets\max\bigl\{V(K,S_{t,k}),~H_{t,k}\bigr\}$.
+              Otherwise, $\hat{V}_{t,k}\gets H_{t,k}$.
+          \end{itemize}
+      \end{itemize}
+    \item The premium is the value at the root: $\mathcal{P}\gets\hat{V}_{0,0}$.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Composite Contracts: Covered Calls and Collars}
+  A composite contract's profit at expiration is its payoff minus its premium grown at the risk-free
+  rate, $\Dfv=e^{g_{y}T}$, and its probability of profit (POP) is:
+  \[
+    \boxed{\hat{P}_{\mathcal{C}}(S(T))=\hat{V}_{\mathcal{C}}(S(T))-\Dfv\cdot\mathcal{P}_{\mathcal{C}},
+      \qquad \text{POP}_{\mathcal{C}}=\mathbb{P}\bigl(\hat{P}_{\mathcal{C}}(S(T))>0\bigr)}
+  \]
+  A \hilite{protective collar} owns the shares, buys a put at $K_{1}$ for the premium $\mathcal{P}_{1}$,
+  and sells a call at $K_{2}>K_{1}$ for $\mathcal{P}_{2}$. The collar's profit (USD/share) is:
+  {\footnotesize
+  \[
+    \hat{P}(S(T))=\begin{cases}
+      K_{1}-\Dfv\cdot\left(S(0)+\mathcal{P}_{1}-\mathcal{P}_{2}\right), & \text{if } S(T)<K_{1}\;\text{(put exercised)}\\
+      S(T)-\Dfv\cdot\left(S(0)+\mathcal{P}_{1}-\mathcal{P}_{2}\right), & \text{if } K_{1}\leq S(T)\leq K_{2}\;\text{(both expire worthless)}\\
+      K_{2}-\Dfv\cdot\left(S(0)+\mathcal{P}_{1}-\mathcal{P}_{2}\right), & \text{if } S(T)>K_{2}\;\text{(call exercised)}
+    \end{cases}
+  \]}%
+  The put sets a floor and the call a cap. Without the put, the collar is a covered call.
+  \slidenote{Used later:}{the paper-test example collars its two volatile stocks, one put and one call
+    for each 100 shares.}
+\end{frame}
+
+% ---- the end ---------------------------------------------------------------------
+\partframe{The End}{Agent-Based Markets, Synthetic Markets, and Testing a Strategy}
+
+\begin{frame}{Agent-Based Markets}
+  An agent-based model builds a market from its traders' rules. In the Farmer–Joshi market, a market
+  maker moves the log price by the net order $\sum_{i}\omega^{(i)}_{t+1}$ of the value investors and
+  trend followers, divided by the liquidity $\lambda$, plus price noise:
+  \[
+    \boxed{\ln S_{t+1}=\ln S_{t}+\frac{1}{\lambda}\sum_{i}\omega^{(i)}_{t+1}+\sigma_{S}\sqrt{\Delta t}\,Z_{t+1}}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{The Farmer–Joshi market}: the traders' threshold rules give fat tails and volatility
+      clustering, but the clustering fades within a few steps.
+    \item \hilite{The minority game}: agents pick policy $j$ by the Boltzmann rule,
+      $p_{j}\propto\exp(U_{j}/T)$, where $U_{j}$ is the policy's score. In a crowded game, a middle
+      temperature $T$ gives a lower volatility per agent than greedy or random choice.
+  \end{itemize}
+  \slidenote{Builds on:}{the stylized facts, which test whether a simulated price behaves like a real one.}
+\end{frame}
+
+\begin{frame}{Wolfram Markets and Crashes}
+  Traders on a grid set their next intention, Buy, Hold, or Sell, from their four neighbors'
+  intentions with a fixed rule. A dealer fills the grid's net order of $x_{t}$ shares:
+  \[
+    \boxed{S_{t}=S_{t-1}\Bigl(\frac{Q_{t-1}}{Q_{t-1}-x_{t}}\Bigr)^{2}\exp\left(\sigma_{S}\sqrt{\Delta t}\,Z_{t}\right)}
+  \]
+  where $Q_{t-1}$ is the number of shares the dealer holds before the trade.
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{The dealer}: net buying ($x_{t}>0$) raises the price. A dealer with more shares moves
+      the price less for the same net order.
+    \item \hilite{The rule switch}: when some traders switch to a rule that differs in one entry, the
+      Sell intention spreads across the grid. The price falls and levels off, until fresh players move
+      it again.
+  \end{itemize}
+  \slidenote{Builds on:}{the policies of the minority game. Each Wolfram rule is a table that gives a
+    trader's next intention for each sum of its neighbors' intentions.}
+\end{frame}
+
+\begin{frame}{Jump Hidden Markov Models}
+  A jump hidden Markov model generates the daily growth rates of one asset. A hidden state $X_{t}$
+  sets how volatile day $t$ is:
+  \[
+    \boxed{p_{ij}=P\left(X_{t+1}=s_{j}\mid X_{t}=s_{i}\right),
+      \qquad g_{t}\mid X_{t}=s_{k}\;\sim\;\mu_{k}+\sigma_{k}\,T_{\nu}}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{States and transitions}: the states are $N$ equal-probability bins of a Laplace fit,
+      and counting the moves between bins gives each $\hat{p}_{ij}$.
+    \item \hilite{Emissions}: in state $s_{k}$, the mean $\mu_{k}$ and standard deviation $\sigma_{k}$
+      come from the days in that bin. The Student-t draw $T_{\nu}$ makes large moves more common.
+    \item \hilite{Jump episodes}: an episode starts with probability $\epsilon$ and lasts a Poisson number
+      of days with mean $\lambda$. Each episode day is in one of the most extreme states.
+  \end{itemize}
+  \slidenote{Builds on:}{the stylized facts. The emissions give heavy tails, and the episodes give
+    volatility clustering.}
+\end{frame}
+
+\begin{frame}{Algorithm: Sample a Growth-Rate Path}
+  Given the fitted model and its stationary distribution $\bar{\pi}$, an episode day draws its state from
+  the most negative states $\Sc_{-}$ with probability $p_{\text{neg}}$, and otherwise from the most positive
+  states $\Sc_{+}$. Draw $X_{1}\sim\text{Categorical}(\bar{\pi})$ and $g_{1}$ from its emission, and set
+  $t\gets 2$. While $t\leq T$ \textbf{do}:
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item \hilite{Episode check}: draw $u\sim\text{Uniform}(0,1)$. If $u<\epsilon$, draw
+      $\texttt{remaining}\sim\text{Poisson}(\lambda)$. Otherwise, set $\texttt{remaining}\gets 0$.
+    \item \hilite{Ordinary day}: if $\texttt{remaining}=0$, draw
+      $X_{t}\sim\text{Categorical}(\hat{p}_{i1},\dotsc,\hat{p}_{iN})$, where $X_{t-1}=s_{i}$,
+      draw $g_{t}$ from its emission, and set $t\gets t+1$.
+    \item \hilite{Episode days}: while $\texttt{remaining}>0$ and $t\leq T$ \textbf{do}:
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item Draw $X_{t}$ uniformly from $\Sc_{-}$ with probability $p_{\text{neg}}$,
+          otherwise from $\Sc_{+}$.
+        \item Draw $g_{t}$ from its emission. Set
+          $\texttt{remaining}\gets\texttt{remaining}-1$ and $t\gets t+1$.
+      \end{itemize}
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Synthetic Markets of Many Stocks}
+  The sector factor model adds a sector factor to the single index model. For stock $i$ in sector $s$:
+  \[
+    \boxed{g_{i}(t)=\alpha_{i}+\beta_{i}\,g_{m}(t)+\delta_{i}\,f_{s}(t)+u_{i}(t)}
+  \]
+  where $f_{s}(t)$ is the growth rate of sector $s$ with the market part removed, and $u_{i}(t)$ is the
+  stock-specific growth rate.
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Same-sector covariance}: two stocks $i$ and $j$ in the same sector have the residual
+      covariance $\delta_{i}\delta_{j}\Var(f_{s})$, which the single index model sets to zero.
+    \item \hilite{The stock-specific draw}: a jump hidden Markov model fit to $u_{i}(t)$ draws the
+      stock-specific part. The residual scale $\psi_{i}$ sizes the draw, so that the model keeps
+      $\Var(\varepsilon_{i})$.
+  \end{itemize}
+  \slidenote{Builds on:}{the single index model, whose third assumption fails for stocks in the same
+    sector, and the jump hidden Markov model.}
+\end{frame}
+
+\begin{frame}{The General Factor Model}
+  The general factor model adds $K$ economic factors, such as interest rates, to the sector factor model,
+  and it keeps the covariance between pairs of sectors. For stock $i$:
+  \[
+    \boxed{g_{i}(t)=\alpha_{i}+\beta_{i}\,g_{m}(t)+\sum_{\ell=1}^{K}\eta_{i\ell}\,x_{\ell}(t)
+      +\sum_{s=1}^{11}\delta_{is}\,f_{s}(t)+u_{i}(t)}
+  \]
+  where $x_{\ell}(t)$ is economic factor $\ell$, and $\eta_{i\ell}$ and $\delta_{is}$ are the stock's loadings.
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{The Cholesky step}: the market, economic, and sector factors $\mathbf{y}(t)$, with average
+      $\symbfit{\mu}$ and covariance $\symbf{\Sigma}_{Y}=\mathbf{A}\mathbf{A}^{\top}$, become uncorrelated
+      series $\mathbf{z}(t)=\mathbf{A}^{-1}\bigl(\mathbf{y}(t)-\symbfit{\mu}\bigr)$.
+    \item \hilite{Mix back}: a jump hidden Markov model draws each series of $\mathbf{z}(t)$, and
+      $\mathbf{y}(t)=\symbfit{\mu}+\mathbf{A}\,\mathbf{z}(t)$ puts the correlation back.
+  \end{itemize}
+  \slidenote{Builds on:}{the sector factor model, the Cholesky factor of multiple-asset GBM, and the jump
+    hidden Markov model.}
+\end{frame}
+
+\begin{frame}{Algorithm: Fit the General Factor Model}
+  \vspace{0.1em}\small
+  \textbf{\ink{Initialize:}} the growth rates $\mathbf{g}_{i}$ of stocks $i=1,\dots,n$ over $T$
+  days, the market $\mathbf{g}_{m}$, the economic factors $\mathbf{x}_{1},\dots,\mathbf{x}_{K}$, the
+  design matrix $\hat{\mathbf{X}}\gets[\mathbf{1},\mathbf{g}_{m},\mathbf{x}_{1},\dots,\mathbf{x}_{K}]$,
+  and the $n\times 11$ sector matrix $\mathbf{B}$, with $B_{is}=1$ if stock $i$ is in sector $s$.
+  \begin{enumerate}\setlength{\itemsep}{0.15em}
+    \item \hilite{Market and economic loadings}: for each stock $i$, solve
+      $\hat{\mathbf{X}}^{\top}\hat{\mathbf{X}}\,\symbfit{\theta}_{i}=\hat{\mathbf{X}}^{\top}\mathbf{g}_{i}$
+      for $\symbfit{\theta}_{i}=(\alpha_{i},\beta_{i},\eta_{i1},\dots,\eta_{iK})$, and set
+      $\symbfit{\varepsilon}_{i}\gets\mathbf{g}_{i}-\hat{\mathbf{X}}\symbfit{\theta}_{i}$.
+    \item \hilite{Sector factors}: for each day $t$, solve
+      $\mathbf{B}^{\top}\mathbf{B}\,\mathbf{f}(t)=\mathbf{B}^{\top}\symbfit{\varepsilon}(t)$ for the sector averages, and stack
+      the $\mathbf{f}(t)$ as the rows of the $T\times 11$ matrix $\mathbf{F}$.
+    \item \hilite{Sector loadings}: for each stock $i$, solve
+      $\mathbf{F}^{\top}\mathbf{F}\,\symbfit{\delta}_{i}=\mathbf{F}^{\top}\symbfit{\varepsilon}_{i}$,
+      and set $\mathbf{u}_{i}\gets\symbfit{\varepsilon}_{i}-\mathbf{F}\symbfit{\delta}_{i}$.
+    \item \hilite{The Cholesky step}: form
+      $\mathbf{Y}\gets[\mathbf{g}_{m},\mathbf{x}_{1},\dots,\mathbf{x}_{K},\mathbf{F}]$ with column
+      averages $\symbfit{\mu}$ and covariance $\symbf{\Sigma}_{Y}=\mathbf{A}\mathbf{A}^{\top}$, and
+      set $\mathbf{Z}\gets(\mathbf{Y}-\mathbf{1}\symbfit{\mu}^{\top})(\mathbf{A}^{-1})^{\top}$.
+    \item \hilite{Fit the jump hidden Markov models}: fit one model to each column
+      $\mathbf{z}_{j}$ of $\mathbf{Z}$, and one to each stock-specific residual $\mathbf{u}_{i}$.
+  \end{enumerate}
+  \textbf{\ink{Output:}} $\alpha_{i}$, $\beta_{i}$, $\eta_{i\ell}$, $\delta_{is}$, $\symbfit{\mu}$,
+  $\mathbf{A}$, and the fitted jump hidden Markov models.
+\end{frame}
+
+\begin{frame}{Algorithm: Sample the General Factor Model}
+  \textbf{\ink{Initialize:}} the outputs of the fitting algorithm, each stock's starting price
+  $S_{i}(0)$, the time step $\Delta t=1/252$ year, and the number of days $T_{\text{sim}}$.
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \hilite{Factor draws}: for each column $j$, draw a path of $T_{\text{sim}}$ days from the
+      model of $\mathbf{z}_{j}$ into column $j$ of $\mathbf{Z}^{\text{sim}}$. Mix the draws back:
+      $\mathbf{Y}^{\text{sim}}\gets\mathbf{1}\symbfit{\mu}^{\top}+\mathbf{Z}^{\text{sim}}\mathbf{A}^{\top}$,
+      whose columns hold $g_{m}(t)$, $x_{\ell}(t)$, and $f_{s}(t)$.
+    \item \hilite{Stock-specific draws}: for each stock $i$, draw a path
+      $u_{i}(1),\dots,u_{i}(T_{\text{sim}})$ from the model of $\mathbf{u}_{i}$.
+    \item \hilite{Compose}: for each stock $i$ and each day $t$, compute
+      \begin{equation*}
+        g_{i}(t)\gets\alpha_{i}+\beta_{i}\,g_{m}(t)+\sum_{\ell}\eta_{i\ell}\,x_{\ell}(t)+\sum_{s}\delta_{is}\,f_{s}(t)+u_{i}(t)
+      \end{equation*}
+      and compound the price $S_{i}(t)\gets S_{i}(t-1)\exp\left(g_{i}(t)\,\Delta t\right)$.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Backtesting a Strategy}
+  A trading strategy is a picking rule, which chooses the tickers, and a weighting rule, which sets the
+  wealth in each ticker. A backtest runs a strategy on past prices and scores the wealth $W(t)$ over $T$
+  days of $\Delta t=1/252$ year:
+  \[
+    \boxed{\SR=\sqrt{\tau/\Delta t}\;\frac{\bar{g}_{W}-g_{f}}{\sigma_{g,W}},
+      \qquad \NPV=-W_{0}+W(T)\,e^{-g_{f}T\Delta t}}
+  \]
+  where $\bar{g}_{W}$ and $\sigma_{g,W}$ are the mean and standard deviation of the growth rates of $W(t)$,
+  $g_{f}$ is the risk-free rate, and $\tau=1$ year.
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \hilite{Triggers}: after each close, a trigger, a rule that starts a new decision, can fire. The
+      strategy then chooses new holdings, and the orders fill at the next open.
+    \item \hilite{Largest drawdown}: the largest fall of $W(t)$ from a peak, as a fraction of the peak.
+  \end{itemize}
+  \slidenote{Builds on:}{net present value, the Sharpe ratio, and the minimum-variance and maximum-Sharpe
+    portfolios.}
+\end{frame}
+
+\begin{frame}{Algorithm: Backtest}
+  \vspace{0.1em}\small
+  \textbf{\ink{Initialize:}} a strategy; the opening prices $O_{i}(t)$ and closing prices $S_{i}(t)$ of
+  the tickers $i=1,2,\dots,N$ and the risk-free growth rate $g_{f}(t)$ on the trading days
+  $t=0,1,\dots,T$; the starting wealth $W_{0}$; and the time step $\Delta t=1/252$ year. Start in
+  cash: $c\gets W_{0}$ and $n_{i}\gets 0$ shares of each ticker.
+
+  \vspace{0.3em}
+  \textbf{\ink{For each trading day}} $t=0,1,\dots,T$:
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item \hilite{Fill}: if orders $\Delta n_{i}$ are queued, trade them at the open:
+      $n_{i}\gets n_{i}+\Delta n_{i}$ and $c\gets c-\sum_{i}\Delta n_{i}\,O_{i}(t)-C(t)$, with the
+      trading cost (USD)
+      \begin{equation*}
+        C(t)=\sum_{i}\left(0.0005+0.001\,\frac{\lvert\Delta n_{i}\rvert}{\bar{v}_{i}}\right)\lvert\Delta n_{i}\rvert\,O_{i}(t)
+      \end{equation*}
+      Each order pays half the bid-ask spread, 0.05\% of its value, plus a price impact that grows
+      with its size compared with $\bar{v}_{i}$, the ticker's average daily volume over the last 63
+      trading days.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Algorithm: Backtest (continued)}
+  \vspace{0.1em}\small
+  \textbf{\ink{For each trading day}} $t=0,1,\dots,T$:
+  \begin{enumerate}\setcounter{enumi}{1}\setlength{\itemsep}{0.4em}
+    \item \hilite{Value and update}: if $t>0$, grow positive cash, $c\gets c\,e^{g_{f}(t)\Delta t}$, and
+      pay the borrowing fee of 0.75\% per year on the short positions:
+      \begin{equation*}
+        c\gets c-0.0075\,\Delta t\sum_{i:\,n_{i}<0}\lvert n_{i}\rvert\,S_{i}(t)
+      \end{equation*}
+      Value the portfolio, $W(t)\gets c+\sum_{i}n_{i}\,S_{i}(t)$. With updated estimates, refit the
+      estimates with today's growth rates.
+    \item \hilite{Decide}: if $t=0$ or a trigger, a rule that starts a new decision, fires, the strategy
+      chooses the target shares $n_{i}^{\star}$ from the data through today's close, and we queue
+      $\Delta n_{i}\gets n_{i}^{\star}-n_{i}$ for the next open. Otherwise, keep the holdings.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} the wealth $W(t)$, the decisions with their triggers, and the trades.
+\end{frame}
+
+\begin{frame}{Stress-Testing a Strategy}
+  A \hilite{stress test} runs a strategy on $P$ synthetic markets that share the real history up to a start
+  day and differ after it. Market $p$ ends with $\NPV_{p}$, and its loss is $L_{p}=-\NPV_{p}$. At the
+  level $\alpha$, the value at risk and the conditional value at risk of the loss are:
+  \[
+    \boxed{\mathbb{P}\left(L_{p}>\mathrm{VaR}_{\alpha}\right)=1-\alpha,
+      \qquad \mathrm{CVaR}_{\alpha}=\E\left[L_{p}\mid L_{p}\geq\mathrm{VaR}_{\alpha}\right]}
+  \]
+  where $\mathbb{P}$ and $\E$ are the share and the average over the $P$ markets.
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{Gates}: a gate turns the $P$ values of one score into a pass or a fail. A strategy passes
+      the stress test when it passes every gate.
+    \item \hilite{What the gates test}: a gate can test the median of a score, such as the Sharpe ratio or
+      the NPV. Other gates test the failure rate, the share of markets with $\NPV_{p}<0$, and the losses on
+      the worst markets, with VaR and CVaR.
+  \end{itemize}
+  \slidenote{Builds on:}{net present value, and the general factor model, which draws the synthetic
+    markets.}
+\end{frame}
+
+\begin{frame}{Algorithm: Stress Test}
+  \vspace{0.1em}\small
+  \textbf{\ink{Initialize:}} a strategy; the real history through the start day $t=0$, ending with the
+  closing prices $S_{i}(0)$ of the tickers $i=1,2,\dots,N$; a generator $\mathcal{G}$; the starting
+  wealth $W_{0}$; the risk-free growth rate $g_{f}$; the number of markets $P$ and of synthetic days
+  $T$; the time step $\Delta t=1/252$ year; and the reference year $\tau=1$ year.
+
+  \vspace{0.3em}
+  \textbf{\ink{For each market}} $p=1,2,\dots,P$:
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \hilite{Draw}: for each day $t=1,2,\dots,T$, draw the growth rates
+      $\left(g_{1}(t),\dots,g_{N}(t)\right)\gets\mathcal{G}$ and compound each price,
+      $S_{i}(t)\gets S_{i}(t-1)\exp\left(g_{i}(t)\,\Delta t\right)$. Each synthetic day has one price, so
+      $O_{i}(t)=S_{i}(t)$.
+    \item \hilite{Trade}: run the strategy on market $p$, from $W(0)\gets W_{0}$ in cash, with the first
+      decision at the last real close. Each day takes the backtest steps (fill, value and update, decide)
+      and gives the wealth $W(t)$ at the close.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Algorithm: Stress Test (continued)}
+  \vspace{0.1em}\small
+  \textbf{\ink{For each market}} $p=1,2,\dots,P$:
+  \begin{enumerate}\setcounter{enumi}{2}
+    \item \hilite{Score}: compute the growth rates of the wealth,
+      $g_{W}(t)\gets\frac{1}{\Delta t}\ln\left(W(t)/W(t-1)\right)$, with sample mean $\bar{g}_{W}$ and
+      standard deviation $\sigma_{g,W}$. Record the scores of market $p$, such as:
+      \begin{align*}
+        \mathrm{SR}_{p} &\gets \sqrt{\tau/\Delta t}\,\frac{\bar{g}_{W}-g_{f}}{\sigma_{g,W}} && \text{Sharpe ratio}\\
+        D_{p} &\gets \max_{0\leq t\leq T}\left(1-\frac{W(t)}{\max_{0\leq s\leq t}W(s)}\right) && \text{largest drawdown}\\
+        W_{p}(T) &\gets W(T) && \text{wealth on the last day}\\
+        \operatorname{NPV}_{p} &\gets -W_{0}+W(T)\,e^{-g_{f}T\Delta t} && \text{net present value}
+      \end{align*}
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} the $P$ values of each score, which the gates test.
+\end{frame}
+
+\begin{frame}{Paper-Testing a Strategy}
+  A \hilite{paper test} runs a strategy one trading day at a time in a paper account at Alpaca, which trades
+  simulated money at real market prices. A share order's limit price is the mid price of the latest bid
+  $b_{i}$ and ask $a_{i}$ (USD/share):
+  \[
+    \boxed{m_{i}=\tfrac{1}{2}\left(b_{i}+a_{i}\right)}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \hilite{Backtest fills}: the backtest and the stress test fill each order at the next open.
+    \item \hilite{Paper fills}: a limit order fills against the quotes during the day, only at its limit
+      price or better. It can fill in full, in part, or not at all.
+    \item \hilite{Holdings}: each run reads the fills first, so the next decision starts from the shares
+      that the account holds.
+  \end{itemize}
+  \slidenote{Builds on:}{the backtest, and the paper accounts and limit orders at Alpaca.}
+\end{frame}
+
+\begin{frame}{Algorithm: Paper Test}
+  \vspace{0.1em}\small
+  \textbf{\ink{Initialize:}} a strategy, the closing prices of the tickers $i=1,2,\dots,N$ in the practicum's
+  data, and a paper account with no positions and no open orders. Each day's run writes its orders to a
+  \hilite{ticket}, a file that lists each order. Each order gets a tag, a label such as
+  \texttt{prac-20261203-02} that the paper account stores with the order.
+
+  \vspace{0.3em}
+  \textbf{\ink{For each trading day}} $t$ of the paper test:
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \hilite{Read the fills}: after the first day, look up the orders of the last ticket in the paper
+      account by their tags, and record the shares that each order filled. Cancel any of these orders that is
+      still open. Set $n_{i}$ to the shares of ticker $i$ that the paper account holds.
+    \item \hilite{Update the prices}: download from Alpaca the closing prices that the practicum's data lacks,
+      through the close of day $t-1$. Then read the price of each ticker's latest trade on day $t$.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Algorithm: Paper Test (continued)}
+  \vspace{0.1em}\small
+  \begin{enumerate}\setcounter{enumi}{2}\setlength{\itemsep}{0.2em}
+    \item \hilite{Decide}: run the strategy's rules on these prices, with the latest trade as the price of
+      day $t$. The rules give the order $\Delta n_{i}$ of each ticker in whole shares, and any option orders. A
+      positive $\Delta n_{i}$ buys, and a negative $\Delta n_{i}$ sells. Alpaca sells a call only when the
+      account holds the shares that the call covers. Until those shares fill, the call waits for a later run.
+    \item \hilite{Price}: read the latest bid $b_{i}$ and ask $a_{i}$ of each ticker (USD/share), and
+      compute the mid price $m_{i}=\frac{1}{2}\left(b_{i}+a_{i}\right)$. The limit price of each share order
+      is $m_{i}$ rounded to USD 0.01. An option order's limit price is the option's mid price, or the net of
+      the two mid prices for a vertical spread.
+    \item \hilite{Write and place}: write the orders to the day's ticket, so that the next run can read their
+      fills. Place each order as a limit order for the day, with its tag, after we approve the order.
+  \end{enumerate}
+
+  \vspace{0.2em}
+  \textbf{\ink{Output:}} the tickets, their fills, and the shares $n_{i}$ held on each day, which match the paper
+  account's positions.
+\end{frame}
+
+\begin{frame}
+  \vfill
+  \begin{center}
+    {\fontsize{30}{36}\selectfont\vnheavy\color{vnslideink}Thank You!\par}
+  \end{center}
+  \vfill
+\end{frame}
+
+\end{document}

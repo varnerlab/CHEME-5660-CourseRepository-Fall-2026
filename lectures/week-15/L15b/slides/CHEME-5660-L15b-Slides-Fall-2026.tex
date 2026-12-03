@@ -76,14 +76,13 @@
   \vspace{0.5em}
   {\large\textbf{\ink{Today's concepts}}}
   \begin{itemize}\setlength{\itemsep}{0.4em}
-    \item \hilite{Paper-test a strategy}: place a day's limit orders for a strategy in a paper account,
-      and read the fills on a later run.
-    \item \hilite{Explain what a paper test shows}: compare the paper fills with the fills that the trading
-      engine assumed. Explain why a limit order can fill at a price that differs from the next open, for part
-      of its shares, or not at all.
-    \item \hilite{Review the course in three parts}: describe what we built at the beginning (cash flows
-      and bonds), in the middle (growth rates, portfolios, and options), and at the end (synthetic markets
-      and the tests of a strategy).
+    \item \hilite{Paper-test a strategy}: run a strategy one trading day at a time in a paper account. Each
+      day, check which earlier orders filled, and then place the new limit orders.
+    \item \hilite{Explain why orders fill differently in a paper account}: the backtest assumes that every
+      order fills in full at the next day's opening price. Explain why a limit order can fill at a different
+      price, fill for only part of its shares, or not fill at all.
+    \item \hilite{Review the course in three parts}: describe the tools we built at the beginning, in the
+      middle, and at the end of the course.
   \end{itemize}
 \end{frame}
 
@@ -91,22 +90,20 @@
   \vspace{0.05em}
   {\large\textbf{\ink{Core concepts}}}
   \begin{itemize}\setlength{\itemsep}{0.2em}
-    \item A paper test runs a strategy in a paper account at real market prices. Each run reads the
-      fills of the last run's orders and cancels the unfilled orders. New limit orders go out only on a day the
-      strategy's rules call for a trade.
-    \item In a paper account, a limit order fills only at its limit price or better, and it can fill for part
-      of its shares or not at all.
-    \item The course built its tools in three parts. The beginning valued cash flows and bonds, and the
-      middle modeled growth rates and built portfolios and options. The end built synthetic markets and
-      tested strategies on them.
+    \item A paper test runs a strategy one trading day at a time in a paper account. Each day starts by
+      checking which earlier orders filled. Then the strategy's rules set that day's limit orders, if any.
+    \item The backtest assumes that every order fills in full at the next day's opening price. In a paper
+      account, a limit order fills only at its limit price or better, and it can fill in part or not at all.
+    \item We valued cash flows and bonds, then modeled growth rates, built portfolios, and priced options.
+      At the end, we built synthetic markets and tested strategies on them.
   \end{itemize}
 
   \vspace{0.2em}
   {\large\textbf{\ink{For understanding}} \dimmed{(you won't reproduce these)}}
   \begin{itemize}\setlength{\itemsep}{0.1em}
-    \item How the practicum's paper command prices each limit order at the mid price.
-    \item The safety checks that run before any paper-test order goes out.
-    \item How the example's second run collars the SMCI and the INTC shares.
+    \item How the practicum sets each limit price at the mid price.
+    \item The safety checks that run before any order is placed.
+    \item How the example fund puts a collar on its SMCI and INTC shares.
   \end{itemize}
 \end{frame}
 
@@ -274,6 +271,7 @@
     \item \hilite{The end}: we built synthetic markets, and backtested, stress-tested, and paper-tested a
       strategy.
   \end{itemize}
+  \slidenote{Key results:}{\href{\repo/slides/CHEME-5660-L15b-Key-Results-Slides-Fall-2026.pdf}{\dimmed{slides/CHEME-5660-L15b-Key-Results-Slides-Fall-2026.pdf}}, the key results and algorithms}
 
 \end{frame}
 
@@ -317,14 +315,14 @@
   \vspace{0.2em}
   {\large\textbf{\ink{Key takeaways}}}
   \begin{itemize}\setlength{\itemsep}{0.2em}
-    \item \hilite{A paper test trades a strategy at real prices with simulated money}: we placed a day's
-      limit orders in a paper account, and the next run read their fills before the engine decided again.
-    \item \hilite{Paper fills differ from the fills the engine assumed}: a limit order filled only at its
-      limit price or better, and it could fill for part of its shares or not at all. The engine assumed that every order
-      filled in full at the next open.
+    \item \hilite{A paper test runs a strategy at real market prices with simulated money}: we ran the
+      practicum's paper test one trading day at a time. Each day began by checking which earlier orders filled.
+    \item \hilite{Orders fill differently in a paper account than in a backtest}: the backtest assumed that
+      every order filled in full at the next day's opening price. In the paper account, a limit order could
+      fill for part of its shares or not at all.
     \item \hilite{The course built its tools in three parts}: we valued cash flows and bonds, then modeled
-      growth rates and built portfolios and options. At the end, we built synthetic markets and tested
-      strategies on them.
+      growth rates, built portfolios, and priced options. At the end, we built synthetic markets and tested
+      strategies three ways.
   \end{itemize}
   \vspace{0.1em}
   The tools of this course are a foundation for research. This lecture is not the end, but perhaps the end
