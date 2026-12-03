@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>How do I get my Alpaca key and secret, and where does the credentials file go? · CHEME 5660</title>
+  <meta name="description" content="Open a fresh paper account, make the credentials file, and then generate the key and secret of that paper account on the Alpaca paper dashboard. Alpaca shows the secret only once, so paste the key and secret into the credentials file before you leave the page. The file goes in a folder named `.alpaca` in your home folder, on a Mac and on Windows.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Practicum &amp; paper test</span>
+    </p>
+    <h1 id='article-title'>How do I get my Alpaca key and secret, and where does the credentials file go?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>Open a fresh paper account, make the credentials file, and then generate the key and secret of that paper account on the Alpaca paper dashboard. Alpaca shows the secret only once, so paste the key and secret into the credentials file before you leave the page. The file goes in a folder named <code>.alpaca</code> in your home folder, on a Mac and on Windows.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>1. Open a fresh paper account.</strong> The first paper run needs a fresh paper account: no positions, no open orders, and equity of at least USD 99,000. If you have no Alpaca account, <a href="https://app.alpaca.markets/signup">sign up</a> with your email address.</p>
+<p>If your paper account is not fresh, open a new paper account. In the <a href="https://app.alpaca.markets/paper/dashboard/overview">Alpaca paper dashboard</a>, click the paper account number in the upper-left corner and choose <strong>Open New Paper Account</strong>. A new paper account starts with USD 100,000.</p>
+<p>Alpaca allows three paper accounts. If you already have three, delete a paper account that you no longer need: click the paper account number, go to <strong>Account Settings</strong>, and click <strong>Delete Account</strong> next to that account.</p>
+<p><strong>2. Make the credentials file.</strong> Copy the template <code>alpaca-mcp/conf/apidata-template.toml</code> to <code>apidata.toml</code> in a folder named <code>.alpaca</code> in your home folder, and open the copy in VS Code. Run these commands in a terminal in the practicum folder.</p>
+<p>On a Mac:</p>
+<pre class="text"><code>mkdir -p ~/.alpaca
+cp alpaca-mcp/conf/apidata-template.toml ~/.alpaca/apidata.toml
+open -a &quot;Visual Studio Code&quot; ~/.alpaca/apidata.toml</code></pre>
+<p>On Windows, in PowerShell, the default terminal of VS Code:</p>
+<pre class="text"><code>New-Item -ItemType Directory -Force -Path $HOME\.alpaca
+copy alpaca-mcp\conf\apidata-template.toml $HOME\.alpaca\apidata.toml
+code $HOME\.alpaca\apidata.toml</code></pre>
+<p>The file then sits at <code>/Users/&lt;your user name&gt;/.alpaca/apidata.toml</code> on a Mac, or at <code>C:\Users\&lt;your user name&gt;\.alpaca\apidata.toml</code> on Windows.</p>
+<p><strong>3. Generate the key and secret, and paste them into the file.</strong> In the paper dashboard, check that the account number in the upper-left corner is the paper account you will trade. Each paper account has its own key and secret. Under <strong>API Keys</strong>, in the panel on the right side of the page, generate a new key and secret.</p>
+<p>Alpaca shows the secret only once. Before you leave the page, paste the key and the secret between the quotes on the <code>key</code> and <code>secret</code> lines of <code>apidata.toml</code>. Keep the paper endpoint as given, and save the file. If you lose the secret, generate new keys, and paste both new values into the file, because the new keys replace the old ones.</p>
+<p><strong>Two rules matter:</strong></p>
+<ul>
+<li><strong>Keep the file outside the practicum folder:</strong> The paper command refuses a credentials file inside the practicum folder, so that your submission never carries your key and secret. Treat the key and secret like passwords.</li>
+<li><strong>Start the AI assistant after you save the file:</strong> The assistant’s <code>alpaca</code> server reads the file when it starts. If you change the file, restart the assistant.</li>
+</ul>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md">Practicum paper-trading guide</a></li><li><a href="https://docs.alpaca.markets/us/docs/paper-trading">Alpaca paper trading documentation</a></li><li><a href="https://alpaca.markets/learn/start-paper-trading">Alpaca guide to starting paper trading</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L14a">L14a symbols and units</a></li><li><a href="../notation.html#L15b">L15b symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li><li><a href="practicum-unfilled-order.html">What happens if an order on my ticket never fills?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>
