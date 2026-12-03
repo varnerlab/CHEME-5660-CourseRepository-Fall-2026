@@ -1,0 +1,39 @@
+% Written by fed_lattice.py. Do not edit by hand.
+% December chances {'cut': 0.009852216748768475, 'hold': 0.01477832512315271, 'raise': 0.9753694581280788}; January chances {'cut': 0.039408866995073885, 'hold': 0.32019704433497537, 'raise': 0.6403940886699507}.
+% Lattice yields: 4-week 4.073%, 13-week 4.183%.
+\newcommand{\latticenodes}{%
+  \node[ratenode] (n0p0) at (0 * \xstep, 0 * \ystep) {3.75--4.00\%};
+  \node[ratenode] (n1m1) at (1 * \xstep, -1 * \ystep) {3.50--3.75\%};
+  \node[ratenode] (n1p0) at (1 * \xstep, 0 * \ystep) {3.75--4.00\%};
+  \node[ratenode] (n1p1) at (1 * \xstep, 1 * \ystep) {4.00--4.25\%};
+  \node[ratenode] (n2m2) at (2 * \xstep, -2 * \ystep) {3.25--3.50\%};
+  \node[ratenode] (n2m1) at (2 * \xstep, -1 * \ystep) {3.50--3.75\%};
+  \node[ratenode] (n2p0) at (2 * \xstep, 0 * \ystep) {3.75--4.00\%};
+  \node[ratenode] (n2p1) at (2 * \xstep, 1 * \ystep) {4.00--4.25\%};
+  \node[ratenode] (n2p2) at (2 * \xstep, 2 * \ystep) {4.25--4.50\%};
+}
+\newcommand{\latticeedges}{%
+  \draw[edge] (n0p0) -- (n1m1);
+  \draw[edge] (n0p0) -- (n1p0);
+  \draw[edge] (n0p0) -- (n1p1);
+  \draw[edge] (n1m1) -- (n2m2);
+  \draw[edge] (n1m1) -- (n2m1);
+  \draw[edge] (n1p0) -- (n2m1);
+  \draw[edge] (n1m1) -- (n2p0);
+  \draw[edge] (n1p0) -- (n2p0);
+  \draw[edge] (n1p1) -- (n2p0);
+  \draw[edge] (n1p0) -- (n2p1);
+  \draw[edge] (n1p1) -- (n2p1);
+  \draw[edge] (n1p1) -- (n2p2);
+}
+\newcommand{\deccut}{0.010}
+\newcommand{\dechold}{0.015}
+\newcommand{\decraise}{0.975}
+\newcommand{\jancut}{0.039}
+\newcommand{\janhold}{0.320}
+\newcommand{\janraise}{0.640}
+\newcommand{\latticeshort}{4.07}
+\newcommand{\latticelong}{4.18}
+\newcommand{\treasuryshort}{4.20}
+\newcommand{\treasurylong}{4.32}
+\newcommand{\effr}{3.89}

@@ -1,5 +1,9 @@
 # L15b Implementation Plan
 
+> **December 2, 2026:** Jeff removed the research projects from L15b ("I just don't like any of these"). The
+> what-could-be examples, the project decks, and their figures are in
+> `lectures/instructor/archive/L15b-research-projects-2026-12-02/`. L15b is now the paper test and the course review.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build L15b, "The End of the Beginning": the paper-test example, five "what could be" examples, the

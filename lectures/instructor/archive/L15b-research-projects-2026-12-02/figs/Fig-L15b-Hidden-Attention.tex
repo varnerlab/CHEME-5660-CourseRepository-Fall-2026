@@ -1,0 +1,117 @@
+% L15b hidden states and attention, for the research project on bursts from hidden states. Left: a social network
+% of traders, in place of the Wolfram market's grid. Each trader follows several others, and trader i reads the
+% traders it follows, with more attention on some (thicker arrows), such as a fund manager it copies. Right: inside
+% trader i, a hidden state on a ladder from Buy to Sell. Each signal from i's rule moves the state one step, and the
+% other traders see an order only at an end of the ladder (Hold everywhere else). Schematic only, no results.
+%
+% The ladder follows the November 19, 2026 spike of a Wolfram market with hidden states
+% (~/Desktop/julia_work/Wolfram-ladder-spike-2026-11-19): five states, an order only at an end, and neighbors
+% who see only the order. The Buy, Hold, and Sell tiles keep the L12b Wolfram-market palette, which
+% theme_svg.py maps.
+%
+% December 2, 2026: first draft (a four-neighbor grid beside the network) replaced by the social network,
+% at the instructor's request. The project's question goes on the slide's bottom line, not in the figure.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\definecolor{buyblue}{HTML}{0072B2}
+\definecolor{holdgray}{HTML}{AAAAAA}
+\definecolor{sellorange}{HTML}{D55E00}
+\definecolor{buyfill}{HTML}{E0EEF6}
+\definecolor{holdfill}{HTML}{F5F5F5}
+\definecolor{sellfill}{HTML}{F9E7D9}
+
+\begin{document}
+\begin{tikzpicture}[
+  tile/.style={rectangle, rounded corners=2pt, line width=0.9pt, minimum size=0.5cm, inner sep=0pt},
+  buy/.style={tile, draw=buyblue, fill=buyfill},
+  hold/.style={tile, draw=holdgray, fill=holdfill},
+  sell/.style={tile, draw=sellorange, fill=sellfill},
+  me/.style={tile, draw=vnink, fill=white, line width=1.5pt, minimum size=0.62cm, font=\sffamily\small},
+  link/.style={draw=holdgray, line width=0.6pt},
+  reads/.style={draw=vnink, -{Latex[length=2.4mm, width=1.8mm]}},
+  title/.style={font=\sffamily\small\bfseries, anchor=base},
+  head/.style={font=\sffamily\footnotesize, text=gdgray, anchor=base},
+  seen/.style={rectangle, rounded corners=2pt, line width=0.9pt, minimum width=1.75cm, minimum height=0.56cm,
+               inner sep=0pt, font=\sffamily\footnotesize},
+  maps/.style={draw=gdgray, line width=0.6pt, -{Latex[length=1.6mm, width=1.2mm]}},
+]
+  % ================================================================ left: who trader i reads
+  \node[title] at (3.3, 5.45) {who trader $i$ reads: a social network};
+
+  % the traders, each showing its order (what the others see)
+  \node[sell, minimum size=0.7cm] (fm) at (1.5, 3.6) {};
+  \node[hold] (n1)  at (0.3, 2.4) {};
+  \node[buy]  (n2)  at (0.6, 0.6) {};
+  \node[hold] (n3)  at (2.2, 1.6) {};
+  \node[hold] (n4)  at (3.4, 4.3) {};
+  \node[sell] (n5)  at (3.2, 2.35) {};
+  \node[buy]  (n6)  at (2.4, 0.2) {};
+  \node[hold] (n7)  at (4.0, 0.9) {};
+  \node[buy]  (n8)  at (4.8, 4.0) {};
+  \node[hold] (n9)  at (6.6, 3.9) {};
+  \node[sell] (n10) at (6.6, 0.7) {};
+  \node[hold] (n11) at (5.4, 0.3) {};
+  \node[me]   (i)   at (5.6, 2.3) {$i$};
+
+  % who follows whom among the other traders
+  \foreach \a/\b in {fm/n1, fm/n4, fm/n5, fm/n3, n1/n2, n1/n3, n2/n3, n2/n6, n6/n7, n3/n6, n6/n11, n4/n8,
+                     n4/n5, n5/n7, n5/n9, n7/n11, n7/n10, n11/n10, n8/n9} {
+    \draw[link] (\a) -- (\b);
+  }
+  \draw[link] (n4) to[bend left=22] (n9);
+
+  % the traders that i follows: a thicker arrow means more attention
+  \draw[reads, line width=2.6pt] (fm) -- (i);
+  \draw[reads, line width=1.6pt] (n5) -- (i);
+  \draw[reads, line width=1.1pt] (n8) -- (i);
+  \draw[reads, line width=0.8pt] (n7) -- (i);
+  \draw[reads, line width=0.6pt] (n3) -- (i);
+  \draw[reads, line width=0.6pt] (n10) -- (i);
+  \node[note, anchor=south] at (1.5, 4.0) {a fund manager $i$ copies};
+
+  \node[note, anchor=north] at (3.3, -0.65) {each trader follows many traders, and a thicker\\arrow into $i$ means more attention};
+
+  % ================================================================ right: inside trader i
+  \node[title] at (12.1, 5.45) {inside trader $i$: a hidden state};
+  \draw[gdgray, line width=0.8pt, rounded corners=4pt] (8.4, -0.3) rectangle (15.8, 5.0);
+  \draw[drop] (i.north east) -- (8.4, 5.0);
+  \draw[drop] (i.south east) -- (8.4, -0.3);
+
+  % the ladder: five states, Buy at the bottom and Sell at the top
+  \def\lx{11.3}\def\lw{1.2}
+  \fill[buyfill]  (\lx, 0.15) rectangle (\lx+\lw, 0.95);
+  \fill[white]    (\lx, 0.95) rectangle (\lx+\lw, 3.35);
+  \fill[sellfill] (\lx, 3.35) rectangle (\lx+\lw, 4.15);
+  \foreach \y in {0.95, 1.75, 2.55, 3.35} {
+    \draw[vnink, line width=0.8pt] (\lx, \y) -- (\lx+\lw, \y);
+  }
+  \draw[vnink, line width=1.0pt] (\lx, 0.15) rectangle (\lx+\lw, 4.15);
+  \node[font=\sffamily\small, text=sellorange] at (\lx+0.5*\lw, 3.75) {Sell};
+  \node[font=\sffamily\small, text=buyblue] at (\lx+0.5*\lw, 0.55) {Buy};
+  \node[head] at (\lx+0.5*\lw, 4.42) {hidden state};
+
+  % trader i's state, one step below the Sell end, and the two moves a signal can make
+  \node[circle, fill=vnink, inner sep=0pt, minimum size=2.8mm] at (\lx+0.5*\lw, 2.95) {};
+  \draw[draw=sellorange, line width=1.2pt, -{Latex[length=2.2mm, width=1.7mm]}]
+    (\lx-0.08, 3.05) .. controls (\lx-0.55, 3.15) and (\lx-0.55, 3.65) .. (\lx-0.08, 3.75);
+  \draw[draw=buyblue, line width=1.2pt, -{Latex[length=2.2mm, width=1.7mm]}]
+    (\lx-0.08, 2.85) .. controls (\lx-0.55, 2.75) and (\lx-0.55, 2.25) .. (\lx-0.08, 2.15);
+  \node[font=\sffamily\footnotesize, text=sellorange, anchor=east, align=right] at (\lx-0.5, 3.5) {a Sell signal:\\one step up};
+  \node[font=\sffamily\footnotesize, text=buyblue, anchor=east, align=right] at (\lx-0.5, 2.4) {a Buy signal:\\one step down};
+
+  % what the other traders see: an order only at an end of the ladder
+  \def\sx{14.25}
+  \node[head] at (\sx, 4.42) {what the others see};
+  \node[seen, draw=sellorange, fill=sellfill] (s5) at (\sx, 3.75) {Sell order};
+  \node[seen, draw=holdgray, fill=holdfill, text=gdgray] (s4) at (\sx, 2.95) {Hold};
+  \node[seen, draw=holdgray, fill=holdfill, text=gdgray] (s3) at (\sx, 2.15) {Hold};
+  \node[seen, draw=holdgray, fill=holdfill, text=gdgray] (s2) at (\sx, 1.35) {Hold};
+  \node[seen, draw=buyblue, fill=buyfill] (s1) at (\sx, 0.55) {Buy order};
+  \foreach \k/\y in {5/3.75, 4/2.95, 3/2.15, 2/1.35, 1/0.55} {
+    \draw[maps] (\lx+\lw+0.1, \y) -- (s\k.west);
+  }
+
+  \node[note, anchor=north] at (12.1, -0.65) {the other traders see only the orders,\\never the hidden state};
+
+\end{tikzpicture}
+\end{document}

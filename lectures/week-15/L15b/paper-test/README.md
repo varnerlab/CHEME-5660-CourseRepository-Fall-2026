@@ -13,7 +13,7 @@ Let's get started!
 ___
 
 ## Setup and Prerequisites
-In class, we'll run the paper test using the instructor's paper account. The first paper run of your practicum needs an account with no positions and no open orders. Do __not__ place the orders of this example using your practicum account! Instead, create a new paper account if you want to play around with the Alpaca tools (you can have as many as you want).
+In class, we'll run the paper test using the instructor's paper account. The first paper run of your practicum needs an account with no positions and no open orders. Do __not__ place the orders of this example using your practicum account! Instead, create a new paper account if you want to play around with the Alpaca tools (Alpaca allows up to three paper accounts).
 
 This `paper-test` folder holds a copy of the practicum's code, its data, and its Alpaca server. However, four files differ from the practicum:
 
@@ -34,7 +34,7 @@ Run every command below from a terminal in this folder. The first time, install 
 julia --project=. --startup-file=no -e "using Pkg; Pkg.instantiate()"
 ```
 
-The practicum's paper command, `run.jl paper`, runs one day of the paper test. It reads the credentials file that [PAPER-TRADING.md](PAPER-TRADING.md) sets up, `~/.alpaca/apidata.toml`. Run it on a trading day after 10:00 AM ET, because right after the 9:30 AM ET open, some stocks have not traded yet.
+The practicum's paper command, `run.jl paper`, runs one day of the paper test. It reads the credentials file that [PAPER-TRADING.md](PAPER-TRADING.md) sets up, `apidata.toml` in the `.alpaca` folder of your home folder. Run it on a trading day after 10:00 AM ET, because right after the 9:30 AM ET open, some stocks have not traded yet.
 
 ___
 

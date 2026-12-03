@@ -1,0 +1,36 @@
+% L15b research-project deck: event contracts: Nvidia's data center revenue (Fig-L15b-Earnings), the Fed's December 9 decision (Fig-L15b-Fed-Lattice), and the 2025 Final Four (Fig-L15b-Bracket).
+% One slide per project: the project's title, one line above the figure, the figure, and the project's question
+% on one line below it. The figures and their sources are in ../figs (see ../figs/README.md). Build with make
+% in this folder.
+%
+% December 2, 2026: first build, at the instructor's request: one deck per research area, one slide per project.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+
+\title{\texorpdfstring{{\vnheavy L15b}}{L15b}: Event Contracts}
+\subtitle{Research Projects, CHEME 5660, Cornell University}
+\author{Copyright Jeffrey Varner 2026. All Rights Reserved}
+
+\begin{document}
+
+\vntitlepage
+
+\begin{frame}{Price an Earnings Contract}
+  \projecttop{Simulate a company’s next report from its past reports, and price each contract.}
+  \projectfigure{Fig-L15b-Earnings}
+  \projectquestion{Over many contracts, is the model’s price or the market’s closer to the outcome?}
+\end{frame}
+
+\begin{frame}{What Will the Fed Do?}
+  \projecttop{Price Treasury bills on a lattice of the policy rate, with chances from Kalshi.}
+  \projectfigure{Fig-L15b-Fed-Lattice}
+  \projectquestion{When the lattice and the bill market disagree, which predicts the Fed’s decision?}
+\end{frame}
+
+\begin{frame}{March Madness}
+  \projecttop{Fit each team’s rating to the season’s scores, and price every tournament game.}
+  \projectfigure{Fig-L15b-Bracket}
+  \projectquestion{Over a whole tournament, does a Kelly bettor using the model beat the market?}
+\end{frame}
+
+\end{document}

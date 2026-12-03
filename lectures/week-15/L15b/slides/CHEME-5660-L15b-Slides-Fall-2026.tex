@@ -1,12 +1,8 @@
 % L15b student companion deck: the end of the beginning.
 % The paper test (the definition, one day of a paper test, the paper-test algorithm, what the paper
 % test shows, the safety checks, and the example), then the end of the beginning: the course review in
-% three parts and a call for research projects next semester. The five research areas are agent-based
-% models (hidden states and attention, simulating the event, market impact), event contracts (earnings, the
-% Fed, sports), the classical problem (synthetic markets, forward volatility), credit risk, and money
-% laundering. Then "But Is It Really the End?", next steps, and the summary. The more project ideas moved to
-% what-could-be/CHEME-5660-L15b-More-Project-Ideas-Fall-2026.ipynb (12-02). The Berkshire Hathaway company profile follows the examples list, as
-% in the lecture.
+% three parts. Then "But Is It Really the End?", next steps, and the summary. The Berkshire Hathaway company
+% profile follows the examples list, as in the lecture.
 %
 % November 30, 2026: first build. The frame order mirrors the lecture notebook, and every slide's
 % content comes from it. The disclaimer is slide 2, by instructor preference.
@@ -24,6 +20,11 @@
 % practicum's paper command and safety checks. Later still: the fund holds SPY, SMCI, INTC, and TLT, buys its
 % shares on the first run, and collars SMCI and INTC on the second, and "ticket", "tag", and "the books" are
 % defined or replaced.
+% December 2, 2026 (evening): the ten research frames became one frame of five areas, each linked to its deck in
+% ../projects (one slide per project), as in the lecture.
+% December 2, 2026 (night): the instructor removed the research projects. The research frame, the
+% what-could-be link, and the research objective, concept, and takeaway are gone, as in the lecture. The
+% decks, figures, and examples are in lectures/instructor/archive/L15b-research-projects-2026-12-02.
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage{vnslides}
 
@@ -67,7 +68,7 @@
 
 \begin{frame}{Objectives for Today}
   \vspace{0.3em}
-  {\large\textbf{\ink{What did we build, and what could the same tools do next?}}}
+  {\large\textbf{\ink{How do a strategy's orders fill at real market prices, and what did we build?}}}
 
   \vspace{0.4em}
   Today, we take a strategy to a paper account and look back at the course.
@@ -76,13 +77,13 @@
   {\large\textbf{\ink{Today's concepts}}}
   \begin{itemize}\setlength{\itemsep}{0.4em}
     \item \hilite{Paper-test a strategy}: place a day's limit orders for a strategy in a paper account,
-      and read the fills on a later run. Compare the paper fills with the fills that the trading engine
-      assumed.
+      and read the fills on a later run.
+    \item \hilite{Explain what a paper test shows}: compare the paper fills with the fills that the trading
+      engine assumed. Explain why a limit order can fill at a price that differs from the next open, for part
+      of its shares, or not at all.
     \item \hilite{Review the course in three parts}: describe what we built at the beginning (cash flows
       and bonds), in the middle (growth rates, portfolios, and options), and at the end (synthetic markets
       and the tests of a strategy).
-    \item \hilite{Plan a research project}: pick a tool we built, such as Merton's model of default or the
-      stress test, and state an open question about a real market that the tool could answer.
   \end{itemize}
 \end{frame}
 
@@ -93,11 +94,11 @@
     \item A paper test runs a strategy in a paper account at real market prices. Each run reads the
       fills of the last run's orders and cancels the unfilled orders. New limit orders go out only on a day the
       strategy's rules call for a trade.
+    \item In a paper account, a limit order fills only at its limit price or better, and it can fill for part
+      of its shares or not at all.
     \item The course built its tools in three parts. The beginning valued cash flows and bonds, and the
       middle modeled growth rates and built portfolios and options. The end built synthetic markets and
       tested strategies on them.
-    \item Each research project starts from a tool we built and its example, such as Merton's model, which
-      values a firm's equity as a call on its assets.
   \end{itemize}
 
   \vspace{0.2em}
@@ -105,8 +106,7 @@
   \begin{itemize}\setlength{\itemsep}{0.1em}
     \item How the practicum's paper command prices each limit order at the mid price.
     \item The safety checks that run before any paper-test order goes out.
-    \item The details of the five research areas, such as the graph layer, the lattice of the Fed's rate,
-      and the Kelly fraction.
+    \item How the example's second run collars the SMCI and the INTC shares.
   \end{itemize}
 \end{frame}
 
@@ -120,9 +120,6 @@
   \href{https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-15/L15a/CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}{\dimmed{../L15a/CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}}\par
   \href{\repo/paper-test/README.md}{\dimmed{paper-test/README.md}}}
 
-  \vspace{0.6em}
-  {\normalsize\textbf{\ink{For the research projects:}}\par\small
-  \href{\repo/what-could-be/CHEME-5660-L15b-What-Could-Be-Fall-2026.ipynb}{\dimmed{what-could-be/CHEME-5660-L15b-What-Could-Be-Fall-2026.ipynb}}}
 \end{frame}
 
 % ========== Review: stress-testing a strategy (class covered it in L15a, but not its example)
@@ -170,58 +167,58 @@
 
   \vspace{0.8em}
   \textbf{\ink{Definition:}} a \hilite{paper test} runs a strategy in a paper account, one trading day
-  at a time. The trading engine makes each decision from the closing prices, and the paper account
+  at a time. The trading engine makes each decision from the latest prices, and the paper account
   fills the orders at real market prices.
 \end{frame}
 
 \begin{frame}{One Day of a Paper Test}
   Each day of a paper test starts with a run of the practicum's paper command, \mbox{\texttt{run.jl paper}}, after
-  the open. The run reads the fills of the previous run's orders and decides on the closing prices of the
-  day before. It writes the day's limit orders to a \hilite{ticket}, a file that lists each order with the
-  arguments that place it. We place the ticket's orders, and the paper account fills them during the day:
+  the open. The run reads the fills of the previous run's orders. Then the run decides on the closing prices
+  through the day before and on the price of each ticker's latest trade. It writes the day's limit orders to a
+  \hilite{ticket}, a file that lists each order: the ticker, buy or sell, the quantity, and the limit price. We
+  place the ticket's orders, with an AI assistant or from the terminal, and the paper account fills them during
+  the day:
 
   \vspace{0.2em}
   \centering
-  \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{../figs/Fig-L15b-Paper-Day.pdf}
+  \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{../figs/Fig-L15b-Paper-Day.pdf}
 \end{frame}
 
 \begin{frame}{Paper-Test Algorithm}
   \vspace{0.1em}\small
-  \textbf{\ink{Initialize:}} a strategy and the trading engine; the stored closing prices of the tickers
-  $i=1,2,\dots,N$; a paper account; and a tag prefix, such as \texttt{prac-}. Each order carries a tag, a label
-  that starts with the prefix and that the paper account stores with the order. Start with no shares: $n_{i}\gets 0$ for each ticker.
+  \textbf{\ink{Initialize:}} a strategy, the closing prices of the tickers $i=1,2,\dots,N$ in the practicum's
+  data, and a paper account with no positions and no open orders. Each order gets a tag, a label such as
+  \texttt{prac-20261203-02} that the paper account stores with the order.
 
   \vspace{0.3em}
   \textbf{\ink{For each trading day}} $t$ of the paper test:
   \begin{enumerate}\setlength{\itemsep}{0.4em}
-    \item \hilite{Read the fills}: if a ticket was placed, read its orders from the paper account by their
-      tags. Cancel the orders that have not filled. Update the fund's holdings: add the filled shares of each buy
-      to $n_{i}$, and subtract the filled shares of each sell.
-    \item \hilite{Update the data}: pull the closing prices that the stored data lacks, through the
-      close of day $t-1$.
-    \item \hilite{Decide}: run the strategy's rules one day, through the close of day $t-1$. The rules give
-      the order $\Delta n_{i}$ of each ticker, the target shares less the shares held, and any option
-      orders. A positive $\Delta n_{i}$ buys, and a negative $\Delta n_{i}$ sells. If the rules give no
-      orders, skip steps 4 to 6.
+    \item \hilite{Read the fills}: after the first day, look up the orders of the last ticket in the paper
+      account by their tags, and record the shares that each order filled. Cancel any of these orders that is
+      still open. Set $n_{i}$ to the shares of ticker $i$ that the paper account holds.
+    \item \hilite{Update the prices}: download from Alpaca the closing prices that the practicum's data lacks,
+      through the close of day $t-1$. Then read the price of each ticker's latest trade on day $t$.
   \end{enumerate}
 \end{frame}
 
 \begin{frame}{Paper-Test Algorithm (continued)}
   \vspace{0.1em}\small
-  \textbf{\ink{For each trading day}} $t$ of the paper test:
-  \begin{enumerate}\setcounter{enumi}{3}\setlength{\itemsep}{0.2em}
+  \begin{enumerate}\setcounter{enumi}{2}\setlength{\itemsep}{0.2em}
+    \item \hilite{Decide}: run the strategy's rules on these prices, with the latest trade as the price of
+      day $t$. The rules give the order $\Delta n_{i}$ of each ticker in whole shares, and any option orders. A
+      positive $\Delta n_{i}$ buys, and a negative $\Delta n_{i}$ sells. Alpaca sells a call only when the
+      account holds the shares that the call covers. Until those shares fill, the call waits for a later run.
     \item \hilite{Price}: read the latest bid $b_{i}$ and ask $a_{i}$ of each ticker (USD/share), and
       compute the mid price $m_{i}=\frac{1}{2}\left(b_{i}+a_{i}\right)$. The limit price of each share order
-      is $m_{i}$ rounded to USD 0.01, and an option order is priced from the mid of its contract's quote.
-      Alpaca sells a call only when the account holds its shares, so a call whose shares have not filled
-      waits for a later run.
-    \item \hilite{Check}: run the safety checks. A failed check stops the run and sends no order.
-    \item \hilite{Log and place}: save the ticket, so that the next run can read its fills. Place each
-      order as a limit order for the day, tagged with the prefix, the date, and its number.
+      is $m_{i}$ rounded to USD 0.01. An option order's limit price is the option's mid price, or the net of
+      the two mid prices for a vertical spread.
+    \item \hilite{Write and place}: write the orders to the day's ticket, so that the next run can read their
+      fills. Place each order as a limit order for the day, with its tag, after we approve the order.
   \end{enumerate}
 
   \vspace{0.2em}
-  \textbf{\ink{Output:}} the tickets, the fills, and the fund's holdings, which match the paper account's records.
+  \textbf{\ink{Output:}} the tickets, their fills, and the shares $n_{i}$ held on each day, which match the paper
+  account's positions.
 \end{frame}
 
 \begin{frame}{What the Paper Test Shows}
@@ -238,11 +235,12 @@
 \end{frame}
 
 \begin{frame}{Safety Checks}
-  The practicum's paper command runs these checks before any request that changes the account:
+  The practicum runs these checks before any order goes out:
   \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item \hilite{Paper endpoint only}: the credentials file must use the paper endpoint, so no order
-      reaches a live account. The run also refuses a credentials file inside the practicum folder, so that
-      the keys are never handed in.
+    \item \hilite{Paper endpoint only}: the credentials file, \texttt{apidata.toml} in the \texttt{.alpaca}
+      folder of your home folder, holds the key and secret of your paper account. The file must use the paper
+      endpoint, so no order reaches a live account. The run also refuses a credentials file inside the practicum
+      folder, so that the key and secret are never handed in.
     \item \hilite{A fresh account on the first run}: the first run stops unless the account has no
       positions, no open orders, and equity of at least USD 99,000.
     \item \hilite{Each order needs our approval}: the AI assistant asks before it places each order, and
@@ -269,8 +267,7 @@
 
 % ========== The end of the beginning
 \begin{frame}{The End of the Beginning}
-  We'll close the course by looking back at what we built, and at what the same tools could do next. We
-  built the tools in three parts:
+  We'll close the course by looking back at what we built. We built the tools in three parts:
   \begin{itemize}\setlength{\itemsep}{0.5em}
     \item \hilite{The beginning}: we valued cash flows, and priced Treasury bills, notes, and bonds.
     \item \hilite{The middle}: we modeled growth rates and share prices, built portfolios, and priced
@@ -279,166 +276,6 @@
       strategy.
   \end{itemize}
 
-  \vspace{0.8em}
-  {\large\textbf{\ink{What could be: research projects}}}
-
-  \vspace{0.3em}
-  The research projects below come in five areas: agent-based models, event contracts, the classical problem
-  of growth rates and volatility, credit risk, and money laundering. Each project starts from a tool we
-  built and its example. We're looking for students to take on these projects next semester.
-\end{frame}
-
-\begin{frame}{Agent-Based Models: Finance and People}
-  The Financial Crisis Inquiry Commission found that the 2008 crisis was ``the result of human action and
-  inaction'' and, to paraphrase Shakespeare, that ``the fault lies not in the stars, but in us''
-  (\href{https://www.govinfo.gov/content/pkg/GPO-FCIC/pdf/GPO-FCIC.pdf}{FCIC report}).
-
-  \vspace{0.6em}
-  Agent-based models build a market from its traders and their rules, as in the Farmer--Joshi and Wolfram
-  markets. Real traders often wait until their conviction builds, and they follow some traders more than others:
-  \begin{itemize}\setlength{\itemsep}{0.3em}
-    \item \hilite{Hidden states}: each signal moves a trader one step along a hidden ladder of conviction, and
-      the trader places an order only at an end.
-    \item \hilite{Attention}: each trader reads the traders it follows, such as a fund manager it copies.
-  \end{itemize}
-
-  \vspace{0.4em}
-  \textbf{Bursts from hidden states}: do large moves come in bursts, as in real growth rates? Which networks let
-  a Sell intention spread into a crash?
-\end{frame}
-
-\begin{frame}{Agent-Based Models: Simulating the Event}
-  Event contracts, the next area, pay 1 USD if an event happens. An agent-based model could price an event
-  contract by simulating the event from the people in it, such as the players in a game, or the customers who buy
-  a company's products.
-
-  \vspace{0.8em}
-  \textbf{Simulate the event}: build an agent-based model of a game or a company's quarter, and price each
-  event contract from the fraction of the runs in which its event happens. Are the model's prices closer to the
-  outcomes than the market's prices? \href{\repo/what-could-be/CHEME-5660-L15b-Example-Event-Contracts-Fall-2026.ipynb}{\dimmed{(example)}}
-\end{frame}
-
-\begin{frame}{Agent-Based Models: Market Impact}
-  \vspace{0.1em}
-  On a stock exchange, orders meet in an \hilite{order book}. A market buy fills the cheapest asks first. A large
-  buy pays higher prices and moves the best ask up, which is its price impact.
-
-  \begin{center}
-    \includegraphics[width=\textwidth,height=0.47\textheight,keepaspectratio]{../figs/Fig-L15b-Order-Book.pdf}
-  \end{center}
-
-  \textbf{How much money can a strategy manage?} With the square-root law of impact
-  (\href{https://doi.org/10.1103/PhysRevX.1.021006}{T\'oth et al., 2011}), how large can a fund grow and still
-  beat \texttt{SPY}? \href{https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-15/L15a/CHEME-5660-L15a-Example-Strategy-Backtest-Fall-2026.ipynb}{\dimmed{(example)}}
-\end{frame}
-
-\begin{frame}{Event Contracts}
-  An \hilite{event contract} pays 1 USD if an event happens, and 0 USD if it does not. A contract that trades
-  at 0.30 USD signals that the market gives the event a chance of about 30\%.
-
-  \vspace{0.8em}
-  \hilite{Pricing by Monte Carlo}: we priced a European option by simulating the share price many times and
-  averaging the discounted payoff. For an event contract, the average payoff is the fraction of the runs in
-  which the event happens. To price an event contract, we need a model of the event that we can simulate.
-
-  \vspace{0.8em}
-  Three events: a company's earnings report, a decision of the Federal Reserve (the Fed), and a game.
-\end{frame}
-
-\begin{frame}{Event Contracts: Earnings}
-  On November 24, 2026, the options exchange Cboe began listing event contracts on more than 100 numbers that
-  23 companies report, such as revenue, earnings per share, and Nvidia's data center revenue
-  (\href{https://ir.cboe.com/news/news-details/2026/Cboe-Launches-KPI-Binary-Options-a-New-Way-to-Trade-the-Numbers-Behind-Earnings/default.aspx}{Cboe,
-  2026}). Each contract pays 1 USD if the reported number clears the contract's threshold. Robinhood offers
-  these contracts to its customers as earnings predictions.
-
-  \vspace{0.8em}
-  \textbf{Price an earnings contract}: model a company's quarterly revenue from its past reports, and simulate
-  the next report by Monte Carlo. Over many contracts, are the model's prices or the market's prices closer to
-  the outcomes? \href{\repo/what-could-be/CHEME-5660-L15b-Example-Event-Contracts-Fall-2026.ipynb}{\dimmed{(example)}}
-\end{frame}
-
-\begin{frame}{Event Contracts: The Fed}
-  \vspace{0.1em}
-  Each step of this \hilite{three-branch lattice} is one Fed meeting, where the Fed cuts, holds, or raises the
-  rate by a quarter point. Prediction markets give the three chances.
-
-  \begin{center}
-    \includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{../figs/Fig-L15b-Fed-Lattice.pdf}
-  \end{center}
-
-  \textbf{Will the Fed cut?} Price bills on the lattice with the chances from Kalshi and Polymarket. When
-  the markets disagree, which one better predicts the Fed? \href{\repo/what-could-be/CHEME-5660-L15b-Example-Beyond-Basic-Options-Fall-2026.ipynb}{\dimmed{(example)}}
-\end{frame}
-
-\begin{frame}{Event Contracts: Sports}
-  \vspace{0.1em}
-  \hilite{Pricing a bracket}: each game is an event contract that pays 1 USD if a team wins. A Monte Carlo
-  simulation of the bracket gives each team's chance of the title.
-
-  \begin{center}
-    \includegraphics[width=\textwidth,height=0.58\textheight,keepaspectratio]{../figs/Fig-L15b-Bracket.pdf}
-  \end{center}
-
-  \textbf{March Madness}: fit each team's strength, price every game of the NCAA tournament, and size each bet
-  with the Kelly fraction. Does the model beat the market? \href{\repo/what-could-be/CHEME-5660-L15b-Example-Event-Contracts-Fall-2026.ipynb}{\dimmed{(example)}}
-\end{frame}
-
-\begin{frame}{The Classical Problem: Synthetic Markets}
-  \vspace{0.1em}
-  The classical problem: model the growth rate of a share price and its volatility. \hilite{Changes to GBM}:
-  jumps give heavy tails, and a variance that changes from day to day makes large moves cluster.
-
-  \begin{center}
-    \includegraphics[width=0.92\textwidth,height=0.5\textheight,keepaspectratio]{../figs/Fig-L15b-Beyond-GBM.pdf}
-  \end{center}
-
-  \textbf{A market from generative AI}: train a transformer on our stocks' daily growth rates. Do its synthetic
-  markets show the stylized facts? \href{\repo/what-could-be/CHEME-5660-L15b-Example-Beyond-GBM-Fall-2026.ipynb}{\dimmed{(example)}}
-\end{frame}
-
-\begin{frame}{The Classical Problem: Forward Volatility}
-  We priced an option from today's share price and today's implied volatility. On a later date before
-  expiration, the option's value depends on the share price and the implied volatility on that date.
-
-  \vspace{0.8em}
-  The beyond-basic-options example values the far call of its calendar spread on the near expiration date,
-  using today's implied volatility.
-
-  \vspace{0.8em}
-  \textbf{Predict an option's value before it expires}: model the share price's growth rate and the implied
-  volatility together, and simulate both by Monte Carlo. Does the forecast predict the calendar spread's profit
-  better than today's implied volatility? \href{\repo/what-could-be/CHEME-5660-L15b-Example-Beyond-Basic-Options-Fall-2026.ipynb}{\dimmed{(example)}}
-\end{frame}
-
-\begin{frame}{Research Project: Credit Risk}
-  \hilite{Merton's model} (structural): a firm defaults when its assets $A(T)$ end below the face value $D$ of its
-  debt, and its equity is a call on the assets.
-
-  \begin{center}
-    \includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{../figs/Fig-L15b-Merton.pdf}
-  \end{center}
-
-  \hilite{Reduced-form models} (\href{https://doi.org/10.1111/j.1540-6261.1995.tb05167.x}{Jarrow and Turnbull,
-  1995}): default arrives at random, at a rate fit to the firm's bond prices. David Lando, a former student of
-  Jarrow's, covers both in \href{https://press.princeton.edu/books/hardcover/9780691089294/credit-risk-modeling}{\textit{Credit Risk Modeling}}.
-
-
-  \textbf{Which price is right when bonds rarely trade?} Price a bond fund's bonds with Merton's model.
-  Was the fund's price or its net asset value closer? \href{\repo/what-could-be/CHEME-5660-L15b-Example-Credit-Risk-Fall-2026.ipynb}{\dimmed{(example)}}
-\end{frame}
-
-\begin{frame}{Research Project: Money Laundering}
-  \vspace{0.1em}
-  \hilite{Money-laundering patterns}: small graphs of transfers that hide where the cash came from. A graph
-  neural network reads them.
-
-  \begin{center}
-    \includegraphics[width=\textwidth,height=0.54\textheight,keepaspectratio]{../figs/Fig-L15b-Laundering-Patterns.pdf}
-  \end{center}
-
-  \textbf{Wash-trading rings}: a \href{https://arxiv.org/abs/2202.03866}{2022 study} flagged NFT trades among a
-  few addresses. Can a graph neural network find the rings that the study missed? \href{\repo/what-could-be/CHEME-5660-L15b-Example-Money-Laundering-Fall-2026.ipynb}{\dimmed{(example)}}
 \end{frame}
 
 \begin{frame}{But Is It Really the End?}
@@ -457,11 +294,12 @@
 \begin{frame}{Next Steps}
   Many students have asked about next steps. Here are a few suggestions:
   \begin{itemize}\setlength{\itemsep}{0.4em}
-    \item \hilite{Give me a job?} You could always form an AI-quant startup, and hire me to think about
-      these problems full time, and write excellent Julia code:
-      \href{https://apple.news/A0Er3cp4vQy65FqiG3-YFOg}{The Math Legend Who Just Left Academia}.
-    \item \hilite{Independent projects}: sign up for CHEME-4900/5999 to take on one of the projects above, or
-      one of your own, for independent study credit!
+    \item \hilite{Start a company}: you could always form an AI-quant startup that builds on the tools from
+      this course. Cornell's student accelerator, \href{https://www.elabstartup.com/}{eLab}, gives course credit
+      and takes no equity. The \href{https://eship.cornell.edu/item/beck-fellows/}{Ezra Startup Stipend} pays
+      continuing students up to USD 6,000 for a summer spent on their startup.
+    \item \hilite{Independent projects}: sign up for CHEME-4900/5999 to take on a research project of your own,
+      for independent study credit!
     \item \hilite{Other courses}: look for courses in computational finance, machine learning, or complex
       systems, such as the
       \href{https://classes.cornell.edu/browse/roster/SP27/subject/ORIE}{ORIE Spring 2027 offerings} and
@@ -475,20 +313,19 @@
 \end{frame}
 
 \begin{frame}{Summary}
-  We paper-tested a strategy, reviewed the course in three parts, and proposed research projects that
-  start from the same tools.
+  We paper-tested a strategy and reviewed the course in three parts.
 
   \vspace{0.2em}
   {\large\textbf{\ink{Key takeaways}}}
   \begin{itemize}\setlength{\itemsep}{0.2em}
-    \item \hilite{A paper test trades a strategy at real prices with simulated money}: a limit order
-      filled only at its limit price or better, or not at all, while the engine assumed that every order
-      filled at the next open.
+    \item \hilite{A paper test trades a strategy at real prices with simulated money}: we placed a day's
+      limit orders in a paper account, and the next run read their fills before the engine decided again.
+    \item \hilite{Paper fills differ from the fills the engine assumed}: a limit order filled only at its
+      limit price or better, and it could fill for part of its shares or not at all. The engine assumed that every order
+      filled in full at the next open.
     \item \hilite{The course built its tools in three parts}: we valued cash flows and bonds, then modeled
       growth rates and built portfolios and options. At the end, we built synthetic markets and tested
       strategies on them.
-    \item \hilite{Research starts from the tools we built}: each project starts from one of our models, such
-      as Merton's model or the graph neural network. It then asks an open question about a real market.
   \end{itemize}
   \vspace{0.1em}
   The tools of this course are a foundation for research. This lecture is not the end, but perhaps the end

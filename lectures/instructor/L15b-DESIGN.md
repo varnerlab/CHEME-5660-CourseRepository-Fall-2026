@@ -1,5 +1,9 @@
 # L15b design: The End of the Beginning (the paper test, a course review, and what could be)
 
+> **December 2, 2026:** Jeff removed the research projects from L15b ("I just don't like any of these"). The
+> what-could-be examples, the project decks, and their figures are in
+> `lectures/instructor/archive/L15b-research-projects-2026-12-02/`. L15b is now the paper test and the course review.
+
 Status: ready for Jeff's approval, 2026-11-30 (builder check done, Jeff's answers in). Not committed.
 
 ## Intent and the why

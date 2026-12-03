@@ -1,7 +1,8 @@
 % L15b one day of a paper test, on the time axis of Fig-L15a-Backtest-Day. Day t is drawn wider, with a tick at
-% 10:00. At 10:00 on day t, the practicum's paper command reads the fills of the last run's orders, decides on the close of day t-1 (the
-% dashed gray arrow from the closing prices), and places limit orders at the mid price. The paper account fills each
-% order during the day (blue bar) at its limit price or better, or not at all by the close. The next run, at 10:00
+% 10:00. At 10:00 on day t, the practicum's paper command reads the fills of the last run's orders, decides on the closes
+% through day t-1 (the dashed gray arrow from the closing prices) and the latest trades, and writes a ticket of mid-price
+% limit orders. Each order fills during the day (blue bar) at its limit price or better, in full or in part, or not at
+% all by the close. The next run, at 10:00
 % on day t+1, starts by reading those fills (dashed gray arc).
 %
 % December 1, 2026: replaces the four-box version of November 30 (Jeff picked this timeline over a price-path
@@ -9,7 +10,9 @@
 % CHEME-5660-L15b-Example-Paper-Test-Fall-2026.ipynb. December 2, 2026: "notebook" became "script" and "send" became
 % "place", when the paper-test example became paper-test/README.md and run.jl. Later on December 2: "our script"
 % became "the paper command", when the example became a walkthrough of the practicum's own commands, and
-% "the last ticket" became "the last run's orders", so that the figure uses no undefined word.
+% "the last ticket" became "the last run's orders", so that the figure uses no undefined word. December 3, 2026:
+% the run decides on the closes and the latest trades (Paper.jl uses today's latest trade as today's close), it
+% writes the ticket that we place, and the blue label adds partial fills.
 \documentclass[tikz,border=6pt]{standalone}
 \input{schematic-style.tex}
 
@@ -40,8 +43,8 @@
   \node[run, anchor=south] (nb) at (5.9, 2.0)
     {\textbf{the paper command, at 10:00}\\[3pt]
      1.\ read the fills of the last run's orders\\
-     2.\ decide on the close of day $t-1$\\
-     3.\ place limit orders at the mid price};
+     2.\ decide on the closes and latest trades\\
+     3.\ write a ticket of mid-price limit orders};
   \draw[flow] (nb.south) -- (5.9, 0.22);
 
   % the closing prices of day t-1 feed the decision
@@ -51,7 +54,7 @@
   % ---------------------------------------------------------------- the paper account fills during day t
   \draw[paper] (5.9, 0.36) -- (11.0, 0.36);
   \node[font=\sffamily\small, text=gdblue, align=left, anchor=south west] at (6.15, 0.55)
-    {the paper account fills each order\\at its limit price or better,\\or not at all by the close};
+    {each order fills at its limit price\\or better, in full or in part,\\or not at all by the close};
 
   % ---------------------------------------------------------------- the next run
   \draw[back, dash pattern=on 3pt off 2pt] (11.0, 0.48) .. controls (12.4, 1.7) and (14.2, 1.7) .. (15.5, 0.22);
