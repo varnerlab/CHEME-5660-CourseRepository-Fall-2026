@@ -1,0 +1,24 @@
+docs/build/
+__pycache__/
+.DS_Store
+
+# Generated checker and release artifacts
+results/
+MANIFEST.txt
+dist/
+instructor/output/
+instructor/grading/output/
+instructor/validation/*.log
+
+# Keep reference solutions and numerical answers out of the public repository.
+instructor/reference/
+
+# Keep the private build notes out of the public repository.
+.superpowers/
+
+# Paper-trading logs stay local; the folder itself ships empty.
+logs/paper/*
+!logs/paper/.gitkeep
+
+# Credentials never live in the practicum folder.
+**/apidata.toml

@@ -86,6 +86,13 @@ jobs:
           bundle="$(find "${release_test}" -mindepth 1 -maxdepth 1 -type d -print -quit)"
           julia --startup-file=no --project="${bundle}" -e \
             'using Pkg; Pkg.instantiate(); using VLQuantitativeFinancePackage; println("SETUP-OK")'
+          # A folder with its own Project.toml, such as the practicum copy in L15b/paper-test, is a separate
+          # environment that students instantiate themselves. Instantiate it here, so that an Include.jl that
+          # activates it finds its packages.
+          while IFS= read -r project_file; do
+            julia --startup-file=no --project="$(dirname "${project_file}")" -e 'using Pkg; Pkg.instantiate()'
+          done < <(find "${bundle}/lectures/week-${{ steps.release.outputs.week_number }}" \
+            -name 'Project.toml' | sort)
           while IFS= read -r include_file; do
             julia --startup-file=no --project="${bundle}" -e 'include(ARGS[1])' "${include_file}"
           done < <(find "${bundle}/lectures/week-${{ steps.release.outputs.week_number }}" \

@@ -1,0 +1,14 @@
+# Alpaca paper trading credentials for the paper test: the run.jl script and the Alpaca server.
+#
+# 1. Copy this file to ~/.alpaca/apidata.toml, the credentials file of the practicum. If you made that file for the
+#    practicum, you are done.
+# 2. In apidata.toml, replace the text between the quotes on the key and secret lines with the key and secret of
+#    your paper account. Alpaca shows them on the paper dashboard, under API Keys.
+#
+# Your key and secret are like a password: do not share them. Keep apidata.toml outside the course repository. The
+# run.jl script and the server work only with the paper endpoint below.
+
+[Credentials]
+endpoint = "https://paper-api.alpaca.markets/v2"
+key      = "YOUR_PAPER_KEY_ID"
+secret   = "YOUR_PAPER_SECRET_KEY"

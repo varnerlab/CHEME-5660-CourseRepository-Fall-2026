@@ -1,0 +1,82 @@
+% L15b the 2025 Final Four, for the March Madness project. Four No. 1 seeds, each with a rating fit to the season's
+% scores, play two semifinals on April 5, 2025, and the final on April 7. Each game box shows the model's chances, the
+% market's prices (closing moneylines), the Kelly bet, and the result. The box at the right shows each team's chance
+% of the title from a Monte Carlo simulation of the bracket, and the wealth of a Kelly bettor.
+%
+% December 2, 2026: redrawn with the real 2025 Final Four, at the instructor's request for concrete figures, in place
+% of four made-up teams. bracket_fit.py fits the ratings from Ken Massey's score file and writes
+% Fig-L15b-Bracket-ratings.csv; bracket_probs.py writes Fig-L15b-Bracket-probs.tex. The project's question goes on
+% the slide's bottom line.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15b-Bracket-probs.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  line/.style={draw=vnink, line width=0.9pt},
+  team/.style={font=\sffamily\small, anchor=east, align=right, inner sep=3pt},
+  game/.style={sumbox, align=left, inner sep=5pt, anchor=west, font=\sffamily\footnotesize},
+  bar/.style={draw=none, fill=gdblue},
+]
+  % ---------------------------------------------------------------- the four teams and the two semifinals
+  \foreach \name/\rating/\y in {Florida/\ratingFlorida/4.6, Auburn/\ratingAuburn/3.0, Houston/\ratingHouston/1.0,
+                                Duke/\ratingDuke/-0.6} {
+    \node[team] at (0, \y) {\textbf{\name}\\[-1pt]{\footnotesize\color{gdgray}rating \rating}};
+    \draw[line] (0, \y) -- (0.6, \y);
+  }
+  \draw[line] (0.6, 4.6) -- (0.6, 3.0);
+  \draw[line] (0.6, 3.8) -- (1.0, 3.8);
+  \draw[line] (0.6, 1.0) -- (0.6, -0.6);
+  \draw[line] (0.6, 0.2) -- (1.0, 0.2);
+  \node[game] (g1) at (1.0, 3.8)
+    {\textbf{Apr 5: Florida vs Auburn}\\[1pt]
+     {\color{gdblue}model: \modelone}\\
+     {\color{gdgray}market: \marketone}\\
+     {\color{saorange}Kelly: \kellyone}\\
+     result: \textbf{\resultone}};
+  \node[game] (g2) at (1.0, 0.2)
+    {\textbf{Apr 5: Houston vs Duke}\\[1pt]
+     {\color{gdblue}model: \modeltwo}\\
+     {\color{gdgray}market: \markettwo}\\
+     {\color{saorange}Kelly: \kellytwo}\\
+     result: \textbf{\resulttwo}};
+
+  % ---------------------------------------------------------------- the final
+  \draw[line] (g1.east) -- (7.15, 3.8) -- (7.15, 0.2) -- (g2.east);
+  \draw[line] (7.15, 2.0) -- (7.55, 2.0);
+  \node[game] (fin) at (7.55, 2.0)
+    {\textbf{Apr 7: Florida vs Houston}\\[1pt]
+     {\color{gdblue}model: \modelfinal}\\
+     {\color{gdgray}market: \marketfinal}\\
+     {\color{saorange}Kelly: \kellyfinal}\\
+     result: \textbf{\resultfinal}};
+
+  % ---------------------------------------------------------------- the title, and the Kelly bettor
+  \begin{scope}[xshift=14.6cm]
+    \draw[sumbox] (0, -1.05) rectangle (5.3, 4.75);
+    \node[font=\sffamily\small\bfseries, anchor=north, align=center] at (2.65, 4.6) {the model's chance of the title};
+    \node[note, anchor=north] at (2.65, 4.15) {Monte Carlo, \runCount\ runs of the bracket};
+    \foreach \name/\value/\y in {Florida/\titleFlorida/3.2, Auburn/\titleAuburn/2.6, Houston/\titleHouston/2.0,
+                                 Duke/\titleDuke/1.4} {
+      \node[font=\sffamily\small, anchor=east] at (1.45, \y) {\name};
+      \fill[bar] (1.55, \y - 0.17) rectangle ({1.55 + 6.0 * \value}, \y + 0.17);
+      \node[font=\sffamily\small, text=gdblue, anchor=west] at ({1.6 + 6.0 * \value}, \y) {\value};
+    }
+    \node[font=\sffamily\footnotesize, text=saorange, anchor=west] at ({2.3 + 6.0 * \titleFlorida}, 3.2) {won the title};
+    \draw[draw=gridgray, line width=0.8pt] (0.25, 0.85) -- (5.05, 0.85);
+    \node[font=\sffamily\footnotesize, anchor=north, align=center] at (2.65, 0.75)
+      {the wealth (USD) of a Kelly bettor\\who starts with 1 USD:\\[1pt]
+       {\color{saorange}\wealthOne\ after game 1, \wealthTwo\ after game 2,}\\
+       {\color{saorange}and \wealthFinal\ after the final}};
+  \end{scope}
+
+  % ---------------------------------------------------------------- notes
+  \node[note, anchor=north, align=center] at (9.6, -1.25)
+    {rating: points above an average Division I team, fit to the 5,641 games of the 2024--25 season before the tournament
+     (Ken Massey's score file).\\
+     Model: the final margin is Normal, with the difference of the two ratings as its mean and a standard deviation of
+     \sigmaPts\ points.\\
+     Market: the price of a 1 USD payout at the closing moneylines (ESPN BET). A game's two prices sum to more than
+     1 USD by the bookmaker's margin.};
+\end{tikzpicture}
+\end{document}

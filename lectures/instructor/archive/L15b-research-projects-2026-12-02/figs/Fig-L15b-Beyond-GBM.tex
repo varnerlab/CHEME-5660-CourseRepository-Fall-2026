@@ -1,0 +1,60 @@
+% L15b models beyond GBM, for the research project on a market from generative AI. One row per series: SPY's daily
+% growth rates from 2016 to 2024 (the data), and one simulated path of each model of the beyond-GBM example, fit to
+% the same data: jump GBM, GARCH(1,1), and the Heston model. The two columns at the right are the example's checks:
+% the excess kurtosis (heavy tails) and the autocorrelation of |g| (clusters of large moves), here averaged over the
+% lags 1 to 20. The last row, in orange, is the project's model, with its checks still to find.
+%
+% December 2, 2026: redrawn from SPY's real growth rates and the example's fits, at the instructor's request for
+% concrete figures, in place of four made-up series. beyond_gbm_series.jl repeats the example and writes
+% Fig-L15b-Beyond-GBM-series.tex. The project's question goes on the slide's bottom line.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15b-Beyond-GBM-series.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  spark/.style={draw=vnink, line width=0.35pt, line join=round},
+  zero/.style={draw=gridgray, line width=0.6pt},
+  name/.style={font=\sffamily\small, anchor=west, align=left, inner sep=2pt},
+  head/.style={font=\sffamily\small\bfseries, anchor=south, align=center, inner sep=2pt},
+  cell/.style={font=\sffamily\small, inner sep=2pt},
+  rule/.style={draw=gridgray, line width=0.8pt},
+]
+  % ---------------------------------------------------------------- the header
+  \node[head, anchor=south west] at (0, 6.45) {series};
+  \node[head] at (6.8, 6.45) {daily growth rates, 2016 to 2024};
+  \node[head] at (11.0, 6.45) {tails:\\[-1pt]excess kurtosis};
+  \node[head] at (14.4, 6.45) {clusters:\\[-1pt]autocorrelation of |g|,\\[-1pt]lags 1 to 20};
+  \draw[draw=vnink, line width=0.8pt] (0, 6.4) -- (16.2, 6.4);
+
+  % ---------------------------------------------------------------- one row per series
+  \foreach \key/\y/\label in {Data/5.65/{\textbf{SPY}\\[-1pt]{\footnotesize\color{gdgray}the data, from Alpaca}},
+      Jump/4.35/{\textbf{jump GBM}\\[-1pt]{\footnotesize\color{gdgray}\jumpRate\ jumps a year}},
+      Garch/3.05/{\textbf{GARCH(1,1)}\\[-1pt]{\footnotesize\color{gdgray}a = \garchA, b = \garchB}},
+      Heston/1.75/{\textbf{Heston}\\[-1pt]{\footnotesize\color{gdgray}θ = \hestonTheta, κ = 4.0, ξ = 0.45}}} {
+    \node[name] at (0, \y) {\label};
+    \begin{scope}[shift={(4.0, \y)}]
+      \draw[zero] (0, 0) -- (5.6, 0);
+      \draw[spark] plot coordinates {\csname series\key\endcsname};
+    \end{scope}
+    \node[cell] at (11.0, \y) {\csname kurt\key\endcsname};
+    \node[cell] at (14.4, \y) {\csname acf\key\endcsname};
+    \draw[rule] (0, \y - 0.65) -- (16.2, \y - 0.65);
+  }
+  \node[font=\sffamily\scriptsize, text=gdgray, anchor=south, inner sep=1pt] at (4.0 + \xCovid, 6.12) {Mar 2020};
+
+  % the project's model
+  \node[name, text=saorange] at (0, 0.45) {\textbf{generative AI}\\[-1pt]{\footnotesize the project}};
+  \draw[draw=saorange, line width=0.8pt, dash pattern=on 3pt off 2pt, rounded corners=3pt] (3.6, -0.05) rectangle (10.0, 0.95);
+  \node[font=\sffamily\footnotesize, text=saorange, align=center] at (6.8, 0.45)
+    {a transformer reads the last 252 growth rates\\[-1pt]and draws the next day's growth rate};
+  \node[cell, text=saorange, font=\sffamily\small\bfseries] at (11.0, 0.45) {?};
+  \node[cell, text=saorange, font=\sffamily\small\bfseries] at (14.4, 0.45) {?};
+
+  % ---------------------------------------------------------------- notes
+  \node[note, anchor=north, align=center] at (8.1, -0.4)
+    {A Normal distribution has an excess kurtosis of 0, and independent days have an autocorrelation of 0.\\
+     Jump GBM and GARCH are fit to SPY's growth rates. The Heston model takes θ from SPY and sets κ and ξ by hand.\\
+     Each model row shows one of its 100 simulated paths. Its checks are the median and the mean over the 100 paths.};
+\end{tikzpicture}
+\end{document}

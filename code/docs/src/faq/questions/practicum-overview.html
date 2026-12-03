@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>How does the practicum work, from start to finish? · CHEME 5660</title>
+  <meta name="description" content="You design two funds, test both on past prices and on 200 synthetic markets, and then trade one of them in an Alpaca paper account on at least five trading days. One report shows the results of all three tests. You answer the questions of your track and upload a ZIP of your work to Canvas.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Practicum &amp; paper test</span>
+    </p>
+    <h1 id='article-title'>How does the practicum work, from start to finish?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>You design two funds, test both on past prices and on 200 synthetic markets, and then trade one of them in an Alpaca paper account on at least five trading days. One report shows the results of all three tests. You answer the questions of your track and upload a ZIP of your work to Canvas.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>What is a fund?</strong> In the practicum’s story, an angel investor puts USD 100,000 into your new trading firm. A fund is that money and the rules that decide what it buys and sells. A fund has up to three sleeves, three parts of its money: an equity sleeve of stocks, an option sleeve, and a fixed income sleeve of TLT, SGOV, or USDG.</p>
+<p>On the Standard and Advanced tracks, you build each fund by choosing settings from a menu in <code>config/funds.toml</code>. On the Expert track, you write the fund’s rules in the <code>decide(...)</code> function of <code>src/Expert.jl</code>.</p>
+<p><strong>What are the three tests?</strong> You run each test with one command, from a terminal in the practicum folder:</p>
+<ol type="1">
+<li><strong>Backtest:</strong> The command <code>julia --project=. --startup-file=no run.jl backtest</code> trades both funds on the real prices from January 2, 2025 to the last day of the supplied data, one trading day at a time.</li>
+<li><strong>Stress test:</strong> The command <code>julia --project=. --startup-file=no run.jl stress</code> trades both funds on 200 synthetic markets, each one year of trading days long. The investor judges each fund with five deployment gates, tests of the typical outcome, how often the fund fails, and how much the fund loses on the worst markets.</li>
+<li><strong>Paper test:</strong> The command <code>julia --project=. --startup-file=no run.jl paper</code> trades one fund, the fund named on the <code>deploy</code> line of <code>config/funds.toml</code>, in your Alpaca paper account. A paper account trades simulated money at real market prices. You run this command on at least five different trading days.</li>
+</ol>
+<p>After a test, the command <code>julia --project=. --startup-file=no run.jl report</code> writes the report, <code>results/FundReport.html</code>, with one section for each test. Open the report in a web browser.</p>
+<p><strong>What is a ticket?</strong> Each time you run the paper command, <code>julia --project=. --startup-file=no run.jl paper</code>, it writes a ticket, a file in <code>logs/paper/</code> that lists the day’s orders, one section for each order. Each order has a tag, a label such as <code>prac-20261203-01</code> that Alpaca stores with the order, so that the command can find out whether the order filled the next time you run it. You place the orders with an AI assistant, or from the terminal (see <a href="practicum-commands.html">which commands to run</a>).</p>
+<p><strong>How do you finish?</strong> Answer the questions in the response file of your track: <code>responses/Standard.md</code>, <code>responses/Advanced.md</code>, or <code>responses/Expert.md</code>. Then run the checker and build the ZIP:</p>
+<pre class="text"><code>julia --project=. --startup-file=no check_submission.jl
+julia --project=. --startup-file=no submit.jl</code></pre>
+<p>Upload <code>dist/practicum-submission.zip</code> to Canvas by Saturday, December 19, 2026, at 11:59 PM ET. You can upload a new attempt until the deadline.</p>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/README.md">Practicum README</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md">Practicum Standard handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md">Practicum paper-trading guide</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L15a">L15a symbols and units</a></li><li><a href="../notation.html#L15b">L15b symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li><li><a href="practicum-unfilled-order.html">What happens if an order on my ticket never fills?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>

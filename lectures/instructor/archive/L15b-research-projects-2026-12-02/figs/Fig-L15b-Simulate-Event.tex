@@ -1,0 +1,106 @@
+% L15b simulating the event, for the project that prices an event contract with an agent-based model. The event is
+% Super Bowl LX, Seattle against New England (February 8, 2026). Left: the agents, each with its plays from the 2025
+% regular season: the quarterbacks, the lead running backs, the defenses, and the coaches. Middle: one play of the
+% simulation, which repeats until the game clock runs out. Right: the margin of Seattle over New England in 50,000
+% runs of the game, the model's prices next to the market's (closing moneylines), and the result.
+%
+% December 2, 2026: redrawn from nflverse's 2025 play-by-play data, at the instructor's request for concrete figures,
+% in place of two made-up teams. nfl_game.py runs the simulation and writes Fig-L15b-Simulate-Event-sim.tex. The
+% project's question goes on the slide's bottom line.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15b-Simulate-Event-sim.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  panel/.style={draw=gdgray, line width=0.8pt, rounded corners=4pt},
+  head/.style={font=\sffamily\small\bfseries, anchor=north, align=center},
+  teamA/.style={font=\sffamily\small\bfseries, text=gdblue, anchor=west},
+  teamB/.style={font=\sffamily\small\bfseries, text=saorange, anchor=west},
+  who/.style={font=\sffamily\footnotesize, anchor=west, inner sep=1pt},
+  what/.style={font=\sffamily\footnotesize, text=gdgray, anchor=west, inner sep=1pt},
+  stage/.style={sumbox, font=\sffamily\footnotesize, align=center, text width=4.3cm, inner sep=4pt},
+  hx/.style={x=0.088cm},
+]
+  % ================================================================ the agents
+  \draw[panel] (0, 0) rectangle (10.6, 7.4);
+  \node[head] at (5.3, 7.25) {the agents: their 2025 regular season};
+  \foreach \tag/\team/\style/\top in {A/Seattle Seahawks/teamA/6.5, B/New England Patriots/teamB/3.7} {
+    \node[\style] at (0.25, \top) {\team};
+    \node[who] at (0.35, \top - 0.45) {QB \csname qb\tag\endcsname};
+    \node[what] at (4.2, \top - 0.45) {\csname qbLine\tag\endcsname};
+    \node[who] at (0.35, \top - 0.85) {RB \csname backOne\tag\endcsname};
+    \node[what] at (4.2, \top - 0.85) {\csname backLineOne\tag\endcsname};
+    \node[who] at (0.35, \top - 1.25) {RB \csname backTwo\tag\endcsname};
+    \node[what] at (4.2, \top - 1.25) {\csname backLineTwo\tag\endcsname};
+    \node[who] at (0.35, \top - 1.65) {defense};
+    \node[what] at (4.2, \top - 1.65) {\csname defLine\tag\endcsname};
+    \node[who] at (0.35, \top - 2.05) {coach};
+    \node[what] at (4.2, \top - 2.05) {dropbacks on \csname passRate\tag\endcsname\% of first and second downs};
+  }
+  \node[note, anchor=south, align=center] at (5.3, 0.15)
+    {All 32 teams' 2025 plays give the third-down calls, the fourth-down choices,\\the field goals, the punts,
+     the kickoffs, and the penalties.};
+
+  % ================================================================ one play
+  \begin{scope}[xshift=11.1cm]
+    \draw[panel] (0, 0) rectangle (5.5, 7.4);
+    \node[head] at (2.75, 7.25) {one play};
+    \node[stage] (s1) at (3.0, 6.1) {the coach calls\\a dropback or a run};
+    \node[stage] (s2) at (3.0, 4.6) {draw one 2025 play:\\the player's (chance 1/2), or one\\the defense allowed (chance 1/2)};
+    \node[stage] (s3) at (3.0, 3.1) {move the ball, the down,\\and the clock};
+    \node[stage] (s4) at (3.0, 1.6) {does the drive end?\\a touchdown, a field goal,\\a punt, a turnover, or\\the end of the half};
+    \draw[flow] (s1) -- (s2);
+    \draw[flow] (s2) -- (s3);
+    \draw[flow] (s3) -- (s4);
+    \draw[feedback] (s4.west) -- (0.35, 1.6) |- node[pos=0.25, font=\sffamily\scriptsize, text=saorange, rotate=90,
+      anchor=south, inner sep=1pt] {no: next play} (s1.west);
+    \node[note, anchor=north, align=center] at (3.0, 0.78) {yes: the other team's drive};
+  \end{scope}
+
+  % ================================================================ the runs
+  \begin{scope}[xshift=17.1cm]
+    \draw[panel] (0, 0) rectangle (8.6, 7.4);
+    \node[head] at (4.3, 7.25) {Super Bowl LX: \runCount\ runs of the game};
+
+    % the prices
+    \node[font=\sffamily\footnotesize, anchor=north west, align=left] at (0.25, 6.7)
+      {price of a contract that pays 1 USD if the team wins:\\[1pt]
+       {\color{gdblue}model: Seattle \priceModelSEA}, {\color{saorange}New England \priceModelNE}\\
+       {\color{gdgray}market: Seattle \priceMarketSEA, New England \priceMarketNE\ (closing moneylines)}\\
+       result: \textbf{Seattle 29--13}};
+
+    % the histogram of Seattle's margin
+    \begin{scope}[shift={(0.4, 1.15)}, hx]
+      \foreach \m/\h in \marginBars {
+        \ifnum\m>0
+          \fill[gdblue] ({\m + 40 - 0.42}, 0) rectangle ({\m + 40 + 0.42}, \h);
+        \else
+          \fill[saorange] ({\m + 40 - 0.42}, 0) rectangle ({\m + 40 + 0.42}, \h);
+        \fi
+      }
+      \draw[axis] (0, 0) -- (91, 0);
+      \foreach \t in {-30, -15, 0, 15, 30, 45} {
+        \draw[draw=vnink, line width=0.6pt] ({\t + 40}, 0) -- ({\t + 40}, -0.1);
+        \node[font=\sffamily\scriptsize, anchor=north] at ({\t + 40}, -0.12) {\t};
+      }
+      \draw[draw=gdgray, line width=0.9pt, dash pattern=on 3pt off 2pt] ({\spreadMarket + 40}, 0) -- ({\spreadMarket + 40}, 3.3);
+      \node[font=\sffamily\scriptsize, text=gdgray, anchor=south east, align=right, inner sep=1pt]
+        at ({\spreadMarket + 40}, 3.0) {market:\\Seattle by \spreadMarket};
+      \draw[draw=vnink, line width=0.9pt, dash pattern=on 3pt off 2pt] ({\marginReal + 40}, 0) -- ({\marginReal + 40}, 3.3);
+      \node[font=\sffamily\scriptsize, anchor=south west, align=left, inner sep=1pt]
+        at ({\marginReal + 40}, 3.0) {result:\\Seattle by \marginReal};
+      \node[font=\sffamily\scriptsize, text=saorange, anchor=south, align=center] at (13, 1.75) {New England\\wins};
+      \node[font=\sffamily\scriptsize, text=gdblue, anchor=south, align=center] at (79, 1.75) {Seattle\\wins};
+    \end{scope}
+    \node[font=\sffamily\footnotesize, anchor=north] at (4.4, 0.75) {Seattle's points minus New England's};
+  \end{scope}
+
+  % ================================================================ the checks and the sources
+  \node[note, anchor=north, align=center] at (12.85, -0.25)
+    {Checks of the runs against 2025: \drivesSim\ drives a team (real games: \drivesReal), \totalMean\ points a game
+     (market's total: \totalMarket), and a standard deviation of the margin of \marginSD\ points\\(real games around the
+     closing spread: \marginSDReal). Left out: timeouts, the two-minute drill, return touchdowns, and two-point tries.
+     Data: nflverse play-by-play and games files, 2025 season. Super Bowl LX: February 8, 2026.};
+\end{tikzpicture}
+\end{document}

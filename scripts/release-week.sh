@@ -124,6 +124,10 @@ rsync -a \
   --exclude '*.xdv' \
   --exclude 'tmp/' \
   --exclude 'apidata.toml' \
+  --exclude 'data/live/' \
+  --exclude 'paper-test/results/' \
+  --include 'paper-test/logs/paper/.gitkeep' \
+  --exclude 'paper-test/logs/paper/*' \
   ${RSYNC_EXCLUDES[@]+"${RSYNC_EXCLUDES[@]}"} \
   "$WEEK_DIR" "$BUILD/lectures/"
 

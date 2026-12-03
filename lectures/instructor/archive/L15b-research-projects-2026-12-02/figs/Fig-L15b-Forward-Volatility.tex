@@ -1,0 +1,103 @@
+% L15b forward volatility, for the project that predicts a calendar spread's profit before its far call expires.
+% The NVDA calendar spread of the beyond-basic-options example, opened at the close of October 8, 2026: sell the call
+% that expires on October 23 and buy the call that expires on November 20, both at the strike 230 USD.
+% Left: NVDA's real closes (top) and the far call's real implied volatility (bottom), from October 8 to 23. The
+% archive has no November 20 quotes from October 12 to 16, so the volatility line is dotted there.
+% Right: the spread's profit on October 23 against NVDA's price on that day, with the far call valued on the CRR tree
+% at the implied volatility of October 8 (gray, as in the example) or of October 23 (blue), and the real profit
+% from the quotes of October 23 (black dot).
+%
+% December 2, 2026: redrawn from the real quotes, at the instructor's request for concrete figures, in place of
+% a made-up simulation. forward_vol_nvda.py reads Fig-L15b-Forward-Volatility-quotes.csv and writes
+% Fig-L15b-Forward-Volatility-nvda.tex. The project's question goes on the slide's bottom line.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15b-Forward-Volatility-nvda.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  level/.style={draw=gdgray, line width=0.8pt, dash pattern=on 3pt off 2pt},
+  data/.style={draw=vnink, line width=1.3pt, line join=round},
+  dot/.style={circle, fill=vnink, inner sep=0pt, minimum size=1.7mm},
+  head/.style={font=\sffamily\small\bfseries, anchor=south west, inner sep=2pt},
+  tick/.style={font=\sffamily\footnotesize, inner sep=2pt},
+]
+  % ================================================================ left: what happened from October 8 to 23
+  % the share price
+  \node[head] at (-0.1, 6.3) {NVDA share price (USD/share)};
+  \draw[axis] (-0.1, 3.6) -- (6.3, 3.6);
+  \foreach \y/\t in \priceTicks {
+    \draw[spine] (-0.1, \y) -- (-0.2, \y);
+    \node[tick, anchor=east] at (-0.2, \y) {\t};
+  }
+  \draw[axis] (-0.1, 3.6) -- (-0.1, 6.25);
+  \draw[level] (-0.1, \yStrike) -- (6.3, \yStrike);
+  \node[note, anchor=south east, inner sep=2pt] at (6.3, \yStrike) {strike 230};
+  \draw[data] plot coordinates {\priceLine};
+  \foreach \x/\y in \priceDots { \node[dot, minimum size=1.2mm] at (\x, \y) {}; }
+  \node[note, anchor=south west, text=vnink, inner sep=2pt] at (0.1, \yPriceStart + 0.05) {230.57};
+  \node[note, anchor=north east, text=vnink, inner sep=3pt] at (\xEnd, \yPriceEnd) {211.02};
+
+  % the far call's implied volatility
+  \node[head] at (-0.1, 2.9) {implied volatility of the Nov 20 call};
+  \draw[axis] (-0.1, 0.4) -- (6.3, 0.4);
+  \draw[axis] (-0.1, 0.4) -- (-0.1, 2.85);
+  \foreach \y/\t in \ivTicks {
+    \draw[spine] (-0.1, \y) -- (-0.2, \y);
+    \node[tick, anchor=east] at (-0.2, \y) {\t};
+  }
+  \draw[level] (-0.1, \yIvOpen) -- (6.3, \yIvOpen);
+  \node[note, anchor=north east, inner sep=2pt] at (6.3, \yIvOpen) {Oct 8: 0.352, which the example keeps};
+  \draw[data, draw=gdblue] plot coordinates {\ivFirst};
+  \draw[draw=gdblue, line width=1.0pt, dash pattern=on 1pt off 2pt] (\ivGapA) -- (\ivGapB);
+  \draw[data, draw=gdblue] plot coordinates {\ivSecond};
+  \node[note, anchor=south, align=center, inner sep=3pt, yshift=0.12cm] at ($(\ivGapA)!0.5!(\ivGapB)$) {no quotes\\in the archive};
+  \foreach \x/\y in \ivDots { \node[dot, fill=gdblue, minimum size=1.2mm] at (\x, \y) {}; }
+  \node[note, anchor=south east, text=gdblue, inner sep=3pt] at (\xEnd, \yIvEnd) {0.408};
+
+  % the dates
+  \foreach \x/\t in {0/Oct 8, \xMid/Oct 15, \xEnd/Oct 23} {
+    \draw[spine] (\x, 0.4) -- (\x, 0.3);
+    \node[tick, anchor=north] at (\x, 0.3) {\t};
+  }
+
+  % ================================================================ right: the profit on October 23
+  \node[head] at (8.8, 6.3) {calendar spread's profit on Oct 23 (USD/share)};
+  \draw[axis] (8.8, 0.4) -- (15.7, 0.4);
+  \draw[axis] (8.8, 0.4) -- (8.8, 6.25);
+  \foreach \x/\t in \sTicks {
+    \draw[spine] (\x, 0.4) -- (\x, 0.3);
+    \node[tick, anchor=north] at (\x, 0.3) {\t};
+  }
+  \foreach \y/\t in \pTicks {
+    \draw[spine] (8.8, \y) -- (8.7, \y);
+    \node[tick, anchor=east] at (8.7, \y) {\t};
+  }
+  \node[anchor=north, inner sep=2pt] at (12.25, -0.15) {NVDA share price on Oct 23 (USD/share)};
+  \draw[draw=gridgray, line width=0.8pt] (8.8, \yZero) -- (15.7, \yZero);
+
+  % the two predictions, and the real share price of October 23
+  \draw[draw=gdgray, line width=1.3pt] plot coordinates {\curveThen};
+  \draw[draw=gdblue, line width=1.3pt] plot coordinates {\curveNow};
+  \draw[level] (\xReal, 0.4) -- (\xReal, 4.7);
+
+  % the prediction and the real profit at the real share price
+  \node[dot, fill=gdgray] at (\xReal, \yPred) {};
+  \node[dot] at (\xReal, \yReal) {};
+  \draw[draw=vnink, line width=0.5pt] (\xReal + 0.1, \yReal - 0.03) -- (12.1, 1.95);
+  \draw[draw=gdgray, line width=0.5pt] (\xReal + 0.1, \yPred - 0.03) -- (12.1, 1.45);
+  \node[note, anchor=west, text=vnink, inner sep=2pt] at (12.1, 1.95) {real profit, from the quotes: \realProfit};
+  \node[note, anchor=west, inner sep=2pt] at (12.1, 1.45) {the example's prediction: \predicted};
+
+  % legend
+  \draw[draw=gdgray, line width=1.3pt] (9.1, 5.85) -- (9.6, 5.85);
+  \node[note, anchor=west, inner sep=2pt] at (9.65, 5.85) {implied volatility of Oct 8};
+  \draw[draw=gdblue, line width=1.3pt] (9.1, 5.45) -- (9.6, 5.45);
+  \node[note, anchor=west, text=gdblue, inner sep=2pt] at (9.65, 5.45) {implied volatility of Oct 23};
+
+  % the trade
+  \node[note, anchor=north, align=center] at (7.8, -0.85)
+    {opened Oct 8, 2026: sell the Oct 23 call at 6.36 and buy the Nov 20 call at 12.15 (USD/share), both at the strike 230 USD.
+     Quotes: the course's options archive.};
+\end{tikzpicture}
+\end{document}

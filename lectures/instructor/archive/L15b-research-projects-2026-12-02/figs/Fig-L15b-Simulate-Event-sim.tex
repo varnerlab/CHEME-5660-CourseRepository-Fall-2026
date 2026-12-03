@@ -1,0 +1,39 @@
+% Written by nfl_game.py; do not edit by hand.
+% 50000 runs, seed 5660. Drive results of the runs: punt 36.5%, touchdown 22.6%, field goal 12.6%, turnover 11.6%, end of half 8.2%, turnover on downs 5.7%, missed field goal 2.4%, safety 0.4%.
+% Real 2025 drive results (all teams): Punt 33.4%, Touchdown 23.1%, Field goal 16.2%, Turnover 9.6%, End of half 7.4%, Turnover on downs 6.3%, Missed field goal 2.7%, Opp touchdown 1.1%, Safety 0.2%.
+% Field goal curve: logit = 5.919 + -0.0938 x distance; extra points 0.959. Clock (s): incomplete 5.0, other 32.4, punt 9.5, field_goal 3.9, penalty 6.2. Penalties: 6.9% of snaps, -0.69 yards each for the offense.
+\def\qbA{Sam Darnold}
+\def\qbLineA{514 dropbacks, 7.7 yards each, 4.3\% lost the ball}
+\def\backOneA{Kenneth Walker III}
+\def\backLineOneA{221 runs, 4.6 yards each}
+\def\backTwoA{Zach Charbonnet}
+\def\backLineTwoA{184 runs, 4.0 yards each}
+\def\defLineA{allowed 5.2 yards a dropback, 3.5 a run}
+\def\passRateA{48}
+\def\qbB{Drake Maye}
+\def\qbLineB{601 dropbacks, 7.7 yards each, 2.0\% lost the ball}
+\def\backOneB{TreVeyon Henderson}
+\def\backLineOneB{180 runs, 5.1 yards each}
+\def\backTwoB{Rhamondre Stevenson}
+\def\backLineTwoB{130 runs, 4.6 yards each}
+\def\defLineB{allowed 5.9 yards a dropback, 4.1 a run}
+\def\passRateB{55}
+\def\runCount{50,000}
+\def\priceModelSEA{0.52}
+\def\priceModelNE{0.48}
+\def\priceMarketSEA{0.70}
+\def\priceMarketNE{0.34}
+\def\moneySEA{−238}
+\def\moneyNE{+195}
+\def\spreadMarket{4.5}
+\def\marginReal{16}
+\def\marginMean{0.8}
+\def\marginSD{13.6}
+\def\marginSDReal{12.3}
+\def\totalMean{43.2}
+\def\totalMarket{45.5}
+\def\drivesSim{10.9}
+\def\drivesReal{10.6}
+\def\tailReal{0.14}
+\def\fgFifty{77}
+\def\marginBars{-40/0.080,-39/0.014,-38/0.049,-37/0.033,-36/0.017,-35/0.090,-34/0.076,-33/0.027,-32/0.079,-31/0.148,-30/0.076,-29/0.091,-28/0.256,-27/0.233,-26/0.086,-25/0.306,-24/0.442,-23/0.256,-22/0.272,-21/0.634,-20/0.510,-19/0.287,-18/0.688,-17/0.974,-16/0.481,-15/0.575,-14/1.395,-13/0.943,-12/0.507,-11/1.337,-10/1.540,-9/0.758,-8/1.019,-7/2.753,-6/1.330,-5/0.753,-4/1.924,-3/2.497,-2/0.904,-1/1.400,0/0.000,1/1.457,2/0.832,3/2.520,4/2.172,5/0.767,6/1.285,7/3.000,8/1.091,9/0.760,10/1.723,11/1.529,12/0.620,13/1.060,14/1.528,15/0.688,16/0.525,17/1.098,18/0.831,19/0.323,20/0.597,21/0.802,22/0.343,23/0.236,24/0.560,25/0.353,26/0.115,27/0.267,28/0.323,29/0.116,30/0.107,31/0.194,32/0.129,33/0.041,34/0.087,35/0.105,36/0.039,37/0.029,38/0.047,39/0.025,40/0.014,41/0.018,42/0.017,43/0.003,44/0.011,45/0.010,46/0.008,47/0.003,48/0.004,49/0.005,50/0.007}

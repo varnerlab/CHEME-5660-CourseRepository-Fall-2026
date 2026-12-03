@@ -1,0 +1,36 @@
+% L15b research-project deck: agent-based models: hidden states and attention in a Wolfram market (Fig-L15b-Hidden-Attention), a simulation of Super Bowl LX from its players (Fig-L15b-Simulate-Event), and the price impact of a large fund (Fig-L15b-Capacity).
+% One slide per project: the project's title, one line above the figure, the figure, and the project's question
+% on one line below it. The figures and their sources are in ../figs (see ../figs/README.md). Build with make
+% in this folder.
+%
+% December 2, 2026: first build, at the instructor's request: one deck per research area, one slide per project.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+
+\title{\texorpdfstring{{\vnheavy L15b}}{L15b}: Agent-Based Models}
+\subtitle{Research Projects, CHEME 5660, Cornell University}
+\author{Copyright Jeffrey Varner 2026. All Rights Reserved}
+
+\begin{document}
+
+\vntitlepage
+
+\begin{frame}{Bursts from Hidden States}
+  \projecttop{Each trader follows many traders, and acts only when its hidden conviction builds.}
+  \projectfigure{Fig-L15b-Hidden-Attention}
+  \projectquestion{Do large moves come in bursts? Which networks let selling spread into a crash?}
+\end{frame}
+
+\begin{frame}{Simulate the Event}
+  \projecttop{Simulate a game from its players, and price its event contract from the runs.}
+  \projectfigure{Fig-L15b-Simulate-Event}
+  \projectquestion{Over many games, is the model’s price or the market’s closer to the outcome?}
+\end{frame}
+
+\begin{frame}{How Much Money Can a Strategy Manage?}
+  \projecttop{Replace the trading engine’s price impact with the square-root law of impact.}
+  \projectfigure{Fig-L15b-Capacity}
+  \projectquestion{How large can the starting wealth grow before the strategy no longer beats SPY?}
+\end{frame}
+
+\end{document}

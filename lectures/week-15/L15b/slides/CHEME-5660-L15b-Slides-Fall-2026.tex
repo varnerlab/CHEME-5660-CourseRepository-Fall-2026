@@ -1,0 +1,332 @@
+% L15b student companion deck: the end of the beginning.
+% The paper test (the definition, one day of a paper test, the paper-test algorithm, what the paper
+% test shows, the safety checks, and the example), then the end of the beginning: the course review in
+% three parts. Then "But Is It Really the End?", next steps, and the summary. The Berkshire Hathaway company
+% profile follows the examples list, as in the lecture.
+%
+% November 30, 2026: first build. The frame order mirrors the lecture notebook, and every slide's
+% content comes from it. The disclaimer is slide 2, by instructor preference.
+% December 1, 2026: the end of the beginning becomes a call for research projects, as in the lecture,
+% with four new schematics (Fig-L15b-Beyond-GBM, Fig-L15b-Fed-Lattice, Fig-L15b-Bracket, Fig-L15b-Order-Book).
+% December 2, 2026: the company profile changes from Kalshi to Berkshire Hathaway, after Warren Buffett's
+% death on December 1, 2026.
+% December 2, 2026: the examples list links one index of the what-could-be examples, and the research
+% areas are reorganized into event contracts, the classical problem, and agent-based models, as in the lecture.
+% December 2, 2026: a review of the stress test (with the L15a figure, copied into figs/) and the L15a
+% stress-test example come first, because class covered the stress test but not its example. Later on December 2:
+% the paper-test example became paper-test/README.md, a command-line activity (run.jl, with an AI assistant and
+% the Alpaca server, or from the terminal), as in the practicum. Later still: the example became a walkthrough of
+% the practicum's own commands, with an Expert-track collar fund, and the paper-test frames describe the
+% practicum's paper command and safety checks. Later still: the fund holds SPY, SMCI, INTC, and TLT, buys its
+% shares on the first run, and collars SMCI and INTC on the second, and "ticket", "tag", and "the books" are
+% defined or replaced.
+% December 2, 2026 (evening): the ten research frames became one frame of five areas, each linked to its deck in
+% ../projects (one slide per project), as in the lecture.
+% December 2, 2026 (night): the instructor removed the research projects. The research frame, the
+% what-could-be link, and the research objective, concept, and takeaway are gone, as in the lecture. The
+% decks, figures, and examples are in lectures/instructor/archive/L15b-research-projects-2026-12-02.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+
+\newcommand{\repo}{https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-15/L15b}
+
+% An empty box that holds the place of a figure until the instructor approves it.
+% #1 is the label, #2 the height of the box.
+\newcommand{\pendingfigure}[2]{%
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[vnrule, dashed, line width=0.6pt] (0,0) rectangle (0.8\textwidth,#2);
+      \node[text=vnslidebody, font=\small] at (0.4\textwidth,0.5*#2) {#1};
+    \end{tikzpicture}
+  \end{center}}
+
+\title{\texorpdfstring{{\vnheavy L15b}}{L15b}: The End of the Beginning}
+\subtitle{CHEME 5660 Cornell University}
+\author{Copyright Jeffrey Varner 2026. All Rights Reserved}
+
+\begin{document}
+
+\vntitlepage
+
+\begin{frame}{Disclaimer and Risks}
+  \vspace{0.6em}
+  \textbf{\ink{Training only.}} This content is for training and informational
+  purposes only. The teaching team does not make, give, or endorse any offer or
+  solicitation to buy or sell securities or derivative products, or provide
+  investment or trading advice or strategy.
+
+  \vspace{1.1em}
+  \textbf{\ink{Risk.}} Trading involves risk and is generally not recommended for
+  those with limited resources, experience, or a low risk tolerance. Past
+  performance does not guarantee future success.
+
+  \vspace{1.1em}
+  \textbf{\ink{Responsibility.}} You are responsible for your investment decisions
+  based on your financial circumstances, objectives, risk tolerance, and
+  liquidity needs.
+\end{frame}
+
+\begin{frame}{Objectives for Today}
+  \vspace{0.3em}
+  {\large\textbf{\ink{How do a strategy's orders fill at real market prices, and what did we build?}}}
+
+  \vspace{0.4em}
+  Today, we take a strategy to a paper account and look back at the course.
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Paper-test a strategy}: run a strategy one trading day at a time in a paper account. Each
+      day, check which earlier orders filled, and then place the new limit orders.
+    \item \hilite{Explain why orders fill differently in a paper account}: the backtest assumes that every
+      order fills in full at the next day's opening price. Explain why a limit order can fill at a different
+      price, fill for only part of its shares, or not fill at all.
+    \item \hilite{Review the course in three parts}: describe the tools we built at the beginning, in the
+      middle, and at the end of the course.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{What You Need to Know}
+  \vspace{0.05em}
+  {\large\textbf{\ink{Core concepts}}}
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item A paper test runs a strategy one trading day at a time in a paper account. Each day starts by
+      checking which earlier orders filled. Then the strategy's rules set that day's limit orders, if any.
+    \item The backtest assumes that every order fills in full at the next day's opening price. In a paper
+      account, a limit order fills only at its limit price or better, and it can fill in part or not at all.
+    \item We valued cash flows and bonds, then modeled growth rates, built portfolios, and priced options.
+      At the end, we built synthetic markets and tested strategies on them.
+  \end{itemize}
+
+  \vspace{0.2em}
+  {\large\textbf{\ink{For understanding}} \dimmed{(you won't reproduce these)}}
+  \begin{itemize}\setlength{\itemsep}{0.1em}
+    \item How the practicum sets each limit price at the mid price.
+    \item The safety checks that run before any order is placed.
+    \item How the example fund puts a collar on its SMCI and INTC shares.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Lectures and Examples}
+  \vspace{0.3em}
+  {\normalsize\textbf{\ink{Lecture:}}\par\small
+  \href{\repo/CHEME-5660-L15b-Lecture-The-End-of-the-Beginning-Fall-2026.ipynb}{\dimmed{CHEME-5660-L15b-Lecture-The-End-of-the-Beginning-Fall-2026.ipynb}}}
+
+  \vspace{0.6em}
+  {\normalsize\textbf{\ink{Examples:}}\par\small
+  \href{https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-15/L15a/CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}{\dimmed{../L15a/CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}}\par
+  \href{\repo/paper-test/README.md}{\dimmed{paper-test/README.md}}}
+
+\end{frame}
+
+% ========== Review: stress-testing a strategy (class covered it in L15a, but not its example)
+\begin{frame}{Review: Stress-Testing a Strategy}
+  \vspace{0.1em}
+  A \hilite{stress test} runs a strategy on many synthetic markets that share the real history up to a start
+  day. Each market gives one wealth path, and every path starts from $W_{0}$:
+  \begin{center}
+    \includegraphics[width=\textwidth,height=0.46\textheight,keepaspectratio]{../figs/Fig-L15a-Stress-Test.pdf}
+  \end{center}
+  \hilite{Gates} test the typical outcome, how often the strategy ends below $W_{0}$ invested in Treasury
+  bills, and how much it loses on the worst markets. Let's stress-test the utility basket and BAB.
+  \href{https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-15/L15a/CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb}{\dimmed{(example)}}
+\end{frame}
+
+% ========== Company profile: Berkshire Hathaway
+\begin{frame}{Company Profile: Berkshire Hathaway}
+  \href{https://www.berkshirehathaway.com/}{\hilite{Berkshire Hathaway}} is a holding company. Warren Buffett
+  took control of it in 1965, when it was a textile mill. He died on December 1, 2026, at age 96.
+  \begin{itemize}\setlength{\itemsep}{0.15em}\small
+    \item \hilite{Buying below value}: Ben Graham taught Buffett that ``Price is what you pay; value is
+      what you get.''
+    \item \hilite{Selling options}: Buffett called derivatives ``financial weapons of mass destruction''
+      (2002), and wrote in 2008 that they ``have dramatically increased the leverage and risks in our
+      financial system.'' Yet by the end of 2008, Berkshire had sold 15- and 20-year European puts on four
+      stock indices, for 4.9 billion USD in premiums.
+    \item \hilite{Black--Scholes and long-dated puts}: the formula prices a 100-year put on the S\&P 500
+      that pays up to 1 billion USD at 2.5 million USD. Buffett put the expected loss at 5 million USD,
+      which the premium covers at 0.7\% compounded annually.
+  \end{itemize}
+  \textbf{\ink{Connection:}} Buffett traded like the value investors in the Farmer--Joshi market. He
+  judged options the same way: ``each contract we own was mispriced at inception.''
+  \slidenote{Video:}{\href{https://varnerlab.org/watch.html?v=vO7ed_rcWZ8}{Remembering the life and legacy of Warren Buffett (CNBC, 2026)}.}
+\end{frame}
+
+% ========== Paper testing a strategy
+\begin{frame}{Paper Testing a Strategy}
+  A paper test is the third test a strategy faces. The backtest gave one historical outcome, and the
+  stress test gave a range of outcomes on synthetic markets. Both tests assumed that every order fills
+  in full at the next open.
+
+  \vspace{0.8em}
+  Previously, we defined a paper account, which trades simulated money at real market prices. A paper
+  test uses a paper account to see how the orders of a strategy fill.
+
+  \vspace{0.8em}
+  \textbf{\ink{Definition:}} a \hilite{paper test} runs a strategy in a paper account, one trading day
+  at a time. The trading engine makes each decision from the latest prices, and the paper account
+  fills the orders at real market prices.
+\end{frame}
+
+\begin{frame}{One Day of a Paper Test}
+  Each day of a paper test starts with a run of the practicum's paper command, \mbox{\texttt{run.jl paper}}, after
+  the open. The run reads the fills of the previous run's orders. Then the run decides on the closing prices
+  through the day before and on the price of each ticker's latest trade. It writes the day's limit orders to a
+  \hilite{ticket}, a file that lists each order. We place the ticket's orders, and the paper account fills them
+  during the day:
+
+  \vspace{0.2em}
+  \centering
+  \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{../figs/Fig-L15b-Paper-Day.pdf}
+\end{frame}
+
+\begin{frame}{Paper-Test Algorithm}
+  \vspace{0.1em}\small
+  \textbf{\ink{Initialize:}} a strategy, the closing prices of the tickers $i=1,2,\dots,N$ in the practicum's
+  data, and a paper account with no positions and no open orders. Each order gets a tag, a label such as
+  \texttt{prac-20261203-02} that the paper account stores with the order.
+
+  \vspace{0.3em}
+  \textbf{\ink{For each trading day}} $t$ of the paper test:
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \hilite{Read the fills}: after the first day, look up the orders of the last ticket in the paper
+      account by their tags, and record the shares that each order filled. Cancel any of these orders that is
+      still open. Set $n_{i}$ to the shares of ticker $i$ that the paper account holds.
+    \item \hilite{Update the prices}: download from Alpaca the closing prices that the practicum's data lacks,
+      through the close of day $t-1$. Then read the price of each ticker's latest trade on day $t$.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Paper-Test Algorithm (continued)}
+  \vspace{0.1em}\small
+  \begin{enumerate}\setcounter{enumi}{2}\setlength{\itemsep}{0.2em}
+    \item \hilite{Decide}: run the strategy's rules on these prices, with the latest trade as the price of
+      day $t$. The rules give the order $\Delta n_{i}$ of each ticker in whole shares, and any option orders. A
+      positive $\Delta n_{i}$ buys, and a negative $\Delta n_{i}$ sells. Alpaca sells a call only when the
+      account holds the shares that the call covers. Until those shares fill, the call waits for a later run.
+    \item \hilite{Price}: read the latest bid $b_{i}$ and ask $a_{i}$ of each ticker (USD/share), and
+      compute the mid price $m_{i}=\frac{1}{2}\left(b_{i}+a_{i}\right)$. The limit price of each share order
+      is $m_{i}$ rounded to USD 0.01. An option order's limit price is the option's mid price, or the net of
+      the two mid prices for a vertical spread.
+    \item \hilite{Write and place}: write the orders to the day's ticket, so that the next run can read their
+      fills. Place each order as a limit order for the day, with its tag, after we approve the order.
+  \end{enumerate}
+
+  \vspace{0.2em}
+  \textbf{\ink{Output:}} the tickets, their fills, and the shares $n_{i}$ held on each day, which match the paper
+  account's positions.
+\end{frame}
+
+\begin{frame}{What the Paper Test Shows}
+  The paper test shows what the backtest and the stress test cannot. In a paper account, a limit order
+  fills only at its limit price or better, and it can fill for part of its shares or not at all.
+
+  \vspace{0.8em}
+  A filled order's price can also differ from the next open, because the order fills against the
+  quotes during the day.
+
+  \vspace{0.8em}
+  The fund's holdings must follow the paper account's records, not the orders we sent. For this reason, each run
+  reads the fills before the engine's next decision.
+\end{frame}
+
+\begin{frame}{Safety Checks}
+  The practicum runs these checks before any order goes out:
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Paper endpoint only}: the credentials file, \texttt{apidata.toml} in the \texttt{.alpaca}
+      folder of your home folder, holds the key and secret of your paper account. The file must use the paper
+      endpoint, so no order reaches a live account. The run also refuses a credentials file inside the practicum
+      folder, so that the key and secret are never handed in.
+    \item \hilite{A fresh account on the first run}: the first run stops unless the account has no
+      positions, no open orders, and equity of at least USD 99,000.
+    \item \hilite{Each order needs our approval}: the AI assistant asks before it places each order, and
+      the terminal asks \texttt{y} or \texttt{n} for each order.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Example: Run the Practicum's Paper Test}
+  \vspace{0.3em}
+  Let's run the practicum's paper test:
+
+  \vspace{0.8em}
+  {\normalsize\textbf{\ink{Example:}}\par\small
+  \href{\repo/paper-test/README.md}{\dimmed{paper-test/README.md}}}
+
+  \vspace{0.8em}
+  We run the practicum's paper test for an Expert-track fund that holds SPY, SMCI, INTC, and TLT. The first
+  run buys the shares. After the shares fill, the second run puts a collar on the SMCI and the INTC shares:
+  a put bought below the price and a call sold above it.
+
+  \vspace{0.6em}
+  The practicum ends with the same step: a paper test of one of your own funds, with the same commands.
+\end{frame}
+
+% ========== The end of the beginning
+\begin{frame}{The End of the Beginning}
+  We'll close the course by looking back at what we built. We built the tools in three parts:
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{The beginning}: we valued cash flows, and priced Treasury bills, notes, and bonds.
+    \item \hilite{The middle}: we modeled growth rates and share prices, built portfolios, and priced
+      options.
+    \item \hilite{The end}: we built synthetic markets, and backtested, stress-tested, and paper-tested a
+      strategy.
+  \end{itemize}
+  \slidenote{Key results:}{\href{\repo/slides/CHEME-5660-L15b-Key-Results-Slides-Fall-2026.pdf}{\dimmed{slides/CHEME-5660-L15b-Key-Results-Slides-Fall-2026.pdf}}, the key results and algorithms}
+
+\end{frame}
+
+\begin{frame}{But Is It Really the End?}
+  In November 1942, Winston Churchill
+  \href{https://winstonchurchill.org/resources/speeches/1941-1945-war-leader/the-bright-gleam-of-victory/}{said}:
+
+  \vspace{0.6em}
+  {\large\ink{``Now this is not the end. It is not even the beginning of the end. But it is, perhaps, the
+  end of the beginning.''}}
+
+  \vspace{0.8em}
+  The same is true of this course. While it seems like we did a lot, we only built the foundation. We
+  really need another semester!
+\end{frame}
+
+\begin{frame}{Next Steps}
+  Many students have asked about next steps. Here are a few suggestions:
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Start a company}: you could always form an AI-quant startup that builds on the tools from
+      this course. Cornell's student accelerator, \href{https://www.elabstartup.com/}{eLab}, gives course credit
+      and takes no equity. The \href{https://eship.cornell.edu/item/beck-fellows/}{Ezra Startup Stipend} pays
+      continuing students up to USD 6,000 for a summer spent on their startup.
+    \item \hilite{Independent projects}: sign up for CHEME-4900/5999 to take on a research project of your own,
+      for independent study credit!
+    \item \hilite{Other courses}: look for courses in computational finance, machine learning, or complex
+      systems, such as the
+      \href{https://classes.cornell.edu/browse/roster/SP27/subject/ORIE}{ORIE Spring 2027 offerings} and
+      \href{https://classes.cornell.edu/browse/roster/SP27/class/CHEME/5820}{CHEME 5820}!
+  \end{itemize}
+  On behalf of the entire teaching team, and myself, thank you for being part of this journey. Keep
+  exploring, stay curious, and continue learning!
+
+  \vspace{0.3em}
+  And as always, happy trading!
+\end{frame}
+
+\begin{frame}{Summary}
+  We paper-tested a strategy and reviewed the course in three parts.
+
+  \vspace{0.2em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item \hilite{A paper test runs a strategy at real market prices with simulated money}: we ran the
+      practicum's paper test one trading day at a time. Each day began by checking which earlier orders filled.
+    \item \hilite{Orders fill differently in a paper account than in a backtest}: the backtest assumed that
+      every order filled in full at the next day's opening price. In the paper account, a limit order could
+      fill for part of its shares or not at all.
+    \item \hilite{The course built its tools in three parts}: we valued cash flows and bonds, then modeled
+      growth rates, built portfolios, and priced options. At the end, we built synthetic markets and tested
+      strategies three ways.
+  \end{itemize}
+  \vspace{0.1em}
+  The tools of this course are a foundation for research. This lecture is not the end, but perhaps the end
+  of the beginning.
+\end{frame}
+
+\end{document}

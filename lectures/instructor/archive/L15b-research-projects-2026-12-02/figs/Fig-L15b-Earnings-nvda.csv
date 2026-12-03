@@ -1,0 +1,31 @@
+# Nvidia's quarterly Data Center revenue (million USD), fiscal 2023 Q1 to fiscal 2027 Q3, read on 2026-12-02.
+# Source: Nvidia's CFO commentary for each quarter, table "Revenue by Market Platform", from
+#   https://investor.nvidia.com (pattern s201.q4cdn.com/141608511/files/doc_financials/20YY/QqYY/QqFYYY-CFO-Commentary.pdf),
+#   and the press releases at nvidianews.nvidia.com. Each fiscal year's quarters add up to Nvidia's stated totals.
+# Fiscal 2027 Q3: Nvidia published 107.6 billion USD only; Cboe settled its contract KCNVD for that quarter at 107.600.
+# Cboe's KPI contract KCNVD settles on this number (Data Center Revenue, billion USD): a call pays 1 USD if the
+# reported value is at or above the strike. Strikes listed for fiscal 2027 Q4 on 2026-12-02 (billion USD), from
+#   https://cdn.cboe.com/data/us/options/market_statistics/symbol_reference/cone-kpi-binary-options.csv:
+#   65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 121, 122, 123, 124, 125, 130, 135, 140, 145, 150.
+# Nvidia's outlook for fiscal 2027 Q4 (Q3 press release): total revenue 130.0 billion USD plus or minus 3%, in a
+#   quarter that includes an additional week; no separate Data Center outlook.
+quarter,quarter_end,data_center_musd
+FY23 Q1,2022-05-01,3750
+FY23 Q2,2022-07-31,3806
+FY23 Q3,2022-10-30,3833
+FY23 Q4,2023-01-29,3616
+FY24 Q1,2023-04-30,4284
+FY24 Q2,2023-07-30,10323
+FY24 Q3,2023-10-29,14514
+FY24 Q4,2024-01-28,18404
+FY25 Q1,2024-04-28,22563
+FY25 Q2,2024-07-28,26272
+FY25 Q3,2024-10-27,30771
+FY25 Q4,2025-01-26,35580
+FY26 Q1,2025-04-27,39112
+FY26 Q2,2025-07-27,41096
+FY26 Q3,2025-10-26,51215
+FY26 Q4,2026-01-25,62314
+FY27 Q1,2026-04-26,75246
+FY27 Q2,2026-07-26,89023
+FY27 Q3,2026-10-25,107600

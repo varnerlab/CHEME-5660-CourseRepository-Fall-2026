@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Which commands do I run, and how many times? · CHEME 5660</title>
+  <meta name="description" content="Run every command from a terminal in the practicum folder. Install the packages once, and run the backtest, the stress test, and the report after each change to your funds. Run the paper command on at least five trading days, then finish with the checker and the submit command.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Practicum &amp; paper test</span>
+    </p>
+    <h1 id='article-title'>Which commands do I run, and how many times?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>Run every command from a terminal in the practicum folder. Install the packages once, and run the backtest, the stress test, and the report after each change to your funds. Run the paper command on at least five trading days, then finish with the checker and the submit command.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>Once, before anything else:</strong> Install the packages of the practicum. This step needs internet access.</p>
+<pre class="text"><code>julia --project=. --startup-file=no -e &quot;using Pkg; Pkg.instantiate()&quot;</code></pre>
+<p><strong>After each change to your funds or your code:</strong> Test both funds, and update the report.</p>
+<pre class="text"><code>julia --project=. --startup-file=no run.jl backtest
+julia --project=. --startup-file=no run.jl stress
+julia --project=. --startup-file=no run.jl report</code></pre>
+<p>Open <code>results/FundReport.html</code> in a web browser to read the results.</p>
+<p><strong>On each day of the paper test:</strong> Run the paper command on a trading day after 10:00 AM ET, while the market is open. Use one of two ways to place the orders:</p>
+<ul>
+<li><strong>From the terminal:</strong> The command <code>julia --project=. --startup-file=no run.jl paper --send</code> writes the ticket and asks <code>y</code> or <code>n</code> before it sends each order.</li>
+<li><strong>With an AI assistant:</strong> The command <code>julia --project=. --startup-file=no run.jl paper</code> writes the ticket. Then start Claude Code or Codex in the practicum folder, enable the <code>alpaca</code> server when the assistant asks, and ask the assistant to place the orders in the ticket path that the command printed.</li>
+</ul>
+<p>Use one way on each day. If you run the paper command a second time on the same day, it cancels the orders of the earlier tickets that have not filled yet, and writes a new ticket.</p>
+<p><strong>How many times do I run the paper command?</strong> Run it on at least five different trading days, by Friday, December 18. After the orders of your last ticket fill, run <code>julia --project=. --startup-file=no run.jl paper</code> once more, and do not place its orders, so that the command records the last fills. Then run <code>julia --project=. --startup-file=no run.jl report</code> and read the <strong>Paper test</strong> section.</p>
+<p><strong>To finish:</strong> Run the checker as often as you like. It writes <code>results/Report.md</code>, which lists the checks and the questions that you have not answered yet. Then build the ZIP and upload <code>dist/practicum-submission.zip</code> to Canvas.</p>
+<pre class="text"><code>julia --project=. --startup-file=no check_submission.jl
+julia --project=. --startup-file=no submit.jl</code></pre>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md">Practicum Standard handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md">Practicum paper-trading guide</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L15a">L15a symbols and units</a></li><li><a href="../notation.html#L15b">L15b symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>

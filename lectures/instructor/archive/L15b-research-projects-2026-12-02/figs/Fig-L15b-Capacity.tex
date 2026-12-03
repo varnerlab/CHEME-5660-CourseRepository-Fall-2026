@@ -1,0 +1,83 @@
+% L15b how much money can a strategy manage, for the market-impact project. Left: the price impact of one order
+% against its size as a fraction of the ticker's daily volume, on log-log axes: the trading engine's linear impact
+% (gray) and the square-root law of Toth et al. (2011) with Y = 1 (orange). Dotted lines mark the median order of the
+% strategy at starting wealths of 1, 10, and 100 billion USD. Right: the strategy's wealth on November 24, 2026, per
+% USD at the start, against the starting wealth, backtested with the engine's impact, and SPY's (dashed).
+%
+% December 2, 2026: redrawn from real backtests, at the instructor's request for concrete figures, in place of
+% made-up curves. capacity_sweep.jl runs the L15a backtest engine at seven starting wealths and writes
+% Fig-L15b-Capacity-sweep.csv; capacity_plot.py writes Fig-L15b-Capacity-plot.tex. The project's question goes on
+% the slide's bottom line.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\input{Fig-L15b-Capacity-plot.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  head/.style={font=\sffamily\small\bfseries, anchor=south west, inner sep=2pt},
+  tick/.style={font=\sffamily\footnotesize, inner sep=2pt},
+  level/.style={draw=gdgray, line width=0.8pt, dash pattern=on 3pt off 2pt},
+  ordermark/.style={draw=gdgray, line width=0.7pt, dash pattern=on 1pt off 1.5pt},
+  dot/.style={circle, fill=gdblue, inner sep=0pt, minimum size=1.8mm},
+]
+  % ================================================================ left: the impact of one order
+  \node[head] at (-0.1, 5.35) {price impact of one order (\% of the price)};
+  \draw[axis] (0, 0) -- (6.8, 0);
+  \draw[axis] (0, 0) -- (0, 5.35);
+  \foreach \x/\d in \sizeTicks {
+    \draw[spine] (\x, 0) -- (\x, -0.1);
+    \node[tick, anchor=north] at (\x, -0.1) {10\textsuperscript{\d}};
+  }
+  \foreach \y/\d in \impactTicks {
+    \draw[spine] (0, \y) -- (-0.1, \y);
+    \node[tick, anchor=east] at (-0.1, \y) {10\textsuperscript{\d}};
+  }
+  \node[anchor=north, inner sep=2pt, align=center] at (3.3, -0.6) {order size (fraction of the ticker's daily volume)};
+  \node[note, anchor=north, align=center] at (3.3, -1.15)
+    {dotted: the strategy's median order, starting with 10\textsuperscript{9}, 10\textsuperscript{10}, or 10\textsuperscript{11} USD};
+
+  % the strategy's median order at three starting wealths
+  \foreach \x/\yr/\ye/\w in \orderMarks {
+    \draw[ordermark] (\x, 0) -- (\x, \yr);
+    \node[font=\sffamily\scriptsize, text=gdgray, anchor=south west, inner sep=1.5pt] at (\x, 0.05) {10\textsuperscript{\w}};
+  }
+
+  % the two impact laws
+  \draw[draw=gdgray, line width=1.5pt] plot coordinates {\engineLine};
+  \draw[draw=saorange, line width=1.5pt] plot coordinates {\rootLine};
+  \node[note, text=saorange, fill=white, anchor=south, rotate=\rootAngle, inner sep=2pt, yshift=1pt] at (\rootAt)
+    {square-root law: \sigmaPct\% × √order size};
+  \node[note, fill=white, anchor=south, rotate=\engineAngle, inner sep=2pt, yshift=1pt] at (\engineAt)
+    {the engine: 0.1\% × order size};
+
+  % ================================================================ right: the backtests at seven starting wealths
+  \begin{scope}
+    \node[head] at (8.9, 5.35) {wealth on Nov 24, 2026, per USD at the start};
+    \draw[axis] (9.0, 0) -- (16.1, 0);
+    \draw[axis] (9.0, 0) -- (9.0, 5.35);
+    \foreach \x/\d in \wealthTicks {
+      \draw[spine] (\x, 0) -- (\x, -0.1);
+      \node[tick, anchor=north] at (\x, -0.1) {10\textsuperscript{\d}};
+    }
+    \foreach \y/\t in \perUsdTicks {
+      \draw[spine] (9.0, \y) -- (8.9, \y);
+      \node[tick, anchor=east] at (8.9, \y) {\t};
+    }
+    \node[anchor=north, inner sep=2pt] at (12.4, -0.6) {starting wealth (USD)};
+
+    \draw[level] (9.0, \ySpy) -- (15.9, \ySpy);
+    \node[note, anchor=north east, inner sep=2pt] at (15.9, \ySpy - 0.05) {SPY: \spyPerUsd};
+    \draw[draw=gdblue, line width=1.3pt] plot coordinates {\sweepLine};
+    \foreach \x/\y in \sweepDots { \node[dot] at (\x, \y) {}; }
+    \node[note, anchor=south west, align=left, text=gdblue, inner sep=3pt] at (9.1, \yFirstDot + 0.1)
+      {the strategy, with the engine's impact: \firstPerUsd};
+    \node[note, anchor=east, align=right, text=gdblue, inner sep=5pt] at (\xLastDot, \yLastDot)
+      {\lastPerUsd, after trading\\costs of \lastCost\% of the start};
+  \end{scope}
+
+  % ================================================================ the strategy
+  \node[note, anchor=north, align=center] at (8.0, -1.75)
+    {square-root law: Tóth et al. (2011), with \sigmaPct\% the median daily volatility of the strategy's tickers.\\
+     Strategy: the backtest example's liquid-gamma picking with equal weights, from Jan 2, 2025, to Nov 24, 2026.};
+\end{tikzpicture}
+\end{document}

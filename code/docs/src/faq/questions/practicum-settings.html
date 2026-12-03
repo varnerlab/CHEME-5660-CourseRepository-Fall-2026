@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Which settings of a fund can I change? · CHEME 5660</title>
+  <meta name="description" content="Each fund is a table in `config/funds.toml`, with one setting on each line. A menu fund chooses its sleeves, the weight of each sleeve, its tickers, and the details of its options. An Expert fund holds the settings that your `decide(...)` function reads.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Practicum &amp; paper test</span>
+    </p>
+    <h1 id='article-title'>Which settings of a fund can I change?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>Each fund is a table in <code>config/funds.toml</code>, with one setting on each line. A menu fund chooses its sleeves, the weight of each sleeve, its tickers, and the details of its options. An Expert fund holds the settings that your <code>decide(...)</code> function reads.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>The settings of a menu fund (Standard and Advanced tracks):</strong> Each line of a fund’s table sets one choice. A setting that you leave out takes the default in parentheses.</p>
+<div class="table-wrap" tabindex="0" aria-label="Comparison table"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Setting</th>
+<th style="text-align: left;">What it sets</th>
+<th style="text-align: left;">Choices (default)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>design</code></td>
+<td style="text-align: left;">Menu or your own code</td>
+<td style="text-align: left;"><code>"menu"</code>, or <code>"expert"</code> on the Expert track</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>equity</code></td>
+<td style="text-align: left;">The equity sleeve</td>
+<td style="text-align: left;"><code>"minimum_variance"</code>, <code>"utility_basket"</code>, <code>"betting_against_beta"</code> (Advanced), or <code>"none"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>equity_weight</code></td>
+<td style="text-align: left;">The equity sleeve’s share of the fund</td>
+<td style="text-align: left;">From <code>0.0</code> to <code>1.0</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>tickers</code></td>
+<td style="text-align: left;">The stocks of the equity sleeve</td>
+<td style="text-align: left;">Tickers from <code>data/universe.csv</code>. The empty list <code>[]</code> lets the utility basket or betting against beta pick from every stock.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>basket_per_sector</code></td>
+<td style="text-align: left;">The stocks from each sector in the utility basket</td>
+<td style="text-align: left;">A whole number, at least <code>1</code> (<code>3</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>estimates</code></td>
+<td style="text-align: left;">The estimates of the single-index model</td>
+<td style="text-align: left;"><code>"fixed"</code> (default), or <code>"updated"</code> (Advanced)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>options</code></td>
+<td style="text-align: left;">The option sleeve</td>
+<td style="text-align: left;"><code>"covered_calls"</code>, <code>"cash_secured_puts"</code>, <code>"protective_puts"</code>, <code>"vertical_spreads"</code>, <code>"wheel"</code> (Advanced), or <code>"none"</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>option_tickers</code></td>
+<td style="text-align: left;">The stocks that the options trade on</td>
+<td style="text-align: left;">Tickers from <code>data/universe.csv</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>moneyness</code></td>
+<td style="text-align: left;">How far each strike sits from the price of the stock</td>
+<td style="text-align: left;">From <code>0.0</code> to less than <code>1.0</code> (<code>0.05</code>, for 5%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>days_to_expiration</code></td>
+<td style="text-align: left;">The calendar days from the day the fund opens an option to its expiration</td>
+<td style="text-align: left;">At least <code>1</code> (<code>30</code>)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>put_kind</code></td>
+<td style="text-align: left;">Protective puts on each stock, or SPY puts for the whole sleeve</td>
+<td style="text-align: left;"><code>"each_stock"</code> (default) or <code>"spy"</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>spread</code></td>
+<td style="text-align: left;">The kind of vertical spread</td>
+<td style="text-align: left;"><code>"bull_call"</code>, <code>"bear_put"</code>, <code>"bull_put"</code> (default), or <code>"bear_call"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>width</code></td>
+<td style="text-align: left;">The gap between the two strikes of a spread</td>
+<td style="text-align: left;">More than <code>0.0</code> and less than <code>1.0</code> of the price (<code>0.05</code>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>fixed_income</code></td>
+<td style="text-align: left;">The fixed income sleeve</td>
+<td style="text-align: left;"><code>"TLT"</code>, <code>"SGOV"</code>, or <code>"USDG"</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>fixed_income_weight</code></td>
+<td style="text-align: left;">The fixed income sleeve’s share of the fund</td>
+<td style="text-align: left;">From <code>0.0</code> to <code>1.0</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>leverage</code></td>
+<td style="text-align: left;">The size of the equity sleeve, as a multiple of its weight. Above <code>1.0</code>, the fund borrows to buy stock.</td>
+<td style="text-align: left;">From <code>1.0</code> (default) to <code>2.0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The <code>equity_weight</code> and the <code>fixed_income_weight</code> add to at most <code>1.0</code>. The rest of the fund stays in cash for the option sleeve. For example, weights of <code>0.40</code> and <code>0.40</code> leave 20% of the fund in cash.</p>
+<p>Each command checks the settings and stops with a message that names the setting to fix. For example, minimum variance needs at least two tickers, and the paper command stops on a wheel ticker without weekly options.</p>
+<p><strong>The settings of an Expert fund:</strong> An Expert fund sets <code>design = "expert"</code> and holds a second table, <code>[fund_a.expert_settings]</code>, with any settings that your <code>decide(...)</code> function reads. The practicum’s example reads one setting:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode toml"><code class="sourceCode toml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[fund_a]</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dt">design</span> <span class="op">=</span> <span class="st">&quot;expert&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">[fund_a.expert_settings]</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="dt">spy_weight</span> <span class="op">=</span> <span class="fl">0.60</span></span></code></pre></div>
+<p>Both Expert funds run the same <code>decide(...)</code> function, so they must differ in at least one of their <code>expert_settings</code> (see <a href="practicum-expert-decide.html">how one function runs two funds</a>).</p>
+<p><strong>When can I change the settings?</strong> Change them as often as you like before the paper test, and rerun the backtest and the stress test after each change. Once the paper test starts, keep the same settings, so that the report describes one fund.</p>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/config/funds.toml">Practicum config/funds.toml</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md">Practicum Standard handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/5660/README.md">Practicum Advanced handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/Expert/README.md">Practicum Expert handout</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L15a">L15a symbols and units</a></li><li><a href="../notation.html#L15b">L15b symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>

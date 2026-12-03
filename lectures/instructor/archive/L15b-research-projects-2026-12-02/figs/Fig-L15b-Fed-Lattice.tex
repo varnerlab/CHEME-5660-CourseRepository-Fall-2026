@@ -1,0 +1,69 @@
+% L15b a lattice of the Fed's target range, for the research project on the Fed's next decisions. The lattice runs from
+% today, December 2, 2026, through the meetings of December 8-9 and January 26-27. At each meeting the Fed raises the
+% range by a quarter point, holds it, or cuts it by a quarter point, so each node has three branches. The orange
+% branches carry the chances from Kalshi's prices of December 2. The table prices two Treasury bills on the lattice
+% and compares their yields with the Treasury's daily bill rates of December 2.
+%
+% December 2, 2026: redrawn with the real prices, at the instructor's request for concrete figures. fed_lattice.py
+% holds the inputs and their sources, prices the bills, and writes Fig-L15b-Fed-Lattice-values.tex. The project's
+% question goes on the slide's bottom line.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+\newcommand{\xstep}{4.1}
+\newcommand{\ystep}{1.1}
+\input{Fig-L15b-Fed-Lattice-values.tex}
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+\begin{document}
+\begin{tikzpicture}[
+  ratenode/.style={draw=vnink, fill=white, line width=0.8pt, rounded corners=3pt, minimum width=2.0cm,
+    minimum height=0.6cm, inner sep=2pt, font=\sffamily\footnotesize},
+  edge/.style={draw=gdgray, line width=0.8pt},
+  first/.style={draw=saorange, line width=1.6pt},
+  chance/.style={font=\sffamily\footnotesize, text=saorange, inner sep=1.5pt, fill=white, rounded corners=1pt},
+  head/.style={font=\sffamily\small\bfseries},
+  cell/.style={font=\sffamily\small},
+]
+  % ---------------------------------------------------------------- the lattice of the target range
+  \latticenodes
+  \begin{pgfonlayer}{background}
+    \latticeedges
+    % the December decision, and the January decision after a December raise, each labeled with its chance
+    \draw[first] (n0p0) -- node[chance, pos=0.5, sloped, above] {raise \decraise} (n1p1);
+    \draw[first] (n0p0) -- node[chance, pos=0.5, above] {hold \dechold} (n1p0);
+    \draw[first] (n0p0) -- node[chance, pos=0.5, sloped, below] {cut \deccut} (n1m1);
+    \draw[first] (n1p1) -- node[chance, pos=0.5, sloped, above] {raise \janraise} (n2p2);
+    \draw[first] (n1p1) -- node[chance, pos=0.5, above] {hold \janhold} (n2p1);
+    \draw[first] (n1p1) -- node[chance, pos=0.3, sloped, below] {cut \jancut} (n2p0);
+  \end{pgfonlayer}
+
+  % the dates of the columns
+  \node[head, anchor=south] at (0, 2.75) {today, Dec 2};
+  \node[head, anchor=south] at (\xstep, 2.75) {Dec 9 meeting};
+  \node[head, anchor=south] at (2 * \xstep, 2.75) {Jan 27 meeting};
+  \node[note, anchor=east, align=right] at (-1.15, 0) {target\\range};
+
+  % where the chances come from
+  \node[note, anchor=north, align=center] at (\xstep, -2.75)
+    {chances: Kalshi's prices on Dec 2, with a larger move counted as a quarter point.\\The January chances are the same from every node.};
+
+  % ---------------------------------------------------------------- the two bills, on the lattice and in the market
+  \begin{scope}[xshift=10.6cm]
+    \draw[sumbox] (0, -2.05) rectangle (7.2, 2.35);
+    \node[head, anchor=north] at (3.6, 2.2) {Treasury bills on Dec 2, 2026};
+    \node[note, anchor=north] at (3.6, 1.7) {yield (coupon equivalent, \%)};
+    \node[cell, font=\sffamily\small\bfseries, text=gdblue] at (4.65, 0.95) {lattice};
+    \node[cell, font=\sffamily\small\bfseries] at (6.2, 0.95) {Treasury};
+    \draw[draw=gridgray, line width=0.8pt] (0.3, 0.62) -- (6.9, 0.62);
+    \node[cell, anchor=west, align=left] at (0.3, 0.05) {4-week bill\\[-1pt]{\footnotesize\color{gdgray}matures Dec 31}};
+    \node[cell, text=gdblue] at (4.65, 0.05) {\latticeshort};
+    \node[cell] at (6.2, 0.05) {\treasuryshort};
+    \node[cell, anchor=west, align=left] at (0.3, -1.0) {13-week bill\\[-1pt]{\footnotesize\color{gdgray}matures Mar 4}};
+    \node[cell, text=gdblue] at (4.65, -1.0) {\latticelong};
+    \node[cell] at (6.2, -1.0) {\treasurylong};
+    \node[note, anchor=north, align=center] at (3.6, -2.2)
+      {on the lattice, the overnight rate starts at the effective\\fed funds rate, \effr\% on Dec 1, and moves with the range};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

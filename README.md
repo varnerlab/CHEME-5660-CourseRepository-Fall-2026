@@ -137,7 +137,7 @@ for published student bundles.
 | 12 | Agent-based markets: the minority game, the Farmer–Joshi model, and market crashes in Wolfram markets | [Week 12](lectures/week-12/) |
 | 13 | Synthetic markets with jump hidden Markov models, for one asset and for many stocks | [Week 13](lectures/week-13/) |
 | 14 | Building and testing the course Autotrader | [Week 14](lectures/week-14/) |
-| 15 | Autotrader laboratory, final trading challenge, and course synthesis | [Week 15](lectures/week-15/) |
+| 15 | Backtests, stress tests, and paper tests of a trading strategy, and a course review | [Week 15](lectures/week-15/) |
 
 ## Course environment and library
 

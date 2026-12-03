@@ -1,0 +1,88 @@
+% L15b wash-trading rings, for the money-laundering project. The 2022 study (von Wachter, Jensen, Regner, and Ross,
+% "NFT Wash Trading: Quantifying suspicious behaviour in NFT markets", arXiv 2202.03866) builds one graph of sales for
+% each token (NFT) and flags two patterns. Left: a closed cycle, in which the token comes back to the account that
+% sold it (60.6% of the flagged cycles have two sales, with a median time of 4.2 hours, p. 6). Middle: a fast chain
+% of sales, shorter than 12 hours, with every price within 5% of the first (p. 4-5). Right: what the checks miss, in
+% the study's words "advanced address clusters over longer periods" (p. 7): accounts that pass different tokens
+% around a ring, months apart, so that no token's own graph has a cycle or a fast chain. The graph neural network of
+% the money-laundering example reads the graph of all accounts and all tokens. Every number on the figure is the
+% study's; the accounts and sales are a schematic, with no prices.
+%
+% December 2, 2026: redrawn from the study's checks, at the instructor's request for concrete figures, in place of a
+% made-up ring with made-up prices. The project's question goes on the slide's bottom line.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  acct/.style={circle, draw=gdblue, fill=bluefill, line width=0.9pt, minimum size=0.5cm, inner sep=0pt},
+  ring/.style={circle, draw=gdred, fill=redfill, line width=1.0pt, minimum size=0.62cm, inner sep=0pt,
+               font=\sffamily\footnotesize},
+  sale/.style={draw=gdgray, line width=0.7pt, -{Latex[length=2.0mm, width=1.4mm]}},
+  token/.style={draw=gdred, line width=1.3pt, -{Latex[length=2.4mm, width=1.8mm]}},
+  lab/.style={font=\sffamily\footnotesize, text=gdred, inner sep=2pt},
+  panel/.style={draw=gdgray, line width=0.8pt, rounded corners=4pt},
+  head/.style={font=\sffamily\small\bfseries, anchor=north, align=center},
+]
+  % ================================================================ check 1: a closed cycle
+  \draw[panel] (0, 0) rectangle (4.9, 4.6);
+  \node[head] at (2.45, 4.45) {check 1: a closed cycle};
+  \node[note, anchor=north] at (2.45, 3.95) {one token's sales};
+  \node[ring] (b1) at (1.15, 2.4) {B};
+  \node[ring] (c1) at (3.75, 2.4) {C};
+  \draw[token] (b1) to[bend left=35] node[lab, above] {sale 1} (c1);
+  \draw[token] (c1) to[bend left=35] node[lab, below] {sale 2} (b1);
+  \node[note, anchor=north, align=center] at (2.45, 1.25)
+    {the token comes back to B,\\so no position changes};
+  \node[note, anchor=north, align=center, text=vnink] at (2.45, -0.15)
+    {60.6\% of the flagged cycles have\\two sales, with a median time\\of 4.2 hours between them};
+
+  % ================================================================ check 2: a fast chain
+  \begin{scope}[xshift=5.4cm]
+    \draw[panel] (0, 0) rectangle (4.9, 4.6);
+    \node[head] at (2.45, 4.45) {check 2: a fast chain};
+    \node[note, anchor=north] at (2.45, 3.95) {one token's sales};
+    \node[ring] (a2) at (0.55, 2.4) {A};
+    \node[ring] (b2) at (1.85, 2.4) {B};
+    \node[ring] (c2) at (3.15, 2.4) {C};
+    \node[ring] (d2) at (4.35, 2.4) {D};
+    \draw[token] (a2) -- (b2);
+    \draw[token] (b2) -- (c2);
+    \draw[token] (c2) -- (d2);
+    \draw[decorate, decoration={brace, amplitude=5pt, mirror}, draw=vnink, line width=0.7pt] (0.55, 1.85) -- (4.35, 1.85);
+    \node[note, anchor=north, align=center] at (2.45, 1.6)
+      {all within 12 hours, and every\\price within 5\% of the first};
+    \node[note, anchor=north, align=center, text=vnink] at (2.45, -0.15)
+      {flags 0.3\% of the sales\\as mildly suspicious};
+  \end{scope}
+
+  % ================================================================ what the checks miss
+  \begin{scope}[xshift=10.8cm]
+    \draw[panel, draw=saorange, line width=1.0pt] (0, 0) rectangle (6.6, 4.6);
+    \node[head, text=saorange] at (3.3, 4.45) {what the checks miss};
+    \node[note, anchor=north] at (3.3, 3.95) {all accounts and all tokens};
+    \node[ring] (a3) at (3.3, 3.2) {A};
+    \node[ring] (b3) at (4.7, 1.35) {B};
+    \node[ring] (c3) at (1.9, 1.35) {C};
+    \draw[token] (a3) -- node[lab, fill=white, circle, inner sep=1pt] {1} (b3);
+    \draw[token] (b3) -- node[lab, fill=white, circle, inner sep=1pt] {2} (c3);
+    \draw[token] (c3) -- node[lab, fill=white, circle, inner sep=1pt] {3} (a3);
+    \node[acct] (o1) at (0.6, 3.1) {};
+    \node[acct] (o2) at (0.6, 1.35) {};
+    \node[acct] (o3) at (6.0, 3.1) {};
+    \node[acct] (o4) at (6.0, 1.35) {};
+    \foreach \a/\b in {o1/o2, o2/c3, o1/c3, o3/a3, b3/o4, o4/o3} {
+      \draw[sale] (\a) -- (\b);
+    }
+    \node[lab, anchor=south, align=center] at (3.3, 0.12) {sales of token 1 in March, token 2\\in June, and token 3 in September};
+    \node[note, anchor=north, align=center, text=vnink] at (3.3, -0.15)
+      {each token's own graph has one sale,\\so neither check flags the ring of\\accounts A, B, and C};
+  \end{scope}
+
+  % ================================================================ the study
+  \node[note, anchor=north, align=center] at (8.7, -1.75)
+    {von Wachter et al. (2022): 52 NFT collections on Ethereum, January 2018 to November 2021. The two checks flagged
+     36,385 of 1,779,380 sales (2.04\%),\\worth 149.5 million USD, which the study calls a lower bound.
+     Red: accounts that one trader could control. Blue: other accounts.};
+\end{tikzpicture}
+\end{document}

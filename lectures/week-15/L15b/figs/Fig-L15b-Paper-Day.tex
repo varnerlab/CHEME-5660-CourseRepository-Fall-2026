@@ -1,0 +1,64 @@
+% L15b one day of a paper test, on the time axis of Fig-L15a-Backtest-Day. Day t is drawn wider, with a tick at
+% 10:00. At 10:00 on day t, the practicum's paper command reads the fills of the last run's orders, decides on the latest
+% prices (the closes through day t-1, the dashed gray arrow, and the latest trades), and writes limit orders at the mid
+% price. The paper account fills each order during the day (blue bar) at its limit price or better, in full, in part,
+% or not at all. The next run, at 10:00
+% on day t+1, starts by reading those fills (dashed gray arc).
+%
+% December 1, 2026: replaces the four-box version of November 30 (Jeff picked this timeline over a price-path
+% variant). Drawn in the style of the L15a schematics (schematic-style.tex), matching the first and later runs of
+% CHEME-5660-L15b-Example-Paper-Test-Fall-2026.ipynb. December 2, 2026: "notebook" became "script" and "send" became
+% "place", when the paper-test example became paper-test/README.md and run.jl. Later on December 2: "our script"
+% became "the paper command", when the example became a walkthrough of the practicum's own commands, and
+% "the last ticket" became "the last run's orders", so that the figure uses no undefined word. December 3, 2026:
+% the run decides on the latest prices (Paper.jl uses today's latest trade as today's close), it writes the orders
+% that we place, and the blue label adds partial fills. Every box line stays no longer than line 1, so the box keeps
+% its width and the dashed arrow meets it as before.
+\documentclass[tikz,border=6pt]{standalone}
+\input{schematic-style.tex}
+
+\begin{document}
+\begin{tikzpicture}[
+  session/.style={draw=gdgray, fill=boxfill, line width=0.7pt, rounded corners=2pt},
+  back/.style={draw=gdgray, line width=0.9pt, -{Latex[length=2.4mm, width=1.7mm]}},
+  run/.style={sumbox, align=left, inner sep=6pt},
+  paper/.style={draw=gdblue, line width=3.2pt, line cap=butt},
+]
+  % ---------------------------------------------------------------- three trading days (day t drawn wider)
+  \draw[spine, draw=gdgray] (-0.4, 0) -- (17.4, 0);
+  \foreach \o/\c/\name in {0.0/2.4/{day $t-1$}, 5.0/11.0/{day $t$}, 14.6/17.0/{day $t+1$}} {
+    \draw[session] (\o, -0.13) rectangle (\c, 0.13);
+    \draw[spine] (\o, -0.2) -- (\o, 0.2);
+    \draw[spine] (\c, -0.2) -- (\c, 0.2);
+    \node[note, anchor=north, text height=1.6ex, text depth=0.3ex] at (\o, -0.27) {open};
+    \node[note, anchor=north, text height=1.6ex, text depth=0.3ex] at (\c, -0.27) {close};
+    \node[font=\sffamily\small\bfseries, anchor=north] at ({(\o + \c)/2}, -0.72) {\name};
+  }
+  % 10:00 on day t and on day t+1
+  \foreach \x in {5.9, 15.5} {
+    \draw[spine] (\x, -0.13) -- (\x, 0.13);
+    \node[note, anchor=north, text height=1.6ex, text depth=0.3ex] at (\x, -0.27) {10:00};
+  }
+
+  % ---------------------------------------------------------------- the paper command at 10:00 on day t
+  \node[run, anchor=south] (nb) at (5.9, 2.0)
+    {\textbf{the paper command, at 10:00}\\[3pt]
+     1.\ read the fills of the last run's orders\\
+     2.\ decide on the latest prices\\
+     3.\ write limit orders at the mid price};
+  \draw[flow] (nb.south) -- (5.9, 0.22);
+
+  % the closing prices of day t-1 feed the decision
+  \draw[back, dash pattern=on 3pt off 2pt] (2.4, 0.22) .. controls (2.6, 1.6) and (3.0, 2.4) .. (nb.west |- 0, 2.75);
+  \node[note, anchor=east] at (2.35, 1.45) {closing\\prices};
+
+  % ---------------------------------------------------------------- the paper account fills during day t
+  \draw[paper] (5.9, 0.36) -- (11.0, 0.36);
+  \node[font=\sffamily\small, text=gdblue, align=left, anchor=south west] at (6.15, 0.55)
+    {the paper account fills each order\\at its limit price or better,\\in full, in part, or not at all};
+
+  % ---------------------------------------------------------------- the next run
+  \draw[back, dash pattern=on 3pt off 2pt] (11.0, 0.48) .. controls (12.4, 1.7) and (14.2, 1.7) .. (15.5, 0.22);
+  \node[note, anchor=south] at (13.25, 1.42) {the next run starts\\by reading the fills};
+\end{tikzpicture}
+\end{document}

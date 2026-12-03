@@ -1,0 +1,519 @@
+# The universe: the current S&P 500 with at least 504 trading days of prices before 2025-01-01, plus 16 ETFs.
+# Pull end date: 2026-11-24 (last trading day of the data). Pulled 2026-11-25.
+# Prices: Alpaca daily bars, feed sip, adjustment all (total return). META carries the history of FB. BRK.B and BF.B use the Alpaca dotted symbols.
+# APTV starts on 2017-12-05: spin-off of Delphi Technologies. The closes before that day are removed.
+# EQT starts on 2018-11-13: spin-off of Equitrans Midstream. The closes before that day are removed.
+# EXE starts on 2021-02-10: the old Chesapeake stock was cancelled in bankruptcy and the new stock listed. The closes before that day are removed.
+# RTX starts on 2020-04-03: Raytheon merger with United Technologies and the Carrier and Otis spin-offs. The closes before that day are removed.
+# SW starts on 2016-05-16: the adjusted series of the predecessor stock is scaled wrongly before this day. The closes before that day are removed.
+# BK in the S&P 500 list is BNY on Alpaca (the Bank of New York Mellon ticker change); the table uses BNY.
+# shortable and easy_to_borrow are the Alpaca asset flags on the pull date. filled_days counts the days a halt repeated the previous close.
+# weekly_options is true when Alpaca listed a tradable option of the ticker that expires within 10 calendar days, checked on 2026-12-01 with the paper run's test for the wheel.
+ticker,kind,sector,first_date,shortable,easy_to_borrow,filled_days,weekly_options
+SPY,etf,ETF,2016-01-04,true,true,0,true
+QQQ,etf,ETF,2016-01-04,true,true,0,true
+IWM,etf,ETF,2016-01-04,true,true,0,true
+XLB,etf,ETF,2016-01-04,true,true,0,true
+XLC,etf,ETF,2018-06-19,true,true,0,true
+XLE,etf,ETF,2016-01-04,true,true,0,true
+XLF,etf,ETF,2016-01-04,true,true,0,true
+XLI,etf,ETF,2016-01-04,true,true,0,true
+XLK,etf,ETF,2016-01-04,true,true,0,true
+XLP,etf,ETF,2016-01-04,true,true,0,true
+XLRE,etf,ETF,2016-01-04,true,true,0,false
+XLU,etf,ETF,2016-01-04,true,true,0,true
+XLV,etf,ETF,2016-01-04,true,true,0,true
+XLY,etf,ETF,2016-01-04,true,true,0,true
+TLT,etf,ETF,2016-01-04,true,true,0,true
+SGOV,etf,ETF,2020-05-28,true,true,0,false
+MMM,stock,Industrials,2016-01-04,true,true,0,true
+AOS,stock,Industrials,2016-01-04,true,true,0,false
+ABT,stock,Health Care,2016-01-04,true,true,0,true
+ABBV,stock,Health Care,2016-01-04,true,true,0,true
+ACN,stock,Information Technology,2016-01-04,true,true,0,true
+ADBE,stock,Information Technology,2016-01-04,true,true,0,true
+AMD,stock,Information Technology,2016-01-04,true,true,0,true
+AES,stock,Utilities,2016-01-04,true,true,0,false
+AFL,stock,Financials,2016-01-04,true,true,0,true
+A,stock,Health Care,2016-01-04,true,true,0,false
+APD,stock,Materials,2016-01-04,true,true,0,false
+ABNB,stock,Consumer Discretionary,2020-12-10,true,true,0,true
+AKAM,stock,Information Technology,2016-01-04,true,true,0,true
+ALB,stock,Materials,2016-01-04,true,true,0,true
+ARE,stock,Real Estate,2016-01-04,true,true,0,false
+ALGN,stock,Health Care,2016-01-04,true,true,0,true
+ALLE,stock,Industrials,2016-01-04,true,true,0,false
+LNT,stock,Utilities,2016-01-04,true,true,0,false
+ALL,stock,Financials,2016-01-04,true,true,0,false
+GOOGL,stock,Communication Services,2016-01-04,true,true,0,true
+GOOG,stock,Communication Services,2016-01-04,true,true,0,true
+MO,stock,Consumer Staples,2016-01-04,true,true,0,true
+AMZN,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+AMCR,stock,Materials,2019-06-11,true,true,0,false
+AEE,stock,Utilities,2016-01-04,true,true,0,false
+AEP,stock,Utilities,2016-01-04,true,true,0,false
+AXP,stock,Financials,2016-01-04,true,true,0,true
+AIG,stock,Financials,2016-01-04,true,true,0,true
+AMT,stock,Real Estate,2016-01-04,true,true,0,false
+AWK,stock,Utilities,2016-01-04,true,true,0,false
+AMP,stock,Financials,2016-01-04,true,true,0,false
+AME,stock,Industrials,2016-01-04,true,true,0,false
+AMGN,stock,Health Care,2016-01-04,true,true,0,true
+APH,stock,Information Technology,2016-01-04,true,true,0,false
+ADI,stock,Information Technology,2016-01-04,true,true,0,true
+AON,stock,Financials,2016-01-04,true,true,0,false
+APA,stock,Energy,2016-01-04,true,true,0,true
+APO,stock,Financials,2016-01-04,true,true,0,true
+AAPL,stock,Information Technology,2016-01-04,true,true,0,true
+AMAT,stock,Information Technology,2016-01-04,true,true,0,true
+APP,stock,Information Technology,2021-04-15,true,true,0,true
+APTV,stock,Consumer Discretionary,2017-12-05,true,true,0,false
+ACGL,stock,Financials,2016-01-04,true,true,0,false
+ADM,stock,Consumer Staples,2016-01-04,true,true,0,false
+ARES,stock,Financials,2016-01-04,true,true,0,true
+ANET,stock,Information Technology,2016-01-04,true,true,0,true
+AJG,stock,Financials,2016-01-04,true,true,0,false
+AIZ,stock,Financials,2016-01-04,true,true,0,false
+T,stock,Communication Services,2016-01-04,true,true,0,true
+ATO,stock,Utilities,2016-01-04,true,true,0,false
+ADSK,stock,Information Technology,2016-01-04,true,true,0,true
+ADP,stock,Industrials,2016-01-04,true,true,0,true
+AZO,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+AVY,stock,Materials,2016-01-04,true,true,0,false
+AXON,stock,Industrials,2016-01-04,true,true,0,true
+BKR,stock,Energy,2017-07-05,true,true,0,false
+BALL,stock,Materials,2016-01-04,true,true,0,false
+BAC,stock,Financials,2016-01-04,true,true,0,true
+BAX,stock,Health Care,2016-01-04,true,true,0,true
+BDX,stock,Health Care,2016-01-04,true,true,0,false
+BRK.B,stock,Financials,2016-01-04,true,true,0,true
+BBY,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+TECH,stock,Health Care,2016-01-04,true,true,0,false
+BIIB,stock,Health Care,2016-01-04,true,true,0,true
+BLK,stock,Financials,2016-01-04,true,true,0,true
+BX,stock,Financials,2016-01-04,true,true,0,true
+XYZ,stock,Financials,2016-01-04,true,true,0,true
+BNY,stock,Financials,2016-01-04,true,true,0,false
+BA,stock,Industrials,2016-01-04,true,true,0,true
+BKNG,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+BSX,stock,Health Care,2016-01-04,true,true,0,true
+BMY,stock,Health Care,2016-01-04,true,true,0,true
+AVGO,stock,Information Technology,2016-01-04,true,true,0,true
+BR,stock,Industrials,2016-01-04,true,true,0,false
+BRO,stock,Financials,2016-01-04,true,true,0,false
+BF.B,stock,Consumer Staples,2016-01-04,true,true,0,false
+BLDR,stock,Industrials,2016-01-04,true,true,0,false
+BG,stock,Consumer Staples,2016-01-04,true,true,0,false
+BXP,stock,Real Estate,2016-01-04,true,true,0,false
+CHRW,stock,Industrials,2016-01-04,true,true,0,false
+CDNS,stock,Information Technology,2016-01-04,true,true,0,true
+CPT,stock,Real Estate,2016-01-04,true,true,0,false
+CPB,stock,Consumer Staples,2016-01-04,true,true,0,true
+COF,stock,Financials,2016-01-04,true,true,0,true
+CAH,stock,Health Care,2016-01-04,true,true,0,true
+CCL,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+CARR,stock,Industrials,2020-04-03,true,true,0,true
+CVNA,stock,Consumer Discretionary,2017-04-28,true,true,0,true
+CASY,stock,Consumer Staples,2016-01-04,true,true,0,false
+CAT,stock,Industrials,2016-01-04,true,true,0,true
+CBOE,stock,Financials,2016-01-04,true,true,0,true
+CBRE,stock,Real Estate,2016-01-04,true,true,0,false
+CDW,stock,Information Technology,2016-01-04,true,true,0,false
+COR,stock,Health Care,2016-01-04,true,true,0,false
+CNC,stock,Health Care,2016-01-04,true,true,0,true
+CNP,stock,Utilities,2016-01-04,true,true,0,false
+CF,stock,Materials,2016-01-04,true,true,0,true
+CRL,stock,Health Care,2016-01-04,true,true,0,false
+SCHW,stock,Financials,2016-01-04,true,true,0,true
+CHTR,stock,Communication Services,2016-01-04,true,true,0,true
+CVX,stock,Energy,2016-01-04,true,true,0,true
+CMG,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+CB,stock,Financials,2016-01-04,true,true,0,false
+CHD,stock,Consumer Staples,2016-01-04,true,true,0,false
+CIEN,stock,Information Technology,2016-01-04,true,true,0,true
+CI,stock,Health Care,2016-01-04,true,true,0,true
+CINF,stock,Financials,2016-01-04,true,true,0,false
+CTAS,stock,Industrials,2016-01-04,true,true,0,true
+CSCO,stock,Information Technology,2016-01-04,true,true,0,true
+C,stock,Financials,2016-01-04,true,true,0,true
+CFG,stock,Financials,2016-01-04,true,true,0,false
+CLX,stock,Consumer Staples,2016-01-04,true,true,0,false
+CME,stock,Financials,2016-01-04,true,true,0,true
+CMS,stock,Utilities,2016-01-04,true,true,0,false
+KO,stock,Consumer Staples,2016-01-04,true,true,0,true
+CTSH,stock,Information Technology,2016-01-04,true,true,0,false
+COHR,stock,Information Technology,2016-01-04,true,true,0,true
+COIN,stock,Financials,2021-04-14,true,true,0,true
+CL,stock,Consumer Staples,2016-01-04,true,true,0,true
+CMCSA,stock,Communication Services,2016-01-04,true,true,0,true
+FIX,stock,Industrials,2016-01-04,true,true,0,false
+CAG,stock,Consumer Staples,2016-01-04,true,true,0,true
+COP,stock,Energy,2016-01-04,true,true,0,true
+ED,stock,Utilities,2016-01-04,true,true,0,false
+STZ,stock,Consumer Staples,2016-01-04,true,true,0,true
+CEG,stock,Utilities,2022-02-02,true,true,0,true
+COO,stock,Health Care,2016-01-04,true,true,0,false
+CPRT,stock,Industrials,2016-01-04,true,true,0,false
+GLW,stock,Information Technology,2016-01-04,true,true,0,true
+CPAY,stock,Financials,2016-01-04,true,true,0,false
+CTVA,stock,Materials,2019-06-03,true,true,0,false
+CSGP,stock,Real Estate,2016-01-04,true,true,0,false
+COST,stock,Consumer Staples,2016-01-04,true,true,0,true
+CRH,stock,Materials,2016-01-04,true,true,0,true
+CRWD,stock,Information Technology,2019-06-12,true,true,0,true
+CCI,stock,Real Estate,2016-01-04,true,true,0,false
+CSX,stock,Industrials,2016-01-04,true,true,0,true
+CMI,stock,Industrials,2016-01-04,true,true,0,false
+CVS,stock,Health Care,2016-01-04,true,true,0,true
+DHR,stock,Health Care,2016-01-04,true,true,0,true
+DRI,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+DDOG,stock,Information Technology,2019-09-19,true,true,0,true
+DVA,stock,Health Care,2016-01-04,true,true,0,false
+DECK,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+DE,stock,Industrials,2016-01-04,true,true,0,true
+DELL,stock,Information Technology,2018-12-28,true,true,0,true
+DAL,stock,Industrials,2016-01-04,true,true,0,true
+DVN,stock,Energy,2016-01-04,true,true,0,true
+DXCM,stock,Health Care,2016-01-04,true,true,0,true
+FANG,stock,Energy,2016-01-04,true,true,0,false
+DLR,stock,Real Estate,2016-01-04,true,true,0,true
+DG,stock,Consumer Staples,2016-01-04,true,true,0,true
+DLTR,stock,Consumer Staples,2016-01-04,true,true,0,true
+D,stock,Utilities,2016-01-04,true,true,0,false
+DPZ,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+DASH,stock,Consumer Discretionary,2020-12-09,true,true,0,true
+DOV,stock,Industrials,2016-01-04,true,true,0,false
+DOW,stock,Materials,2016-01-04,true,true,0,true
+DHI,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+DTE,stock,Utilities,2016-01-04,true,true,0,false
+DUK,stock,Utilities,2016-01-04,true,true,0,false
+DD,stock,Materials,2016-01-04,true,true,0,false
+ETN,stock,Industrials,2016-01-04,true,true,0,true
+EBAY,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+ECL,stock,Materials,2016-01-04,true,true,0,false
+EIX,stock,Utilities,2016-01-04,true,true,0,false
+EW,stock,Health Care,2016-01-04,true,true,0,false
+ELV,stock,Health Care,2016-01-04,true,true,0,false
+EME,stock,Industrials,2016-01-04,true,true,0,false
+EMR,stock,Industrials,2016-01-04,true,true,0,true
+ETR,stock,Utilities,2016-01-04,true,true,0,false
+EOG,stock,Energy,2016-01-04,true,true,0,true
+EPAM,stock,Information Technology,2016-01-04,true,true,0,false
+EQT,stock,Energy,2018-11-13,true,true,0,true
+EFX,stock,Industrials,2016-01-04,true,true,0,false
+EQIX,stock,Real Estate,2016-01-04,true,true,0,false
+ERIE,stock,Financials,2016-01-04,true,true,0,false
+ESS,stock,Real Estate,2016-01-04,true,true,0,false
+EL,stock,Consumer Staples,2016-01-04,true,true,0,true
+EG,stock,Financials,2016-01-04,true,true,0,false
+EVRG,stock,Utilities,2018-06-05,true,true,0,false
+ES,stock,Utilities,2016-01-04,true,true,0,false
+EXC,stock,Utilities,2016-01-04,true,true,0,false
+EXE,stock,Energy,2021-02-10,true,true,0,true
+EXPE,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+EXPD,stock,Industrials,2016-01-04,true,true,0,false
+EXR,stock,Real Estate,2016-01-04,true,true,0,false
+XOM,stock,Energy,2016-01-04,true,true,0,true
+FFIV,stock,Information Technology,2016-01-04,true,true,0,false
+FDS,stock,Financials,2016-01-04,true,true,0,false
+FICO,stock,Information Technology,2016-01-04,true,true,0,true
+FAST,stock,Industrials,2016-01-04,true,true,0,false
+FRT,stock,Real Estate,2016-01-04,true,true,0,false
+FDX,stock,Industrials,2016-01-04,true,true,0,true
+FIS,stock,Financials,2016-01-04,true,true,0,true
+FITB,stock,Financials,2016-01-04,true,true,0,false
+FSLR,stock,Information Technology,2016-01-04,true,true,0,true
+FE,stock,Utilities,2016-01-04,true,true,0,false
+FISV,stock,Financials,2016-01-04,true,true,0,true
+F,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+FTNT,stock,Information Technology,2016-01-04,true,true,0,true
+FTV,stock,Industrials,2016-07-05,true,true,0,false
+FOXA,stock,Communication Services,2016-01-04,true,true,0,false
+FOX,stock,Communication Services,2016-01-04,true,true,0,false
+BEN,stock,Financials,2016-01-04,true,true,0,false
+FCX,stock,Materials,2016-01-04,true,true,0,true
+GRMN,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+IT,stock,Information Technology,2016-01-04,true,true,0,false
+GE,stock,Industrials,2016-01-04,true,true,0,true
+GEHC,stock,Health Care,2022-12-15,true,true,0,true
+GEN,stock,Information Technology,2016-01-04,true,true,0,false
+GNRC,stock,Industrials,2016-01-04,true,true,0,true
+GD,stock,Industrials,2016-01-04,true,true,0,true
+GIS,stock,Consumer Staples,2016-01-04,true,true,0,false
+GM,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+GPC,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+GILD,stock,Health Care,2016-01-04,true,true,0,true
+GPN,stock,Financials,2016-01-04,true,true,0,false
+GL,stock,Financials,2016-01-04,true,true,0,false
+GDDY,stock,Information Technology,2016-01-04,true,true,0,true
+GS,stock,Financials,2016-01-04,true,true,0,true
+HAL,stock,Energy,2016-01-04,true,true,0,true
+HIG,stock,Financials,2016-01-04,true,true,0,false
+HAS,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+HCA,stock,Health Care,2016-01-04,true,true,0,false
+DOC,stock,Real Estate,2016-01-04,true,true,0,false
+HSIC,stock,Health Care,2016-01-04,true,true,0,false
+HSY,stock,Consumer Staples,2016-01-04,true,true,0,true
+HPE,stock,Information Technology,2016-01-04,true,true,0,true
+HLT,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+HD,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+HON,stock,Industrials,2016-01-04,true,true,0,true
+HRL,stock,Consumer Staples,2016-01-04,true,true,0,true
+HST,stock,Real Estate,2016-01-04,true,true,0,false
+HWM,stock,Industrials,2020-04-01,true,true,0,true
+HPQ,stock,Information Technology,2016-01-04,true,true,0,true
+HUBB,stock,Industrials,2016-01-04,true,true,0,false
+HUM,stock,Health Care,2016-01-04,true,true,0,true
+HBAN,stock,Financials,2016-01-04,true,true,0,false
+HII,stock,Industrials,2016-01-04,true,true,0,false
+IBM,stock,Information Technology,2016-01-04,true,true,0,true
+IEX,stock,Industrials,2016-01-04,true,true,0,false
+IDXX,stock,Health Care,2016-01-04,true,true,0,false
+ITW,stock,Industrials,2016-01-04,true,true,0,false
+INCY,stock,Health Care,2016-01-04,true,true,0,false
+IR,stock,Industrials,2017-05-12,true,true,0,false
+PODD,stock,Health Care,2016-01-04,true,true,0,false
+INTC,stock,Information Technology,2016-01-04,true,true,0,true
+IBKR,stock,Financials,2016-01-04,true,true,0,true
+ICE,stock,Financials,2016-01-04,true,true,0,true
+IFF,stock,Materials,2016-01-04,true,true,0,false
+IP,stock,Materials,2016-01-04,true,true,0,true
+INTU,stock,Information Technology,2016-01-04,true,true,0,true
+ISRG,stock,Health Care,2016-01-04,true,true,0,true
+IVZ,stock,Financials,2016-01-04,true,true,0,false
+INVH,stock,Real Estate,2017-02-01,true,true,0,false
+IQV,stock,Health Care,2016-01-04,true,true,0,false
+IRM,stock,Real Estate,2016-01-04,true,true,0,true
+JBHT,stock,Industrials,2016-01-04,true,true,0,false
+JBL,stock,Information Technology,2016-01-04,true,true,0,true
+JKHY,stock,Financials,2016-01-04,true,true,0,false
+J,stock,Industrials,2016-01-04,true,true,0,false
+JNJ,stock,Health Care,2016-01-04,true,true,0,true
+JCI,stock,Industrials,2016-01-04,true,true,0,true
+JPM,stock,Financials,2016-01-04,true,true,0,true
+KDP,stock,Consumer Staples,2016-01-04,true,true,0,false
+KEY,stock,Financials,2016-01-04,true,true,0,false
+KEYS,stock,Information Technology,2016-01-04,true,true,0,false
+KMB,stock,Consumer Staples,2016-01-04,true,true,0,true
+KIM,stock,Real Estate,2016-01-04,true,true,0,false
+KMI,stock,Energy,2016-01-04,true,true,0,true
+KKR,stock,Financials,2016-01-04,true,true,0,true
+KLAC,stock,Information Technology,2016-01-04,true,true,0,true
+KHC,stock,Consumer Staples,2016-01-04,true,true,0,true
+KR,stock,Consumer Staples,2016-01-04,true,true,0,true
+LHX,stock,Industrials,2016-01-04,true,true,0,true
+LH,stock,Health Care,2016-01-04,true,true,0,false
+LRCX,stock,Information Technology,2016-01-04,true,true,0,true
+LVS,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+LDOS,stock,Industrials,2016-01-04,true,true,0,false
+LEN,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+LII,stock,Industrials,2016-01-04,true,true,0,false
+LLY,stock,Health Care,2016-01-04,true,true,0,true
+LIN,stock,Materials,2018-10-31,true,true,0,false
+LYV,stock,Communication Services,2016-01-04,true,true,0,true
+LMT,stock,Industrials,2016-01-04,true,true,0,true
+L,stock,Financials,2016-01-04,true,true,0,false
+LOW,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+LULU,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+LITE,stock,Information Technology,2016-01-04,true,true,0,true
+LYB,stock,Materials,2016-01-04,true,true,0,false
+MTB,stock,Financials,2016-01-04,true,true,0,false
+MPC,stock,Energy,2016-01-04,true,true,0,false
+MAR,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+MRSH,stock,Financials,2016-01-04,true,true,0,false
+MLM,stock,Materials,2016-01-04,true,true,0,false
+MAS,stock,Industrials,2016-01-04,true,true,0,false
+MA,stock,Financials,2016-01-04,true,true,0,true
+MKC,stock,Consumer Staples,2016-01-04,true,true,0,false
+MCD,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+MCK,stock,Health Care,2016-01-04,true,true,0,false
+MDT,stock,Health Care,2016-01-04,true,true,0,true
+MRK,stock,Health Care,2016-01-04,true,true,0,true
+META,stock,Communication Services,2016-01-04,true,true,0,true
+MET,stock,Financials,2016-01-04,true,true,0,false
+MTD,stock,Health Care,2016-01-04,true,true,0,false
+MGM,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+MCHP,stock,Information Technology,2016-01-04,true,true,0,true
+MU,stock,Information Technology,2016-01-04,true,true,0,true
+MSFT,stock,Information Technology,2016-01-04,true,true,0,true
+MAA,stock,Real Estate,2016-01-04,true,true,0,false
+MRNA,stock,Health Care,2018-12-07,true,true,0,true
+TAP,stock,Consumer Staples,2016-01-04,true,true,0,false
+MDLZ,stock,Consumer Staples,2016-01-04,true,true,0,true
+MPWR,stock,Information Technology,2016-01-04,true,true,0,false
+MNST,stock,Consumer Staples,2016-01-04,true,true,0,false
+MCO,stock,Financials,2016-01-04,true,true,0,false
+MS,stock,Financials,2016-01-04,true,true,0,true
+MOS,stock,Materials,2016-01-04,true,true,0,true
+MSI,stock,Information Technology,2016-01-04,true,true,0,false
+MSCI,stock,Financials,2016-01-04,true,true,0,false
+NDAQ,stock,Financials,2016-01-04,true,true,0,true
+NTAP,stock,Information Technology,2016-01-04,true,true,0,false
+NFLX,stock,Communication Services,2016-01-04,true,true,0,true
+NEM,stock,Materials,2016-01-04,true,true,0,true
+NWSA,stock,Communication Services,2016-01-04,true,true,0,false
+NWS,stock,Communication Services,2016-01-04,true,true,0,false
+NEE,stock,Utilities,2016-01-04,true,true,0,true
+NKE,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+NI,stock,Utilities,2016-01-04,true,true,0,false
+NDSN,stock,Industrials,2016-01-04,true,true,0,false
+NSC,stock,Industrials,2016-01-04,true,true,0,false
+NTRS,stock,Financials,2016-01-04,true,true,0,false
+NOC,stock,Industrials,2016-01-04,true,true,0,false
+NCLH,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+NRG,stock,Utilities,2016-01-04,true,true,0,true
+NUE,stock,Materials,2016-01-04,true,true,0,false
+NVDA,stock,Information Technology,2016-01-04,true,true,0,true
+NVR,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+NXPI,stock,Information Technology,2016-01-04,true,true,0,false
+ORLY,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+OXY,stock,Energy,2016-01-04,true,true,0,true
+ODFL,stock,Industrials,2016-01-04,true,true,0,false
+OMC,stock,Communication Services,2016-01-04,true,true,0,false
+ON,stock,Information Technology,2016-01-04,true,true,0,true
+OKE,stock,Energy,2016-01-04,true,true,0,false
+ORCL,stock,Information Technology,2016-01-04,true,true,0,true
+OTIS,stock,Industrials,2020-04-03,true,true,0,false
+PCAR,stock,Industrials,2016-01-04,true,true,0,false
+PKG,stock,Materials,2016-01-04,true,true,0,false
+PLTR,stock,Information Technology,2020-09-30,true,true,0,true
+PANW,stock,Information Technology,2016-01-04,true,true,0,true
+PH,stock,Industrials,2016-01-04,true,true,0,false
+PAYX,stock,Industrials,2016-01-04,true,true,0,false
+PYPL,stock,Financials,2016-01-04,true,true,0,true
+PNR,stock,Industrials,2016-01-04,true,true,0,false
+PEP,stock,Consumer Staples,2016-01-04,true,true,0,true
+PFE,stock,Health Care,2016-01-04,true,true,0,true
+PCG,stock,Utilities,2016-01-04,true,true,0,true
+PM,stock,Consumer Staples,2016-01-04,true,true,0,true
+PSX,stock,Energy,2016-01-04,true,true,0,true
+PNW,stock,Utilities,2016-01-04,true,true,0,false
+PNC,stock,Financials,2016-01-04,true,true,0,true
+POOL,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+PPG,stock,Materials,2016-01-04,true,true,0,false
+PPL,stock,Utilities,2016-01-04,true,true,0,false
+PFG,stock,Financials,2016-01-04,true,true,0,false
+PG,stock,Consumer Staples,2016-01-04,true,true,0,true
+PGR,stock,Financials,2016-01-04,true,true,0,true
+PLD,stock,Real Estate,2016-01-04,true,true,0,false
+PRU,stock,Financials,2016-01-04,true,true,0,false
+PEG,stock,Utilities,2016-01-04,true,true,0,false
+PTC,stock,Information Technology,2016-01-04,true,true,0,false
+PSA,stock,Real Estate,2016-01-04,true,true,0,false
+PHM,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+PWR,stock,Industrials,2016-01-04,true,true,0,false
+QCOM,stock,Information Technology,2016-01-04,true,true,0,true
+DGX,stock,Health Care,2016-01-04,true,true,0,false
+RL,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+RJF,stock,Financials,2016-01-04,true,true,0,false
+RTX,stock,Industrials,2020-04-03,true,true,0,true
+O,stock,Real Estate,2016-01-04,true,true,0,false
+REG,stock,Real Estate,2016-01-04,true,true,0,false
+REGN,stock,Health Care,2016-01-04,true,true,0,true
+RF,stock,Financials,2016-01-04,true,true,0,false
+RSG,stock,Industrials,2016-01-04,true,true,0,false
+RMD,stock,Health Care,2016-01-04,true,true,0,false
+RVTY,stock,Health Care,2016-01-04,true,true,0,false
+HOOD,stock,Financials,2021-07-29,true,true,0,true
+ROK,stock,Industrials,2016-01-04,true,true,0,false
+ROL,stock,Industrials,2016-01-04,true,true,0,false
+ROP,stock,Information Technology,2016-01-04,true,true,0,false
+ROST,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+RCL,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+SPGI,stock,Financials,2016-01-04,true,true,0,true
+CRM,stock,Information Technology,2016-01-04,true,true,0,true
+SBAC,stock,Real Estate,2016-01-04,true,true,0,false
+SLB,stock,Energy,2016-01-04,true,true,0,true
+STX,stock,Information Technology,2016-01-04,true,true,0,true
+SRE,stock,Utilities,2016-01-04,true,true,0,false
+NOW,stock,Information Technology,2016-01-04,true,true,0,true
+SHW,stock,Materials,2016-01-04,true,true,0,false
+SPG,stock,Real Estate,2016-01-04,true,true,0,false
+SWKS,stock,Information Technology,2016-01-04,true,true,0,false
+SJM,stock,Consumer Staples,2016-01-04,true,true,0,false
+SW,stock,Materials,2016-05-16,true,true,0,false
+SNA,stock,Industrials,2016-01-04,true,true,0,false
+SO,stock,Utilities,2016-01-04,true,true,0,true
+LUV,stock,Industrials,2016-01-04,true,true,0,true
+SWK,stock,Industrials,2016-01-04,true,true,0,false
+SBUX,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+STT,stock,Financials,2016-01-04,true,true,0,false
+STLD,stock,Materials,2016-01-04,true,true,0,false
+STE,stock,Health Care,2016-01-04,true,true,0,false
+SYK,stock,Health Care,2016-01-04,true,true,0,false
+SMCI,stock,Information Technology,2016-01-04,true,true,0,true
+SYF,stock,Financials,2016-01-04,true,true,0,false
+SNPS,stock,Information Technology,2016-01-04,true,true,0,true
+SYY,stock,Consumer Staples,2016-01-04,true,true,0,false
+TMUS,stock,Communication Services,2016-01-04,true,true,0,true
+TROW,stock,Financials,2016-01-04,true,true,0,false
+TTWO,stock,Communication Services,2016-01-04,true,true,0,true
+TPR,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+TRGP,stock,Energy,2016-01-04,true,true,0,false
+TGT,stock,Consumer Staples,2016-01-04,true,true,0,true
+TEL,stock,Information Technology,2016-01-04,true,true,0,false
+TDY,stock,Information Technology,2016-01-04,true,true,0,false
+TER,stock,Information Technology,2016-01-04,true,true,0,true
+TSLA,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+TXN,stock,Information Technology,2016-01-04,true,true,0,true
+TPL,stock,Energy,2016-01-04,true,true,0,false
+TXT,stock,Industrials,2016-01-04,true,true,0,false
+TMO,stock,Health Care,2016-01-04,true,true,0,true
+TJX,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+TKO,stock,Communication Services,2016-01-04,true,true,0,false
+TTD,stock,Communication Services,2016-09-21,true,true,0,true
+TSCO,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+TT,stock,Industrials,2016-01-04,true,true,0,false
+TDG,stock,Industrials,2016-01-04,true,true,0,false
+TRV,stock,Financials,2016-01-04,true,true,0,false
+TRMB,stock,Information Technology,2016-01-04,true,true,0,false
+TFC,stock,Financials,2016-01-04,true,true,0,false
+TYL,stock,Information Technology,2016-01-04,true,true,0,false
+TSN,stock,Consumer Staples,2016-01-04,true,true,0,false
+USB,stock,Financials,2016-01-04,true,true,0,true
+UBER,stock,Industrials,2019-05-10,true,true,0,true
+UDR,stock,Real Estate,2016-01-04,true,true,0,false
+ULTA,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+UNP,stock,Industrials,2016-01-04,true,true,0,true
+UAL,stock,Industrials,2016-01-04,true,true,0,true
+UPS,stock,Industrials,2016-01-04,true,true,0,true
+URI,stock,Industrials,2016-01-04,true,true,0,true
+UNH,stock,Health Care,2016-01-04,true,true,0,true
+UHS,stock,Health Care,2016-01-04,true,true,0,false
+VLO,stock,Energy,2016-01-04,true,true,0,true
+VEEV,stock,Health Care,2016-01-04,true,true,0,false
+VTR,stock,Real Estate,2016-01-04,true,true,0,false
+VRSN,stock,Information Technology,2016-01-04,true,true,0,false
+VRSK,stock,Industrials,2016-01-04,true,true,0,false
+VZ,stock,Communication Services,2016-01-04,true,true,0,true
+VRTX,stock,Health Care,2016-01-04,true,true,0,true
+VRT,stock,Industrials,2018-07-30,true,true,0,true
+VTRS,stock,Health Care,2020-11-12,true,true,0,false
+VICI,stock,Real Estate,2018-02-01,true,true,0,false
+V,stock,Financials,2016-01-04,true,true,0,true
+VST,stock,Utilities,2017-05-10,true,true,0,true
+VMC,stock,Materials,2016-01-04,true,true,0,false
+WRB,stock,Financials,2016-01-04,true,true,0,false
+GWW,stock,Industrials,2016-01-04,true,true,0,false
+WAB,stock,Industrials,2016-01-04,true,true,0,false
+WMT,stock,Consumer Staples,2016-01-04,true,true,0,true
+DIS,stock,Communication Services,2016-01-04,true,true,0,true
+WM,stock,Industrials,2016-01-04,true,true,0,false
+WAT,stock,Health Care,2016-01-04,true,true,0,false
+WEC,stock,Utilities,2016-01-04,true,true,0,false
+WFC,stock,Financials,2016-01-04,true,true,0,true
+WELL,stock,Real Estate,2016-01-04,true,true,0,false
+WST,stock,Health Care,2016-01-04,true,true,0,false
+WDC,stock,Information Technology,2016-01-04,true,true,0,true
+WY,stock,Real Estate,2016-01-04,true,true,0,false
+WSM,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+WMB,stock,Energy,2016-01-04,true,true,0,true
+WTW,stock,Financials,2016-01-05,true,true,0,false
+WDAY,stock,Information Technology,2016-01-04,true,true,0,true
+WYNN,stock,Consumer Discretionary,2016-01-04,true,true,0,true
+XEL,stock,Utilities,2016-01-04,true,true,0,false
+XYL,stock,Industrials,2016-01-04,true,true,0,false
+YUM,stock,Consumer Discretionary,2016-01-04,true,true,0,false
+ZBRA,stock,Information Technology,2016-01-04,true,true,0,false
+ZBH,stock,Health Care,2016-01-04,true,true,0,false
+ZTS,stock,Health Care,2016-01-04,true,true,0,false

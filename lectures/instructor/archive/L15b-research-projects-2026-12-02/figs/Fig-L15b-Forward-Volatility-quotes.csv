@@ -1,0 +1,17 @@
+# NVDA end-of-session quotes, October 8-23, 2026, from the course's options archive (Alpaca Markets options snapshots,
+# read with MyOptionsEODChainDataSet on 2026-12-02). Both calls have the strike 230 USD. near: expires 2026-10-23;
+# far: expires 2026-11-20. mid = (bid + ask)/2 (USD/share); far_iv = the far call's implied volatility (1/sqrt(yr)).
+# NA: the archive has no 2026-11-20 quotes on that session.
+date,close,near_mid,far_mid,far_iv
+2026-10-08,230.57,6.355,12.15,0.3521
+2026-10-09,229.35,5.05,11.1,0.35
+2026-10-12,226.46,3.25,NA,NA
+2026-10-13,228.5,4.265,NA,NA
+2026-10-14,221.49,1.795,NA,NA
+2026-10-15,217.33,0.875,NA,NA
+2026-10-16,214.125,0.31,NA,NA
+2026-10-19,217.085,0.215,5.005,0.3765
+2026-10-20,216.41,0.165,4.77,0.3658
+2026-10-21,221.9,0.275,6.425,0.3696
+2026-10-22,212.27,0.015,3.81,0.4046
+2026-10-23,211.02,0.005,3.355,0.4081

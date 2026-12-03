@@ -1,0 +1,20 @@
+# The settings of the paper test. The run.jl script reads this file each time it runs.
+
+# The strategy: a picking rule and a weighting rule from the strategy menu of the backtest example.
+[strategy]
+picking = "gamma by sector" # the picking rule: a name on the picking menu, for example "random liquid"
+weighting = "Cobb-Douglas" # the weighting rule: a name on the weighting menu (Cobb-Douglas gives the utility basket)
+estimates = "fixed" # "fixed" keeps the 2016 to 2024 estimates, and "updated" updates them on each trading day
+seed = 5660 # the seed of the strategy's random draws, used by a random picking rule
+
+# Strategies that ended with more wealth than SPY in the backtest example, with fixed estimates and the hedge off.
+# To paper-test one of them, replace the picking and weighting lines above with its two values:
+#   picking = "hand-picked l8b_15", weighting = "equal weight"
+#   picking = "hand-picked l8b_13", weighting = "maximum Sharpe"
+#   picking = "hand-picked l8b_15", weighting = "Cobb-Douglas"
+#   picking = "hand-picked l8b_15", weighting = "CES on weights"
+#   picking = "liquid gamma", weighting = "equal weight"
+
+[paper_test]
+equity_fraction = 0.10 # the fraction of the account's equity that the paper test invests, above 0 and at most 1
+practicum_check = true # true stops the run when the account has a practicum order. Leave it true

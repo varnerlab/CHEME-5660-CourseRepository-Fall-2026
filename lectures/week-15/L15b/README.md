@@ -1,8 +1,13 @@
-# L15b — Final trading challenge and production operations
+# L15b: The End of the Beginning
 
-The final production lecture connects the validated Autotrader to an auditable operating loop, human escalation, and the final strategy defense.
+The lecture paper-tests a strategy and then reviews the course in three parts: the beginning, the middle, and the end.
 
-- [`CHEME-5660-L15b-Lecture-Final-Trading-Challenge-Fall-2026.ipynb`](CHEME-5660-L15b-Lecture-Final-Trading-Challenge-Fall-2026.ipynb)
-- [`CHEME-5660-L15b-Example-Captured-Operations-Fall-2026.ipynb`](CHEME-5660-L15b-Example-Captured-Operations-Fall-2026.ipynb)
-
-The operational example uses captured inputs and does not require live brokerage or language-model credentials.
+- [`CHEME-5660-L15b-Lecture-The-End-of-the-Beginning-Fall-2026.ipynb`](CHEME-5660-L15b-Lecture-The-End-of-the-Beginning-Fall-2026.ipynb)
+  is the lecture.
+- [`slides/`](slides/) holds the lecture deck.
+- [`paper-test/`](paper-test/) holds the paper-test example and a copy of the practicum's code, data, and Alpaca
+  server. Its [`README.md`](paper-test/README.md) walks through the practicum's paper commands for an Expert-track
+  fund that holds SPY, SMCI, INTC, and TLT. The first run buys the shares, and the second run collars the SMCI and
+  the INTC shares. The fund's `decide(...)` function is in `paper-test/src/Expert.jl`, and its two funds, with and
+  without the collars, are in `paper-test/config/funds.toml`.
+- [`figs/`](figs/) holds the figures of the lecture, with their sources.

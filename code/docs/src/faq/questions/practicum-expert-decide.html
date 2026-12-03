@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>On the Expert track, who calls decide(...), and how can one function run two funds? · CHEME 5660</title>
+  <meta name="description" content="The practicum&#x27;s code calls your `decide(...)` function once for each trading day of each test, and the function returns that day&#x27;s orders. Both funds run the same function, but each call passes in one fund&#x27;s own settings, holdings, and notes, so the same rules with different settings make two different funds.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Practicum &amp; paper test</span>
+    </p>
+    <h1 id='article-title'>On the Expert track, who calls decide(...), and how can one function run two funds?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>The practicum’s code calls your <code>decide(...)</code> function once for each trading day of each test, and the function returns that day’s orders. Both funds run the same function, but each call passes in one fund’s own settings, holdings, and notes, so the same rules with different settings make two different funds.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>Who calls <code>decide(...)</code>?</strong> You never call it yourself. The commands of the practicum call it:</p>
+<ul>
+<li><strong>Backtest:</strong> The command <code>run.jl backtest</code> calls it once for each trading day from January 2, 2025 to the last day of the data, first for fund A and then for fund B.</li>
+<li><strong>Stress test:</strong> The command <code>run.jl stress</code> calls it once for each trading day of each of the 200 synthetic markets, for each fund.</li>
+<li><strong>Paper test:</strong> The command <code>run.jl paper</code> calls it once each time you run the command, for the fund named on the <code>deploy</code> line of <code>config/funds.toml</code>.</li>
+</ul>
+<p><strong>What goes in, and what comes out?</strong> Each call passes four inputs:</p>
+<div class="table-wrap" tabindex="0" aria-label="Comparison table"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Input</th>
+<th style="text-align: left;">What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>view</code></td>
+<td style="text-align: left;">What the fund can see today: the prices, the price history through today, the T-bill rate, the listed option expirations, and the single-index estimates of each ticker</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>book</code></td>
+<td style="text-align: left;">What the fund holds today: its cash, shares, USDG tokens, and option positions</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>settings</code></td>
+<td style="text-align: left;">The fund’s <code>expert_settings</code> table from <code>config/funds.toml</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>state</code></td>
+<td style="text-align: left;">The fund’s notes, a dictionary that keeps values from one trading day to the next, such as the date of the last rebalance</td>
+</tr>
+</tbody>
+</table></div>
+<p>The function returns the day’s orders, a list of <code>Order</code> objects. Each test checks the orders and drops any order that breaks a rule. The backtest and the stress test fill the other orders, and the paper test writes them to the day’s ticket.</p>
+<p><strong>How can one function run two funds?</strong> The backtest runs fund A from start to finish, with fund A’s settings and its own USD 100,000, holdings, and state. Then it starts over and runs fund B, with fund B’s settings. The two funds share the code and differ only in their settings.</p>
+<p>In the practicum’s example, fund A sets <code>spy_weight = 0.60</code> and fund B sets <code>spy_weight = 0.80</code>. The same <code>decide(...)</code> function then holds 60% of the equity in SPY in fund A and 80% in fund B, with the rest in TLT. The paper test runs only one of the two funds, the fund that the <code>deploy</code> line names.</p>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/Expert/README.md">Practicum Expert handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/config/funds.toml">Practicum config/funds.toml</a></li><li><a href="https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-15/L15b/CHEME-5660-L15b-Lecture-The-End-of-the-Beginning-Fall-2026.ipynb">L15b lecture</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L15a">L15a symbols and units</a></li><li><a href="../notation.html#L15b">L15b symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>
