@@ -1,5 +1,5 @@
 # Example: The Practicum's Paper Test
-In this example, we run the practicum's paper test with the same commands that you will run for your own fund. Our fund holds SPY, two volatile stocks, and TLT. The first run buys the shares, and the second run puts a **collar** on the shares of each stock: a put bought below the price of the stock and a call sold above it.
+In this example, we run the practicum's paper test with the same commands that you will run for your own fund. Our fund holds SPY, two volatile stocks, and TLT. A **run** is one time that we type the practicum's paper command, `julia --project=. --startup-file=no run.jl paper`, in the terminal. The first run buys the shares, and the second run puts a **collar** on the shares of each stock: a put bought below the price of the stock and a call sold above it.
 
 > __Learning Objectives:__
 >
@@ -18,17 +18,17 @@ In class, we'll run the paper test using the instructor's paper account. The fir
 This `paper-test` folder holds a copy of the practicum's code, its data, and its Alpaca server. However, four files differ from the practicum:
 
 * The `TRACK.txt` file chooses the Expert track by default. In the Expert track, we write the fund's `decide(...)` function, which returns the fund's orders for the day.
-* The [src/Expert.jl](src/Expert.jl) file holds the collar fund's `decide(...)` function, in place of the example of the Expert track.
-* The [config/funds.toml](config/funds.toml) file holds the two funds of this example, and its `deploy` line sends fund A to the paper test.
-* The [orders.jl](orders.jl) script, which the practicum does not have, lists, cancels, or changes the open orders of the paper account.
+* The [src/Expert.jl](src/Expert.jl) file holds example code in the `decide(...)` function to establish a simple collar fund similar in spirit to [TJUL](https://www.innovatoretfs.com/etf/?ticker=TJUL).
+* The [config/funds.toml](config/funds.toml) file holds the two example funds of this example, and its `deploy` line sends fund A to the paper test.
+* The [orders.jl](orders.jl) script, which the practicum does not have, lists, cancels, or changes the open orders of the paper account. In the practicum, orders that do not fill wait until the 4:00 PM ET close, or you can cancel or change them in the Alpaca paper dashboard.
 
-Each fund holds 40% of its equity in SPY, 10% in SMCI, 10% in INTC, and 40% in TLT. Fund A also holds a collar on each volatile stock, and fund B holds the same shares without collars.
+Each example fund holds 40% of its equity in SPY, 10% in SMCI, 10% in INTC, and 40% in TLT. Fund A also holds a collar on each volatile stock, and fund B holds the same shares without collars.
 
 * __What is a collar?__ A collar protects the shares of a volatile stock by setting a minimum and maximum price for the stock using options. For example, SMCI and INTC are the two most volatile stocks in the practicum's data that closed below USD 75 on November 24, 2026, the last day of the data. We'll purchase a put on each stock at a strike about 10% below its price, and sell a call at a strike about 10% above its price. The put limits the loss below its strike, and the call caps the gain above its strike. On a volatile stock, the call can pay for the put.
 
   The low price matters, because one option contract covers 100 shares. At a price below USD 75, a 10% weight buys enough shares of each stock for at least one contract.
 
-Run every command below from a terminal in this folder. The first time, install the packages of the practicum:
+Run commands from a terminal in the root of the `paper-test` folder. The first time, install the packages of the practicum:
 
 ```sh
 julia --project=. --startup-file=no -e "using Pkg; Pkg.instantiate()"
@@ -45,7 +45,9 @@ In this task, we run the paper command once, and place the orders that buy the f
 julia --project=. --startup-file=no run.jl paper
 ```
 
-The first run checks that the account is fresh: no positions, no open orders, and equity of at least USD 99,000. The run then calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
+The first time this command runs in a practicum folder, it checks that the paper account holds no shares or options, has no open orders, and has equity of at least USD 99,000. The practicum starts the fund with USD 100,000 in cash and no shares, as in the backtest, and it counts every share in the account as the fund's. Later runs find the record of the first run in `logs/paper/books.csv` and skip this check.
+
+Each run then calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
 
 The first ticket has four orders, one for each ticker. Each order buys enough shares to bring its ticker to its weight, with a limit price at the mid of the latest bid and ask.
 
@@ -54,10 +56,10 @@ Each order has a **tag**, a label such as `prac-20261203-02` (the date of the ru
 The ticket has no option orders yet. Alpaca accepts the sale of a call only when the account already holds 100 shares for each contract, so the collars wait for the next run.
 
 ### Version 1: Place the Orders with an AI Assistant
-Open a terminal in this folder, and start an AI assistant. The `alpaca` server, in the `alpaca-mcp/` folder, gives the assistant the tools that place orders in the paper account.
+Open a terminal in the `paper-test` folder, and start an AI assistant. The `alpaca` server, in the `alpaca-mcp/` folder, gives the assistant the tools that place orders in the paper account.
 
 * __Claude Code:__ Run `claude`. When Claude Code asks whether to use the `alpaca` server, choose __Use this MCP server__.
-* __Codex:__ Run `codex`. When Codex asks whether to trust this folder, answer yes, so that Codex reads the settings of the `alpaca` server.
+* __Codex:__ Run `codex`. When Codex asks whether to trust the `paper-test` folder, answer yes, so that Codex reads the settings of the `alpaca` server.
 
 Then type the request that `run.jl paper` printed. For the first run on December 3, 2026, the request reads:
 
@@ -74,10 +76,14 @@ This way needs no AI assistant. Run the command below in place of `run.jl paper`
 julia --project=. --startup-file=no run.jl paper --send
 ```
 
-Place each ticket one way, not both. Each new run cancels the orders of the earlier tickets that have not filled. The fund buys its shares only at its monthly rebalance, so a second run before the shares fill leaves the fund without those shares until the next month.
+Use either Version 1 or Version 2 to place the orders of a ticket, not both. If you run `run.jl paper` and then `run.jl paper --send`, the second command is a new run. Each new run cancels the orders of the earlier tickets that have not filled.
+
+This example's `decide(...)` function trades shares only the first time you run the paper command in each month, and it has no other trigger. If you run the paper command again later in the same month, with or without `--send`, it writes no orders for shares. A Standard or Advanced fund checks two triggers each time you run the paper command: a market turn, from rising to falling or back, and a schedule that fires the 21st time you run the paper command after the fund last chose its stocks and bonds, whether or not those orders filled. The fund trades its shares the first time you run the paper command and each time a trigger fires.
+
+In either case, if a share order has not filled, switch it to a market order before the 4:00 PM ET close, with the `orders.jl market` command in the next section or in the Alpaca paper dashboard. The next time you run the paper command, it counts the shares, because the practicum counts every share that the account holds as the fund's.
 
 ### Cancel or Change an Order
-An order that has not filled waits at Alpaca until the 4:00 PM ET close. In this example, the `orders.jl` script lists, cancels, or changes the open orders of the paper account. The practicum does not have this script. In the practicum, place each order as the ticket writes it.
+An order that has not filled waits at Alpaca until the 4:00 PM ET close. In this example, the `orders.jl` script lists, cancels, or changes the open orders of the paper account. The practicum does not have this script. In the practicum, place each order with the quantity and the limit price that the ticket lists.
 
 ```sh
 julia --project=. --startup-file=no orders.jl list
@@ -111,7 +117,7 @@ A collar has one put and one call for each 100 shares of a stock. The second tic
 
 An option order uses the `submit_option_order` tool, and its leg names the contract. A contract symbol such as `SMCI261231P00023000` reads: the stock SMCI, the expiration 2026-12-31, `P` for a put, and the strike of USD 23.000 in thousandths of a dollar. The `position_intent` of a leg tells Alpaca that the order opens a new position: `buy_to_open` for the put that we buy, and `sell_to_open` for the call that we sell.
 
-Place the second ticket the way you placed the first one. A second ticket on the same day ends in `-2`, so for a second run on December 3, 2026, the request reads:
+Place the orders of the second ticket with the same version that you used for the first ticket. A second ticket on the same day ends in `-2`, so for a second run on December 3, 2026, the request reads:
 
 ```text
 Place the orders in logs/paper/ticket-2026-12-03-2.md.
@@ -124,7 +130,7 @@ In this task, we read how the `decide(...)` function builds the collars, and com
 
 The practicum's code calls the `decide(...)` function once for each trading day, and the function returns the fund's orders for that day. The comments at the top of [src/Expert.jl](src/Expert.jl) list who calls the function, what it receives, and what it returns.
 
-The example of the Expert track, in the practicum's `src/Expert.jl`, holds SPY and TLT, trades back to their weights on the first trading day of each month, and sells covered calls on its TLT shares. The [src/Expert.jl](src/Expert.jl) file of this folder keeps that monthly rebalance and makes three changes:
+The example of the Expert track, in the practicum's `src/Expert.jl`, holds SPY and TLT, trades back to their weights on the first trading day of each month, and sells covered calls on its TLT shares. The [src/Expert.jl](src/Expert.jl) file in the `paper-test` folder keeps that monthly rebalance and makes three changes:
 
 * __A list of tickers:__ The fund holds each ticker of its `tickers` list at its weight in the `weights` list. Both lists come from the fund's `expert_settings` table in [config/funds.toml](config/funds.toml).
 * __Shares and options on different days:__ On the first trading day of each month, the fund trades shares only. On every other trading day, it trades options only, so the collars start with the run after the fund buys its shares.
