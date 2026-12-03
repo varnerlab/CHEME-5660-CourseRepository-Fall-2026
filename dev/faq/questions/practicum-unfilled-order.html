@@ -4,7 +4,7 @@
   <meta charset='utf-8'>
   <meta name='viewport' content='width=device-width, initial-scale=1'>
   <title>What happens if an order on my ticket never fills? · CHEME 5660</title>
-  <meta name="description" content="Nothing happens to your money. Each order is a limit order for the day, so if the price never reaches your limit, Alpaca cancels the order at the 4:00 PM ET close. The next time you run the paper command, the run records that the order did not fill, and it chooses new orders from what the account actually holds.">
+  <meta name="description" content="Nothing happens to your money. Each order is a limit order for the day, so if the price never reaches your limit, Alpaca cancels the order at the 4:00 PM ET close. The next time you run the paper command, it records that the order did not fill, and it chooses new orders from what the account actually holds.">
   <meta name='color-scheme' content='light'>
   <meta name='theme-color' content='#faf7f2'>
   <link rel='stylesheet' href='../assets/faq.css'>
@@ -53,7 +53,7 @@
     <div class='article-main'>
       <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
         <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
-        <div class='answer-body'><p>Nothing happens to your money. Each order is a limit order for the day, so if the price never reaches your limit, Alpaca cancels the order at the 4:00 PM ET close. The next time you run the paper command, the run records that the order did not fill, and it chooses new orders from what the account actually holds.</p>
+        <div class='answer-body'><p>Nothing happens to your money. Each order is a limit order for the day, so if the price never reaches your limit, Alpaca cancels the order at the 4:00 PM ET close. The next time you run the paper command, it records that the order did not fill, and it chooses new orders from what the account actually holds.</p>
 </div>
       </section>
 
@@ -65,12 +65,12 @@
 <p><strong>Does the fund try again?</strong> That depends on the order and the fund:</p>
 <ul>
 <li><strong>Option orders of a menu fund:</strong> Each time you run the paper command, the option sleeve opens new options on each option ticker that has no option open. A missed option order comes back on the next ticket.</li>
-<li><strong>Stock and bond orders of a menu fund:</strong> The fund trades its equity and fixed income sleeves only on a pick day, a run on which it picks its holdings again. A pick day is the first time you run the paper command, a later run on which the market turns from rising to falling or back, or the 21st run after the last pick. A missed stock order may not come back during a paper test of five or six runs.</li>
+<li><strong>Stock and bond orders of a menu fund:</strong> Each time you run the paper command, the fund checks two triggers: a market turn, from rising to falling or back, and a schedule that fires the 21st time you run the paper command after the fund last chose its stocks and bonds, whether or not those orders filled. The fund trades its equity and fixed income sleeves the first time you run the paper command and each time a trigger fires. If no trigger fires, a missed stock order may not come back during a paper test of five or six trading days.</li>
 <li><strong>Shares of covered calls:</strong> A covered call fund needs 100 shares for each call. Each time you run the paper command, the new ticket tries again to buy the shares of each option ticker that the account does not hold yet.</li>
-<li><strong>Expert funds:</strong> The next run calls your <code>decide(...)</code> function with what the account actually holds. Your rules decide whether that run places the missed order again.</li>
+<li><strong>Expert funds:</strong> The next time you run the paper command, it calls your <code>decide(...)</code> function with what the account actually holds. Your rules decide whether the new ticket holds the missed order again.</li>
 </ul>
-<p><strong>Does an unfilled order hurt my grade?</strong> The paper test needs runs on at least five different trading days and at least one filled ticket order, in any sleeve. A partial fill counts once Alpaca confirms the quantity. Your score comes from the checks and your interpretation of the results, and a fund can lose money or miss a gate and still earn full credit.</p>
-<p><strong>Can I change the limit price?</strong> No. The ticket asks you to place each order exactly as written, without changing a quantity or a price, and to place no other order.</p>
+<p><strong>Does an unfilled order hurt my grade?</strong> The paper test needs you to run the paper command on at least five different trading days, and at least one filled ticket order, in any sleeve. A partial fill counts once Alpaca confirms the quantity. Your score comes from the checks and your interpretation of the results, and a fund can lose money or miss a gate and still earn full credit.</p>
+<p><strong>Can I switch an unfilled order to a market order?</strong> Yes, for a stock or ETF order, before the 4:00 PM ET close. In the Alpaca paper dashboard, cancel the order, and then buy or sell the shares that did not fill with a market order. The next time you run the paper command, it counts the shares, because the practicum counts every share that the account holds as the fund’s. The market order has no tag from a ticket, so the report marks it Not matched, and it does not count as the filled ticket order that the grade needs.</p>
 </div>
       </section>
     </div>
