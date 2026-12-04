@@ -114,24 +114,22 @@ A new price or a market order makes a new order with a new tag, such as `prac-20
 ___
 
 ## Task 2: Collar the Shares
-In this task, we run the paper command again on the next trading day, after the shares fill, and place the orders that collar the SMCI and the INTC shares.
+In this task, we run the paper command again after the shares fill, and place the orders that collar the SMCI and the INTC shares.
 
-Before the 4:00 PM ET close, check that every order of the first ticket has filled. To check the orders, look them up in the Alpaca paper dashboard, or type this request into the assistant:
+Wait until every order of the first ticket fills, because the second run cancels each order of the first ticket that is still open. To check the orders, look them up in the Alpaca paper dashboard, or type this request into the assistant:
 
 ```text
 Have the orders in logs/paper/ticket-2026-12-03.md filled? Look up each order by its tag.
 ```
 
-On the next trading day, run the paper command a second time. A second run on the same day would start from the fund's state before that day's first run, so it would trade shares again and write no collars.
-
-Run the first command below if you placed the first ticket with the AI assistant, or the second command if you placed it from the terminal:
+Then run the paper command a second time. Run the first command below if you placed the first ticket with the AI assistant, or the second command if you placed it from the terminal:
 
 ```sh
 julia --project=. --startup-file=no run.jl paper
 julia --project=. --startup-file=no run.jl paper --send
 ```
 
-The second run reads the SMCI and the INTC shares that the paper account now holds. Because the second run falls in the same month as the first run, the `decide(...)` function returns no orders for shares. Instead, the function returns the orders that collar the SMCI and the INTC shares, and the second run writes those orders to a second ticket.
+The second run reads the SMCI and the INTC shares that the paper account now holds. Because the fund already holds shares of every ticker this month, the `decide(...)` function returns no orders for shares. Instead, the function returns the orders that collar the SMCI and the INTC shares, and the second run writes those orders to a second ticket.
 
 A collar has one put and one call for each 100 shares of a stock. The second ticket lists the put and then the call for SMCI, and then for INTC:
 
@@ -141,10 +139,10 @@ A collar has one put and one call for each 100 shares of a stock. The second tic
 
 An option order uses the `submit_option_order` tool, and its leg names the contract. A contract symbol such as `SMCI261231P00023000` reads: the stock SMCI, the expiration 2026-12-31, `P` for a put, and the strike of USD 23.000 in thousandths of a dollar. The `position_intent` of a leg tells Alpaca that the order opens a new position: `buy_to_open` for the put that we buy, and `sell_to_open` for the call that we sell.
 
-The `run.jl paper --send` command asks `y` or `n` before it sends each order of the second ticket. With the AI assistant, type the request that the second run printed. For a second run on December 4, 2026, the request reads:
+The `run.jl paper --send` command asks `y` or `n` before it sends each order of the second ticket. With the AI assistant, type the request that the second run printed. A second ticket on the same day ends in `-2`, so for a second run on December 3, 2026, the request reads:
 
 ```text
-Place the orders in logs/paper/ticket-2026-12-04.md.
+Place the orders in logs/paper/ticket-2026-12-03-2.md.
 ```
 
 ___
@@ -157,7 +155,7 @@ The practicum's code calls the `decide(...)` function once for each trading day,
 The example of the Expert track, in the practicum's `src/Expert.jl`, holds SPY and TLT, trades back to their weights on the first trading day of each month, and sells covered calls on its TLT shares. The [src/Expert.jl](src/Expert.jl) file in the `paper-test` folder keeps that monthly rebalance and makes three changes:
 
 * __A list of tickers:__ The fund holds each ticker of its `tickers` list at its weight in the `weights` list. Both lists come from the fund's `expert_settings` table in [config/funds.toml](config/funds.toml).
-* __Shares and options on different days:__ On the first trading day of each month, the fund trades shares only. On every other trading day, it trades options only, so the collars start with the run after the fund buys its shares.
+* __Shares and options in different runs:__ On the first trading day of each month, the fund trades shares only. In every other run, it trades options only, so the collars start with the run after the fund buys its shares.
 * __A put with each call:__ For each 100 shares of a stock in the `collar_tickers` list that has no open option, the function buys one put `moneyness` below the close and sells one call `moneyness` above it. Both options expire on the listed expiration closest to `days_to_expiration` days away.
 
 Both funds of [config/funds.toml](config/funds.toml) run the same `decide(...)` function, each with its own settings. The backtest runs fund A with the settings of fund A, and then runs fund B with the settings of fund B. The two funds differ in one line: fund A sets `collar_tickers = ["SMCI", "INTC"]`, and fund B sets `collar_tickers = []`.

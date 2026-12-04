@@ -35,8 +35,8 @@
 #    that has no open option. For each 100 shares, it buys one put below today's price and sells one call above it,
 #    and both options expire on the same day. The put limits the loss on the shares, and the call caps the gain and
 #    pays for the put.
-# Because the shares come on the first day and the options come on a later day, the first paper run buys the shares,
-# and the second paper run, after the shares fill, collars them.
+# Because the shares come in the first run and the options in a later run, the first paper run buys the shares, and
+# the second paper run, after the shares fill, collars them, on the same day or a later one.
 #
 # THE FUNCTIONS IN THIS FILE
 #   1. decide             the fund's orders for today; the practicum's code calls this function
@@ -93,7 +93,8 @@ Choose the collar fund's orders for today. The practicum's code calls this funct
 ### Method
 
 1. On the first trading day of each month, and on the first day of a run, return the orders of
-   `rebalance_orders(...)`, which trade each ticker back to its weight.
+   `rebalance_orders(...)`, which trade each ticker back to its weight. On the first day, a fund that already holds
+   shares of every ticker skips this step, so that a second paper run on the same day collars the shares.
 2. On every other day, return the orders of `collar_orders(...)` for each stock in `collar_tickers`.
 
 ### Course references
@@ -110,13 +111,26 @@ function decide(view::MarketView, book::Book, settings::Dict, state::Dict{String
     moneyness = Float64(settings["moneyness"]);             # how far the strikes sit from today's price (fraction)
     days_to_expiration = Int(settings["days_to_expiration"]);   # the life of a new collar (calendar days)
 
-    # Is today a day to trade shares? Yes on the first day of the run, when the notepad has no date of a last
-    # rebalance yet. Yes on the first trading day of a new month. No on every other day -
+    # Is today a day to trade shares? Yes on the first trading day of a new month. Yes on the first day, when the
+    # notepad has no date of a last rebalance yet, unless the fund already holds shares of every ticker. In the paper
+    # test, a second run on the same day starts from that morning's notepad. By then the fund holds the shares that
+    # the first run bought, so the second run collars them -
     rebalance_today = true;
     if haskey(state, "last_rebalance")
         last_rebalance = state["last_rebalance"];
         if year(view.date) == year(last_rebalance) && month(view.date) == month(last_rebalance)
             rebalance_today = false;
+        end
+    else
+        holds_every_ticker = true;
+        for k ∈ 1:length(tickers)
+            if get(book.shares, tickers[k], 0.0) <= 0.0
+                holds_every_ticker = false;
+            end
+        end
+        if holds_every_ticker == true
+            rebalance_today = false;
+            state["last_rebalance"] = view.date;   # the shares that the fund holds count as this month's rebalance
         end
     end
 
