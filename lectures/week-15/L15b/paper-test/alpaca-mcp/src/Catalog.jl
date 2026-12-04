@@ -26,6 +26,9 @@ open.
 A tool returns at most 300 rows. When a result is longer, the tool says so: ask for fewer symbols or a shorter time
 range. The tools for stocks outside the US, company logos, and bond prices need a paid market-data subscription,
 and they return an error on a free paper account.
+An order whose client_order_id starts with prac- is a practicum order from a ticket of the paper test. The server adds
+a row for each practicum order that it submits or replaces to logs/paper/sent.csv. To replace a practicum order, leave
+out client_order_id: the new order gets the ticket tag with the next number added, e.g., prac-20261203-02-1.
 Submit, replace, cancel, close, or exercise, and change settings or watchlists, only after the user asks for it.""";
 
 # --- PUBLIC METHODS BELOW HERE -------------------------------------------------------------------------------- #
@@ -37,6 +40,8 @@ of its area.
 
 ### Arguments
 - `configuration::Dict{String,Any}`: the configuration from `load_server_configuration(...)`, with the Alpaca client.
+  Its optional entry `"sent_log"`, which `server.jl` sets with `sent_log_path(...)`, is the path of
+  `logs/paper/sent.csv`. Without that entry, the order tools write no rows.
 
 ### Returns
 - `MyMCPServerModel`: the server, ready for `serve(...)`.

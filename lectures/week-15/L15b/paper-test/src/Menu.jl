@@ -8,10 +8,13 @@
 #   - On a pick day, the equity sleeve trades to equity_weight × leverage × equity, with the weights from your weight
 #     function, and the fixed income sleeve trades to fixed_income_weight × equity. The pick days are the first day, every
 #     repick_interval trading days after the last pick, and each day the market state ξ changes sign (a market turn).
+#     A fund with leverage = 1.0 buys only the shares and the USDG tokens that its cash pays for.
 #   - Every day, the option sleeve opens a new structure on each option ticker that has no option open, with your
 #     option function. The option sleeve's budget is the rest of the equity, (1 - equity_weight - fixed_income_weight) ×
 #     equity, held in cash. A covered call sleeve spends its budget on whole lots of 100 shares of each option ticker,
 #     and sells one call for each 100 shares the fund holds (a buy-write).
+#   - The options on a ticker expire on the expiration of that ticker nearest to days_to_expiration calendar days from
+#     today. A ticker with false in the weekly_options column of data/universe.csv lists only monthly expirations.
 #   - check_orders drops each order that would break a rule of the broker, and writes a note that says why.
 #
 # The file reads from top to bottom:
@@ -34,22 +37,26 @@
 #  17. collateral_requirement   the cash, SGOV, and TLT that the short options need
 #  18. fixed_income_value       the value of the SGOV and TLT shares
 #  19. option_sleeve_cash       the cash the option sleeve may use
-#  20. covered_call_sleeve      the covered calls to open today
-#  21. cash_secured_put_sleeve  the cash-secured puts to open today
-#  22. protective_put_sleeve    the protective puts to open today
-#  23. vertical_spread_sleeve   the vertical spreads to open today
-#  24. wheel_sleeve             the next stage of the wheel on each ticker, and its orders
-#  25. option_orders            the orders of the fund's option sleeve today
-#  26. menu_orders              all the orders of a menu fund today
-#  27. decide_view              a copy of today's market view for decide, with a read-only price history
-#  28. fund_orders              the orders of a fund today: a menu fund, or an Expert fund's decide
-#  29. order_label              one line that says what an order trades
-#  30. call_shortage            the shares the net short calls on a stock need beyond the shares the fund holds
-#  31. collateral               the cash, SGOV, and TLT that secure the short options
-#  32. collateral_shortfall     the part of the short options' requirement that the collateral does not secure
-#  33. short_sale_problem       why a fund may not sell a stock short, or "" when it may
-#  34. order_problem            why an order has the wrong form, or "" when the form is right
-#  35. check_orders             keeps the orders that follow the rules, and drops the others with a note
+#  20. ticker_expirations       the option expirations of one ticker: weekly, or monthly only
+#  21. option_expiration        the expiration of the options a sleeve opens today on one ticker
+#  22. covered_call_sleeve      the covered calls to open today
+#  23. cash_secured_put_sleeve  the cash-secured puts to open today
+#  24. protective_put_sleeve    the protective puts to open today
+#  25. vertical_spread_sleeve   the vertical spreads to open today
+#  26. wheel_sleeve             the next stage of the wheel on each ticker, and its orders
+#  27. option_orders            the orders of the fund's option sleeve today
+#  28. cash_capped_purchase     a purchase cut to the shares or tokens that the cash pays for
+#  29. menu_orders              all the orders of a menu fund today
+#  30. decide_view              a copy of today's market view for decide, with a read-only price history
+#  31. fund_orders              the orders of a fund today: a menu fund, or an Expert fund's decide
+#  32. order_label              one line that says what an order trades
+#  33. call_shortage            the shares the net short calls on a stock need beyond the shares the fund holds
+#  34. collateral               the cash, SGOV, and TLT that secure the short options
+#  35. collateral_shortfall     the part of the short options' requirement that the collateral does not secure
+#  36. short_sale_problem       why a fund may not sell a stock short, or "" when it may
+#  37. order_problem            why an order has the wrong form, or "" when the form is right
+#  38. option_problem           why the legs of an option order break the rules of the listed options, or ""
+#  39. check_orders             keeps the orders that follow the rules, and drops the others with a note
 # The books supply net_short_calls and net_short_contracts (src/Book.jl): the short calls or puts that no long
 # option of the same kind and expiration covers.
 #
@@ -76,7 +83,7 @@
 #   sleeve_value    Float64          the value the equity sleeve trades to: equity_weight × leverage × equity (USD)
 #   targets         Dict{String,Float64}   the target shares of each stock; a short position is negative
 #   lots            Dict{String,Float64}   the shares of each covered call ticker that the option sleeve holds
-#   expiration      Date             the expiration of the options the sleeve opens today
+#   expiration      Date             the expiration of the options the sleeve opens today on one ticker
 #   contracts       Int              option contracts, each on 100 shares
 #   strike          Float64          strike of an option (USD per share)
 #   requirement     Float64          the cash, SGOV, and TLT that the short options need (USD)
@@ -1179,7 +1186,94 @@ function option_sleeve_cash(fund::NamedTuple, book::Book, equity::Float64)::Floa
 end
 
 """
-    covered_call_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date) -> Vector{Order}
+    ticker_expirations(view::MarketView, ticker::String) -> Vector{Date}
+
+List the option expirations of one ticker in today's market view.
+
+### Arguments
+
+- `view`: Today's market view.
+- `ticker`: The ticker the options are written on, such as `"AAPL"`.
+
+### Returns
+
+- The expirations of the ticker's options, in order, from `view.expirations`. A ticker with `true` in the
+  `weekly_options` column of `data/universe.csv` lists every expiration of `view.expirations`, one in each week. A
+  ticker with `false` lists only its monthly expirations: the expiration in the week of each month's third Friday,
+  which is that Friday, or the trading day before it when the Friday is a holiday. A ticker that the file does not
+  list gets every expiration of `view.expirations`.
+
+### Method
+
+Read the ticker's flag with `has_weekly_options` (src/Data.jl). Keep every expiration of the view for a ticker with
+weekly options, and keep the expirations of `monthly_expirations` (src/Pricing.jl) for a ticker without. The option
+sleeves of a menu fund choose each ticker's expiration from this list. An Expert `decide` can call this function, such
+as `ticker_expirations(view, "AAPL")`, to trade options that expire on a date the ticker lists.
+
+### Course references
+
+None. This function lists expirations and uses no method from the lectures.
+"""
+function ticker_expirations(view::MarketView, ticker::String)::Vector{Date}
+
+    # A ticker with weekly options lists an expiration in every week -
+    if has_weekly_options(ticker)
+        return copy(view.expirations);
+    end
+
+    # A ticker without weekly options lists only the expiration in the week of each month's third Friday -
+    return monthly_expirations(view.expirations);
+end
+
+"""
+    option_expiration(view::MarketView, ticker::String, days::Int) -> Date
+
+Find the expiration of the options that a sleeve opens today on one ticker.
+
+### Arguments
+
+- `view`: Today's market view.
+- `ticker`: The ticker the options are written on.
+- `days`: The target number of calendar days from today to the expiration, the fund's `days_to_expiration`.
+
+### Returns
+
+- The expiration of the ticker after today that is nearest to `days` calendar days from today.
+
+### Errors
+
+- An `ArgumentError` that names the ticker when the ticker lists no expiration after today.
+
+### Method
+
+Keep the expirations of `ticker_expirations` that come after today, and pass them to `nearest_expiration`. A ticker
+without weekly options gets a monthly expiration, so a fund whose option tickers mix both kinds gives each ticker an
+expiration that it lists.
+
+### Course references
+
+None. This function picks the expiration of the practicum and uses no method from the lectures.
+"""
+function option_expiration(view::MarketView, ticker::String, days::Int)::Date
+
+    # The ticker's expirations after today -
+    listed = ticker_expirations(view, ticker);
+    after_today = Date[];
+    for k ∈ 1:length(listed)
+        if listed[k] > view.date
+            push!(after_today, listed[k]);
+        end
+    end
+    if isempty(after_today)
+        throw(ArgumentError("The market view of $(view.date) lists no expiration of $(ticker) options after today, so the option sleeve cannot open an option on $(ticker)."));
+    end
+
+    # The expiration nearest to the target -
+    return nearest_expiration(after_today, view.date, days);
+end
+
+"""
+    covered_call_sleeve(fund::NamedTuple, view::MarketView, plan::Book) -> Vector{Order}
 
 Build the covered calls to open today.
 
@@ -1188,7 +1282,6 @@ Build the covered calls to open today.
 - `fund`: The fund's settings. The calls are written on `fund.option_tickers`.
 - `view`: Today's market view.
 - `plan`: The books after today's stock orders, which include the lots that `call_lot_targets` sized.
-- `expiration`: The expiration of the calls.
 
 ### Returns
 
@@ -1198,13 +1291,14 @@ Build the covered calls to open today.
 
 For each option ticker, pass its shares, its close, the fund's moneyness, and the strike step of its close to your
 `covered_call_order`, and sell the contracts it returns at its strike. The shares are every share the fund holds of
-the ticker, in the lots and in the equity sleeve, so the fund sells one call for each 100 shares.
+the ticker, in the lots and in the equity sleeve, so the fund sells one call for each 100 shares. The calls expire on
+the ticker's expiration from `option_expiration`.
 
 ### Course references
 
 Covered calls, from the options lectures.
 """
-function covered_call_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date)::Vector{Order}
+function covered_call_sleeve(fund::NamedTuple, view::MarketView, plan::Book)::Vector{Order}
 
     # Write calls on each option ticker with no option open -
     orders = Order[];
@@ -1215,10 +1309,11 @@ function covered_call_sleeve(fund::NamedTuple, view::MarketView, plan::Book, exp
             continue;
         end
 
-        # The contracts and the strike from your covered_call_order -
+        # The contracts and the strike from your covered_call_order, at the ticker's expiration -
         price = ticker_close(view, ticker);
         result = covered_call_order(shares, price, fund.moneyness, strike_step(price));
         if result.contracts >= 1
+            expiration = option_expiration(view, ticker, fund.days_to_expiration);
             leg = Leg(ticker, :call, result.strike, expiration, :sell, 1);
             push!(orders, Order(:option, ticker, :sell, Float64(result.contracts), [leg], "", "covered call"));
         end
@@ -1227,8 +1322,8 @@ function covered_call_sleeve(fund::NamedTuple, view::MarketView, plan::Book, exp
 end
 
 """
-    cash_secured_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date, tickers::Vector{String},
-        equity::Float64, reason::String) -> Vector{Order}
+    cash_secured_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, tickers::Vector{String}, equity::Float64,
+        reason::String) -> Vector{Order}
 
 Build the cash-secured puts to open today.
 
@@ -1237,7 +1332,6 @@ Build the cash-secured puts to open today.
 - `fund`: The fund's settings.
 - `view`: Today's market view.
 - `plan`: The books after today's stock orders.
-- `expiration`: The expiration of the puts.
 - `tickers`: The tickers that may open a put today, such as `fund.option_tickers`.
 - `equity`: The fund's equity today, before its orders (USD).
 - `reason`: The reason of the orders, such as `"cash-secured put"`.
@@ -1252,14 +1346,15 @@ Build the cash-secured puts to open today.
    what the open short options already need (`collateral_requirement`).
 2. Split the collateral equally across the tickers that open a put today.
 3. For each ticker, pass its share of the collateral, its close, the fund's moneyness, and the strike step of its
-   close to your `cash_secured_put_order`, and sell the contracts it returns at its strike.
+   close to your `cash_secured_put_order`, and sell the contracts it returns at its strike. The puts expire on the
+   ticker's expiration from `option_expiration`.
 
 ### Course references
 
 Cash-secured puts, from the options lectures.
 """
-function cash_secured_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date,
-    tickers::Vector{String}, equity::Float64, reason::String)::Vector{Order}
+function cash_secured_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, tickers::Vector{String},
+    equity::Float64, reason::String)::Vector{Order}
 
     # The tickers that open a put today: those with no option open -
     orders = Order[];
@@ -1280,12 +1375,14 @@ function cash_secured_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book,
     end
     share = free / length(opening);
 
-    # Sell puts on each ticker, with the contracts and the strike from your cash_secured_put_order -
+    # Sell puts on each ticker, with the contracts and the strike from your cash_secured_put_order, at the ticker's
+    # expiration -
     for k ∈ 1:length(opening)
         ticker = opening[k];
         price = ticker_close(view, ticker);
         result = cash_secured_put_order(share, price, fund.moneyness, strike_step(price));
         if result.contracts >= 1
+            expiration = option_expiration(view, ticker, fund.days_to_expiration);
             leg = Leg(ticker, :put, result.strike, expiration, :sell, 1);
             push!(orders, Order(:option, ticker, :sell, Float64(result.contracts), [leg], "", reason));
         end
@@ -1294,7 +1391,7 @@ function cash_secured_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book,
 end
 
 """
-    protective_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date, equity::Float64,
+    protective_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, equity::Float64,
         settings::NamedTuple) -> Vector{Order}
 
 Build the protective puts to buy today.
@@ -1304,7 +1401,6 @@ Build the protective puts to buy today.
 - `fund`: The fund's settings. The `fund.put_kind` setting is `"each_stock"` or `"spy"`.
 - `view`: Today's market view.
 - `plan`: The books after today's stock orders.
-- `expiration`: The expiration of the puts.
 - `equity`: The fund's equity today, before its orders (USD).
 - `settings`: The settings from `config/defaults.toml`, for the model value of the puts.
 
@@ -1322,12 +1418,13 @@ Build the protective puts to buy today.
 3. The premium comes from the option sleeve cash (`option_sleeve_cash`), at the price a buy fills at: the model value
    plus the half-spread. When the cash left does not pay for every contract, the fund buys the contracts it can pay
    for.
+4. The puts on a stock expire on the stock's expiration from `option_expiration`, and SPY puts on SPY's.
 
 ### Course references
 
 Protective puts and hedging the market risk of a portfolio, from the options lectures.
 """
-function protective_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date, equity::Float64,
+function protective_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, equity::Float64,
     settings::NamedTuple)::Vector{Order}
 
     # The cash that pays the premiums -
@@ -1380,6 +1477,9 @@ function protective_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, e
             continue;
         end
 
+        # The expiration of the underlying's puts: a stock's own expiration, or SPY's for SPY puts -
+        expiration = option_expiration(view, underlyings[k], fund.days_to_expiration);
+
         # The premium of one contract: the model value plus the half-spread, the price that a buy fills at. A positive
         # premium limits the contracts to those the cash left pays for, and the underlyings earlier in the list spend
         # the cash first -
@@ -1408,7 +1508,7 @@ function protective_put_sleeve(fund::NamedTuple, view::MarketView, plan::Book, e
 end
 
 """
-    vertical_spread_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date, equity::Float64,
+    vertical_spread_sleeve(fund::NamedTuple, view::MarketView, plan::Book, equity::Float64,
         settings::NamedTuple) -> Vector{Order}
 
 Build the vertical spreads to open today.
@@ -1419,7 +1519,6 @@ Build the vertical spreads to open today.
   the strikes.
 - `view`: Today's market view.
 - `plan`: The books after today's stock orders.
-- `expiration`: The expiration of the spreads.
 - `equity`: The fund's equity today, before its orders (USD).
 - `settings`: The settings from `config/defaults.toml`, for the model value of the legs.
 
@@ -1430,12 +1529,14 @@ Build the vertical spreads to open today.
 ### Method
 
 1. For each option ticker, pass its close, the width, the spread, and the strike step to your `vertical_spread_order`,
-   which gives the kind of option and the strikes to buy and to sell.
+   which gives the kind of option and the strikes to buy and to sell. Both legs expire on the ticker's expiration from
+   `option_expiration`.
 2. The credit of one spread is `100 × (value of the option sold - value of the option bought)`, at the model values.
    A spread with a credit is a credit spread, and a spread with a negative credit is a debit spread.
 3. The cash one spread ties up is the collateral of a credit spread, `100 × (the gap between the strikes)`, which
-   `collateral_requirement` asks for, and the debit of a debit spread. The credit that a credit spread receives,
-   less the half-spreads of the fill, stays in cash as a cushion.
+   `collateral_requirement` asks for, and the debit of a debit spread at the prices of the fill (`option_fill_price`),
+   `100 × (price of the option bought - price of the option sold)`, which adds the half-spreads of both legs. The
+   credit that a credit spread receives, less the half-spreads of the fill, stays in cash as a cushion.
 4. The contracts are `floor(budget / (number of option tickers × cash one spread ties up))`, where the budget is the
    option sleeve cash (`option_sleeve_cash`).
 
@@ -1443,7 +1544,7 @@ Build the vertical spreads to open today.
 
 Vertical spreads: bull call, bear put, bull put, and bear call spreads, from the options lectures.
 """
-function vertical_spread_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date, equity::Float64,
+function vertical_spread_sleeve(fund::NamedTuple, view::MarketView, plan::Book, equity::Float64,
     settings::NamedTuple)::Vector{Order}
 
     # The budget, split equally across the option tickers -
@@ -1466,15 +1567,23 @@ function vertical_spread_sleeve(fund::NamedTuple, view::MarketView, plan::Book, 
             continue;
         end
 
-        # The credit, and the cash one spread ties up: the collateral of a credit spread, or the debit of a debit spread -
+        # The expiration of both legs, and the credit at the model values, which says whether the spread is a credit
+        # spread or a debit spread -
+        expiration = option_expiration(view, ticker, fund.days_to_expiration);
         buy_value = view_option_value(ticker, result.kind, result.buy_strike, expiration, view, settings);
         sell_value = view_option_value(ticker, result.kind, result.sell_strike, expiration, view, settings);
         credit = 100.0 * (sell_value - buy_value);
-        tied_up = -credit;
+
+        # The cash one spread ties up: the collateral of a credit spread, or the debit of a debit spread at the prices
+        # of the fill, which add the half-spreads of both legs. A spread whose two legs have the same value has no debit
+        # to size on, so the sleeve opens none -
+        tied_up = 0.0;
         side = :buy;
         if credit > 0.0
             tied_up = 100.0 * abs(result.sell_strike - result.buy_strike);
             side = :sell;
+        elseif credit < 0.0
+            tied_up = 100.0 * (option_fill_price(buy_value, :buy, settings) - option_fill_price(sell_value, :sell, settings));
         end
         if tied_up <= 0.0
             continue;
@@ -1492,8 +1601,8 @@ function vertical_spread_sleeve(fund::NamedTuple, view::MarketView, plan::Book, 
 end
 
 """
-    wheel_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date, equity::Float64,
-        state::Dict{String,Any}, notes::Vector{String}) -> Vector{Order}
+    wheel_sleeve(fund::NamedTuple, view::MarketView, plan::Book, equity::Float64, state::Dict{String,Any},
+        notes::Vector{String}) -> Vector{Order}
 
 Move the wheel on each option ticker to its next stage, and build the orders of that stage.
 
@@ -1502,7 +1611,6 @@ Move the wheel on each option ticker to its next stage, and build the orders of 
 - `fund`: The fund's settings.
 - `view`: Today's market view.
 - `plan`: The books after today's stock orders.
-- `expiration`: The expiration of the options.
 - `equity`: The fund's equity today, before its orders (USD).
 - `state`: What the fund keeps between days. The `state["wheel_stage"]` entry holds the stage of the wheel on each
   ticker, which starts at `"sell put"`.
@@ -1517,18 +1625,22 @@ Move the wheel on each option ticker to its next stage, and build the orders of 
 
 1. For each ticker, read the stage of yesterday and today's events: a put was assigned when the stage is `"hold put"`,
    no option is open, and the books hold at least 100 shares; the shares were called away when the stage is
-   `"hold call"`, no option is open, and the books hold fewer than 100 shares.
+   `"hold call"`, no option is open, and the books hold fewer than 100 shares. A put that expires the next trading
+   day can be assigned while the stage is still `"sell put"`, because the wheel records `"hold put"` on the day after
+   the sale. A ticker in `"sell put"` with no option open and at least 100 shares is such a put, so its stage becomes
+   `"hold put"` before the events, and the assignment counts.
 2. Pass the stage and the events to your `wheel_next`, which gives today's stage.
 3. In `"sell call"`, sell a covered call from your `covered_call_order` on the shares. A wheel with fewer than 100
    shares cannot sell a call, so it goes back to `"sell put"`.
 4. The tickers in `"sell put"` sell cash-secured puts with `cash_secured_put_sleeve`.
+5. The calls and the puts on a ticker expire on the ticker's expiration from `option_expiration`.
 
 ### Course references
 
 The wheel strategy: cash-secured puts, assignment, and covered calls, from the options lectures.
 """
-function wheel_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration::Date, equity::Float64,
-    state::Dict{String,Any}, notes::Vector{String})::Vector{Order}
+function wheel_sleeve(fund::NamedTuple, view::MarketView, plan::Book, equity::Float64, state::Dict{String,Any},
+    notes::Vector{String})::Vector{Order}
 
     # The stage of the wheel on each ticker, kept between days -
     if !haskey(state, "wheel_stage")
@@ -1544,6 +1656,13 @@ function wheel_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration
         stage = get(stages, ticker, "sell put");
         open = has_open_option(plan, ticker);
         shares = get(plan.shares, ticker, 0.0);
+
+        # A put that expires the next trading day is assigned before the wheel records that it holds the put. The
+        # stage is then still "sell put", no option is open, and the books hold the shares, so the wheel records the
+        # put as held, and the assignment below moves the wheel on to selling calls -
+        if stage == "sell put" && !open && shares >= 100.0
+            stage = "hold put";
+        end
 
         # Today's events, and the next stage from your wheel_next -
         assigned = stage == "hold put" && !open && shares >= 100.0;
@@ -1565,6 +1684,7 @@ function wheel_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration
             price = ticker_close(view, ticker);
             result = covered_call_order(shares, price, fund.moneyness, strike_step(price));
             if result.contracts >= 1
+                expiration = option_expiration(view, ticker, fund.days_to_expiration);
                 leg = Leg(ticker, :call, result.strike, expiration, :sell, 1);
                 push!(orders, Order(:option, ticker, :sell, Float64(result.contracts), [leg], "", "wheel: covered call"));
             end
@@ -1572,7 +1692,7 @@ function wheel_sleeve(fund::NamedTuple, view::MarketView, plan::Book, expiration
     end
 
     # The tickers in the sell put stage share the collateral -
-    puts = cash_secured_put_sleeve(fund, view, plan, expiration, put_tickers, equity, "wheel: cash-secured put");
+    puts = cash_secured_put_sleeve(fund, view, plan, put_tickers, equity, "wheel: cash-secured put");
     return vcat(orders, puts);
 end
 
@@ -1598,8 +1718,11 @@ Build today's orders of the fund's option sleeve.
 
 ### Method
 
-The options expire on the listed expiration nearest to `days_to_expiration` calendar days from today, from
-`nearest_expiration`, among the expirations after today. Send the expiration to the sleeve of the fund's option choice.
+A view that lists no expiration after today opens no option. Otherwise, call the sleeve of the fund's option
+choice. Each sleeve gives the options on a ticker the expiration of that ticker from `option_expiration`: the
+expiration nearest to `days_to_expiration` calendar days from today, among the expirations after today that the
+ticker lists (`ticker_expirations`). A ticker with `false` in the `weekly_options` column of `data/universe.csv`
+lists only monthly expirations, and SPY puts use the expirations of SPY.
 
 ### Course references
 
@@ -1613,41 +1736,98 @@ function option_orders(fund::NamedTuple, view::MarketView, plan::Book, equity::F
         return Order[];
     end
 
-    # The listed expirations after today, and the one nearest to the target -
-    expirations = Date[];
+    # The view must list an expiration after today -
+    listed_after_today = false;
     for k ∈ 1:length(view.expirations)
         if view.expirations[k] > view.date
-            push!(expirations, view.expirations[k]);
+            listed_after_today = true;
         end
     end
-    if isempty(expirations)
+    if !listed_after_today
         push!(notes, "$(view.date): no option expiration is listed after today, so the option sleeve opens nothing.");
         return Order[];
     end
-    expiration = nearest_expiration(expirations, view.date, fund.days_to_expiration);
 
-    # Send the expiration to the fund's option choice -
+    # The fund's option choice. Each sleeve picks the expiration of each ticker with option_expiration -
     if fund.options == "covered_calls"
-        return covered_call_sleeve(fund, view, plan, expiration);
+        return covered_call_sleeve(fund, view, plan);
     end
     if fund.options == "cash_secured_puts"
-        return cash_secured_put_sleeve(fund, view, plan, expiration, fund.option_tickers, equity, "cash-secured put");
+        return cash_secured_put_sleeve(fund, view, plan, fund.option_tickers, equity, "cash-secured put");
     end
 
     # Protective puts and vertical spreads price their options at the model values, which read the settings -
     if fund.options == "protective_puts"
-        return protective_put_sleeve(fund, view, plan, expiration, equity, settings);
+        return protective_put_sleeve(fund, view, plan, equity, settings);
     end
     if fund.options == "vertical_spreads"
-        return vertical_spread_sleeve(fund, view, plan, expiration, equity, settings);
+        return vertical_spread_sleeve(fund, view, plan, equity, settings);
     end
     if fund.options == "wheel"
-        return wheel_sleeve(fund, view, plan, expiration, equity, state, notes);
+        return wheel_sleeve(fund, view, plan, equity, state, notes);
     end
 
     # The load_funds function rejects an option choice that is not on the menu, so this error stops only a fund whose
     # settings did not come from load_funds -
     throw(ArgumentError("The option choice $(fund.options) of the fund $(fund.name) is not on the menu."));
+end
+
+"""
+    cash_capped_purchase(order::Order, view::MarketView, plan::Book, settings::NamedTuple) -> Order
+
+Cut a purchase of stock, an ETF, or USDG to the shares or tokens that the cash pays for.
+
+### Arguments
+
+- `order`: A purchase of a sleeve: a stock or ETF (`asset = :stock`) or USDG (`asset = :crypto`).
+- `view`: Today's market view.
+- `plan`: The books after the orders before this one.
+- `settings`: The settings from `config/defaults.toml`. The cost reads `stock_half_spread` and `usdg_half_spread`.
+
+### Returns
+
+- The order itself when the cash of the plan pays for it. Otherwise, the same order with the quantity that the cash
+  pays for, or with a quantity of `0.0` when the cash pays for less than `SMALLEST_TRADE`, or when the plan holds no
+  cash.
+
+### Method
+
+A purchase fills at the close plus the half-spread (`fill_stock!` and `fill_usdg!` in src/Book.jl), so it costs
+`quantity × close × (1 + half-spread)`. When that cost is above the cash of the plan, the quantity becomes
+`cash / (close × (1 + half-spread))`, so that the fill spends the cash and leaves no margin loan. A sleeve can ask for
+more than the cash when the half-spreads add to a full allocation, or when its share of the equity counts the value
+of open options, which are not cash.
+
+### Course references
+
+None. This function sizes an order and uses no method from the lectures.
+"""
+function cash_capped_purchase(order::Order, view::MarketView, plan::Book, settings::NamedTuple)::Order
+
+    # The close and the half-spread of the fill. USDG trades as crypto under the ticker USDG of the view -
+    price = 0.0;
+    half_spread = settings.stock_half_spread;
+    if order.asset == :crypto
+        price = ticker_close(view, "USDG");
+        half_spread = settings.usdg_half_spread;
+    else
+        price = ticker_close(view, order.symbol);
+    end
+
+    # The cost of one share or token at the fill price (USD) -
+    unit_cost = price * (1.0 + half_spread);
+
+    # A purchase that the cash pays for stays as it is -
+    if order.quantity * unit_cost <= plan.cash
+        return order;
+    end
+
+    # The quantity that the cash pays for. A purchase worth less than the smallest trade is left out -
+    quantity = max(plan.cash, 0.0) / unit_cost;
+    if quantity * price < SMALLEST_TRADE
+        quantity = 0.0;
+    end
+    return Order(order.asset, order.symbol, order.side, quantity, order.legs, order.tag, order.reason);
 end
 
 """
@@ -1677,7 +1857,10 @@ Build all of a menu fund's orders for today.
    `state["equity_targets"]`, and build the orders that trade the sleeves to their targets with `rebalance_orders`.
    On another day, a covered call fund trades only the lots of its tickers with no open call, with `lot_orders`.
 3. Fill those orders on a copy of the books, the plan, so that the option sleeve sizes its structures on the shares and
-   the cash the fund holds after today's trades.
+   the cash the fund holds after today's trades. A fund with `leverage = 1.0` does not borrow, so each purchase first
+   goes to `cash_capped_purchase`, which cuts it to the shares or tokens that the cash of the plan pays for, and a
+   purchase that the cash cannot pay for is left out. A fund with a leverage above `1.0` borrows by design, so its
+   purchases are not cut.
 4. Add the orders of the option sleeve, from `option_orders`.
 
 ### Course references
@@ -1711,8 +1894,18 @@ function menu_orders(fund::NamedTuple, view::MarketView, book::Book, state::Dict
         trades = lot_orders(fund, view, book, lots, state);
     end
     for k ∈ 1:length(trades)
-        push!(orders, trades[k]);
-        fill_order!(plan, trades[k], view, settings);
+        order = trades[k];
+
+        # A fund with a leverage of 1.0 does not borrow, so a purchase buys only what the cash pays for. A purchase
+        # that the cash cannot pay for is left out -
+        if fund.leverage <= 1.0 && order.side == :buy
+            order = cash_capped_purchase(order, view, plan, settings);
+            if order.quantity == 0.0
+                continue;
+            end
+        end
+        push!(orders, order);
+        fill_order!(plan, order, view, settings);
     end
 
     # Every day, the option sleeve opens its structures on the plan -
@@ -1780,8 +1973,9 @@ Build a fund's orders for today: a menu fund's orders, or an Expert fund's order
 ### Method
 
 A menu fund's orders come from `menu_orders`. An Expert fund's orders come from your
-`decide(view, book, fund.expert_settings, state)`. The `decide` function gets a copy of the books and the view from
-`decide_view`, so that your code cannot change what the engine fills and values.
+`decide(view, book, fund.expert_settings, state)`. The `decide` function gets a copy of the books, the view from
+`decide_view`, and a copy of the fund's `expert_settings` table, so that your code cannot change what the engine
+fills and values, or the settings that the next day and the next path start from.
 
 ### Course references
 
@@ -1795,12 +1989,13 @@ function fund_orders(fund::NamedTuple, view::MarketView, book::Book, state::Dict
         return menu_orders(fund, view, book, state, settings; notes = notes);
     end
 
-    # An Expert fund: your decide function, from src/Expert.jl -
+    # An Expert fund: your decide function, from src/Expert.jl. It gets copies of the books and of the settings, so
+    # that a decide that writes into them changes neither the engine's books nor the saved fund -
     if fund.design == "expert"
         if !isdefined(@__MODULE__, :decide)
             throw(ErrorException("The fund $(fund.name) is an Expert fund, and no decide function is loaded. Complete decide in src/Expert.jl."));
         end
-        return decide(decide_view(view), deepcopy(book), fund.expert_settings, state);
+        return decide(decide_view(view), deepcopy(book), deepcopy(fund.expert_settings), state);
     end
     throw(ArgumentError("The design of the fund $(fund.name) must be \"menu\" or \"expert\"."));
 end
@@ -2052,6 +2247,58 @@ function order_problem(order::Order)::String
 end
 
 """
+    option_problem(order::Order, view::MarketView) -> String
+
+Say why the legs of an option order break the rules of the listed options.
+
+### Arguments
+
+- `order`: The order.
+- `view`: Today's market view.
+
+### Returns
+
+- `""` when the order is not an option order or when its legs follow the rules, or the reason they do not.
+
+### Method
+
+Every leg of an option order is on one ticker, the ticker of the first leg. Every leg expires after today, on one of
+the listed expirations in `view.expirations`. The check reads `view.expirations` itself, and not the monthly
+expirations of a ticker from `ticker_expirations`, so that an Expert `decide` that picks its expirations from
+`view.expirations` keeps its orders. The option sleeves of a menu fund always follow these rules.
+
+### Course references
+
+None. This function checks an order and uses no method from the lectures.
+"""
+function option_problem(order::Order, view::MarketView)::String
+
+    # Only an option order has legs to check -
+    if order.asset != :option
+        return "";
+    end
+
+    # Every leg is on the ticker of the first leg -
+    for k ∈ 2:length(order.legs)
+        if order.legs[k].underlying != order.legs[1].underlying
+            return "the order has legs on $(order.legs[1].underlying) and $(order.legs[k].underlying), and all the legs of an option order must be on one ticker";
+        end
+    end
+
+    # Every leg expires after today, on a listed expiration -
+    for k ∈ 1:length(order.legs)
+        expiration = order.legs[k].expiration;
+        if expiration <= view.date
+            return "a leg expires on $(expiration), and every leg must expire after today";
+        end
+        if !(expiration in view.expirations)
+            return "a leg expires on $(expiration), and every leg must expire on one of the listed expirations in view.expirations";
+        end
+    end
+    return "";
+end
+
+"""
     check_orders(orders::Vector{Order}, view::MarketView, book::Book, fund::NamedTuple, settings::NamedTuple;
         notes::Vector{String} = String[]) -> Vector{Order}
 
@@ -2075,7 +2322,9 @@ Keep the orders that follow the rules of the broker, and drop each of the others
 Walk through the orders in order. Fill each one on a copy of the books after the orders that passed before it, and
 drop the order when:
 
-1. Its form is wrong (`order_problem`): a crypto other than `USDG/USD`, USDG as a stock, or more than 4 legs.
+1. Its form is wrong (`order_problem` and `option_problem`): a crypto other than `USDG/USD`, USDG as a stock, more
+   than 4 legs, legs on more than one ticker, or a leg that does not expire after today on one of the listed
+   expirations in `view.expirations`.
 2. The books cannot fill it, such as a quantity of option structures that is not a whole number.
 3. It leaves a short call uncovered (`call_shortage`): the books must hold 100 shares for each net short call on a
    stock. A long call of the same expiration covers a short call, as in a call spread.
@@ -2110,8 +2359,11 @@ function check_orders(orders::Vector{Order}, view::MarketView, book::Book, fund:
         order = orders[k];
         start = "$(view.date): dropped the order to $(order_label(order))";
 
-        # Rule 1: the form of the order -
+        # Rule 1: the form of the order, and the ticker and the expirations of its option legs -
         problem = order_problem(order);
+        if problem == ""
+            problem = option_problem(order, view);
+        end
         if problem != ""
             push!(notes, "$(start), because $(problem).");
             continue;

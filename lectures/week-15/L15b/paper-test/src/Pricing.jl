@@ -12,7 +12,8 @@
 #   4. strike_step          the gap between two listed strikes for a given stock price
 #   5. trading_days         the NYSE trading days between two dates, from data/nyse-holidays.csv
 #   6. listed_expirations   the Fridays (or the last trading day before a closed Friday) the options expire on
-#   7. nearest_expiration   the listed expiration closest to a day count from today
+#   7. monthly_expirations  the expirations in the week of each month's third Friday, for monthly options
+#   8. nearest_expiration   the listed expiration closest to a day count from today
 #
 # Names used in this file, with their units:
 #   kind        Symbol         :call or :put
@@ -27,7 +28,7 @@
 #   window      Int            number of daily growth rates in the realized volatility (trading days)
 #   settings    NamedTuple     the settings from config/defaults.toml (see src/Config.jl)
 #   calendar    Vector{Date}   the trading days
-#   expirations Vector{Date}   the listed expiration dates
+#   expirations Vector{Date}   the listed expiration dates, one in each week
 #
 # Julia notes for this file:
 #   using X                 makes the names of package X available
@@ -37,7 +38,9 @@
 #   std(list)               the sample standard deviation of the entries of list (the Statistics package)
 #   push!(list, x)          adds x at the end of list
 #   dayofweek(date)         the weekday of a date, from 1 (Monday) to 7 (Sunday)
-#   year(date)              the year of a date
+#   year(date), month(date) the year of a date, and its month from 1 to 12
+#   Date(2026, 12, 1)       a date from its year, month, and day
+#   mod(a, b)               the remainder of a divided by b, from 0 to b - 1, also when a is negative
 #   date + Day(n)           the date n days after date
 #   Date[]                  an empty list that holds dates
 #   build(Type, (a = 1,))   builds an object of a course type from a NamedTuple (the course package)
@@ -344,6 +347,55 @@ function listed_expirations(date::Date, calendar::Vector{Date})::Vector{Date}
         end
     end
     return expirations;
+end
+
+"""
+    monthly_expirations(expirations::Vector{Date}) -> Vector{Date}
+
+Keep the monthly expirations of a list of weekly expirations.
+
+### Arguments
+
+- `expirations`: The listed expirations, one in each week, such as the output of `listed_expirations` or the
+  `expirations` field of a market view.
+
+### Returns
+
+- The expirations that fall in the week of their month's third Friday, in the order of `expirations`. Each one is
+  the third Friday, or the trading day before it when the Friday is a holiday.
+
+### Method
+
+The options of a ticker with `false` in the `weekly_options` column of `data/universe.csv` expire only once a month,
+in the week of the month's third Friday. The first Friday of a month falls on one of its first 7 days, and the third
+Friday comes 14 days later. For each expiration, find the third Friday of its month, and keep the expiration when the
+two dates fall in the same week. The week of a day starts on the Monday, `day - (dayofweek(day) - 1)` days.
+
+### Course references
+
+None. This function sets the expirations of the practicum and uses no method from the lectures.
+"""
+function monthly_expirations(expirations::Vector{Date})::Vector{Date}
+
+    # Keep each expiration in the week of its month's third Friday -
+    monthly = Date[];
+    for k ∈ 1:length(expirations)
+        day = expirations[k];
+
+        # The third Friday of the month. A Friday has dayofweek 5, so the first Friday is mod(5 - dayofweek, 7) days
+        # after the first day of the month -
+        first_day = Date(year(day), month(day), 1);
+        first_friday = first_day + Day(mod(5 - dayofweek(first_day), 7));
+        third_friday = first_friday + Day(14);
+
+        # The expiration is monthly when it falls in the week of the third Friday -
+        week_of_day = day - Day(dayofweek(day) - 1);
+        week_of_friday = third_friday - Day(dayofweek(third_friday) - 1);
+        if week_of_day == week_of_friday
+            push!(monthly, day);
+        end
+    end
+    return monthly;
 end
 
 """

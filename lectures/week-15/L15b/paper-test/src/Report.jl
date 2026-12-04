@@ -178,12 +178,12 @@ Read the logs of the paper test for the report.
   - `ledger`: the rows of `ledger.csv`, one per payment: `date`, `kind`, `symbol`, and `amount` (USD). A table with no
     rows when the file does not exist.
   - `tickets`: one row per order of the ticket files, with the columns `tag`, `limit_price` (USD per share, per token,
-    or per structure), and `reason`.
+    or per structure, and `NaN` for a market order), and `reason`.
 
 ### Method
 
 Read the three logs with `read_log` (src/Paper.jl), and read the tag, the limit price, and the reason of each order
-from the TOML file of each ticket, `ticket-YYYY-MM-DD.toml`.
+from the TOML file of each ticket, `ticket-YYYY-MM-DD.toml`. A market order has no limit price in its ticket.
 
 ### Course references
 
@@ -209,7 +209,12 @@ function read_paper_log(dir::String)::Union{Nothing,NamedTuple}
         end
         entries = get(TOML.parsefile(joinpath(dir, name)), "orders", []);
         for i ∈ 1:length(entries)
-            push!(tickets, (entries[i]["tag"], Float64(entries[i]["limit_price"]), get(entries[i], "reason", "")));
+            # A market order has no limit price, and its row holds NaN -
+            price = NaN;
+            if haskey(entries[i], "limit_price")
+                price = Float64(entries[i]["limit_price"]);
+            end
+            push!(tickets, (entries[i]["tag"], price, get(entries[i], "reason", "")));
         end
     end
     return (books = books, fills = fills, ledger = ledger, tickets = tickets);
@@ -1064,6 +1069,76 @@ function cover_html(results::NamedTuple)::String
 end
 
 """
+    run_notes_html(subject::String, notes::Vector{String}) -> String
+
+Write the notes of a backtest or a stress test: a lead that counts them, then the list.
+
+### Arguments
+
+- `subject`: The start of the lead, already escaped for HTML, such as `"The backtest of fund_a"` or
+  `"The stress test"`.
+- `notes`: The notes, in the order the run recorded them.
+
+### Returns
+
+- The HTML of the lead and the list. The list holds every error note and every note of a dropped order, in the order
+  the run recorded them, then the first 8 of the other notes. When more than 8 other notes exist, a last line says how
+  many the list leaves out.
+
+### Method
+
+An error note starts with `"error"`, such as the note of a fund whose code stopped on one day. A note of a dropped
+order holds `": dropped the order to "`, as `check_orders` (src/Menu.jl) writes it. These notes are never cut, because
+each one changes what the fund traded. The other notes, such as the notes of an option settled in cash, are capped at 8,
+so that a long run does not fill the page.
+
+### Course references
+
+None. This function writes the report and uses no method from the lectures.
+"""
+function run_notes_html(subject::String, notes::Vector{String})::String
+
+    # The errors and the dropped orders, which are never cut, and the other notes -
+    first_notes = String[];
+    other_notes = String[];
+    for k ∈ 1:length(notes)
+        if startswith(notes[k], "error") || occursin(": dropped the order to ", notes[k])
+            push!(first_notes, notes[k]);
+        else
+            push!(other_notes, notes[k]);
+        end
+    end
+
+    # The lead counts every note. It says how the list is ordered when the list leaves some notes out -
+    shown_others = min(8, length(other_notes));
+    left_out = length(other_notes) - shown_others;
+    lead = subject * " recorded " * count_text(length(notes), "note", "notes") * ":";
+    if left_out > 0
+        lead = subject * " recorded " * count_text(length(notes), "note", "notes") * ". The list shows every error " *
+            "and every dropped order first, then the first 8 other notes:";
+    end
+
+    # The list: the errors and the dropped orders, then at most 8 other notes -
+    parts = String[];
+    push!(parts, """<p class="note">$(lead)</p>""");
+    push!(parts, """<ul class="notes">""");
+    for k ∈ 1:length(first_notes)
+        push!(parts, "<li>" * xml_escape(first_notes[k]) * "</li>");
+    end
+    for k ∈ 1:shown_others
+        push!(parts, "<li>" * xml_escape(other_notes[k]) * "</li>");
+    end
+    push!(parts, "</ul>");
+
+    # The count of the notes the list leaves out -
+    if left_out > 0
+        push!(parts, """<p class="note">The list leaves out """ * count_text(left_out, "other note", "other notes") *
+            ".</p>");
+    end
+    return join(parts, "\n");
+end
+
+"""
     backtest_html(entry::NamedTuple, settings::NamedTuple) -> String
 
 Write the backtest of one fund: its wealth versus the four benchmarks, its measures, and the notes of the backtest.
@@ -1084,7 +1159,8 @@ Write the backtest of one fund: its wealth versus the four benchmarks, its measu
 2. Draw the fund and each benchmark with `svg_lines`, each in its own color: the fund in the first series color,
    then SPY, T-bills, Equal weight, and 60/40 in the next four. A benchmark whose number of daily values differs from
    the number of records is left out of the chart and the table, with a line that says so.
-3. Write the measures of the backtest and the terminal wealth of each benchmark, then the first 8 notes of the backtest.
+3. Write the measures of the backtest and the terminal wealth of each benchmark, then the notes of the backtest with
+   `run_notes_html`: every error and every dropped order first, then the first 8 other notes.
 
 ### Course references
 
@@ -1175,24 +1251,13 @@ function backtest_html(entry::NamedTuple, settings::NamedTuple)::String
         push!(parts, left_out[k]);
     end
 
-    # The notes of the backtest, such as the orders that check_orders dropped. More than 8 notes show the first 8 -
+    # The notes of the backtest, such as the orders that check_orders dropped. Every error and every dropped order is
+    # listed, and at most 8 other notes -
     notes = entry.backtest.notes;
     if isempty(notes)
         push!(parts, """<p class="note">The backtest of $(xml_escape(name)) recorded no notes.</p>""");
     else
-        lead = "The backtest of " * xml_escape(name) * " recorded " * count_text(length(notes), "note", "notes") * ":";
-        if length(notes) > 8
-            lead = "The backtest of " * xml_escape(name) * " recorded " * count_text(length(notes), "note", "notes") *
-                ". The first 8 notes are:";
-        end
-
-        # The lead, then the list of the notes, which stops after the 8th note -
-        push!(parts, """<p class="note">$(lead)</p>""");
-        push!(parts, """<ul class="notes">""");
-        for k ∈ 1:min(8, length(notes))
-            push!(parts, "<li>" * xml_escape(notes[k]) * "</li>");
-        end
-        push!(parts, "</ul>");
+        push!(parts, run_notes_html("The backtest of " * xml_escape(name), notes));
     end
     push!(parts, "</div>");
     return join(parts, "\n");
@@ -1327,22 +1392,11 @@ function stress_html(entry::NamedTuple, settings::NamedTuple)::String
     push!(parts, """<div class="row">$(figure)<div class="stack">$(medians)</div></div>""");
     push!(parts, gates_part);
 
-    # The notes of the stress test. Stress results without a notes field count as having no notes -
+    # The notes of the stress test. Stress results without a notes field count as having no notes. Every error and
+    # every dropped order is listed, and at most 8 other notes -
     notes = get(stress, :notes, String[]);
     if !isempty(notes)
-        # The lead counts every note, and says when the list shows only the first 8 -
-        lead = "The stress test recorded " * count_text(length(notes), "note", "notes") * ":";
-        if length(notes) > 8
-            lead = "The stress test recorded " * count_text(length(notes), "note", "notes") * ". The first 8 notes are:";
-        end
-        push!(parts, """<p class="note">$(lead)</p>""");
-
-        # The list stops after the 8th note -
-        push!(parts, """<ul class="notes">""");
-        for k ∈ 1:min(8, length(notes))
-            push!(parts, "<li>" * xml_escape(notes[k]) * "</li>");
-        end
-        push!(parts, "</ul>");
+        push!(parts, run_notes_html("The stress test", notes));
     end
     push!(parts, "</div>");
     return join(parts, "\n");
@@ -1379,8 +1433,9 @@ function margin_html(results::NamedTuple)::String
     settings = results.settings;
     push!(parts, """<section id="margin"><h2>Margin calls</h2>""");
     push!(parts, """<p class="section-lead">A margin call happens when the fund's wealth falls below the maintenance """ *
-        "requirement: " * percent_text(settings.maintenance, 0) * " of the value of its long stock plus " *
-        percent_text(settings.maintenance, 0) * " of the value of its short stock. A fund with leverage above 1.0 " *
+        "requirement: " * percent_text(settings.maintenance, 0) * " of the value of its long stock, plus " *
+        percent_text(settings.maintenance, 0) * " of the value of its short stock, plus the full value of any USDG. " *
+        "A fund with leverage above 1.0 " *
         "borrows on margin and pays " * percent_text(settings.margin_rate, 2) * " a year on the loan. The backtest and " *
         "the stress test fill the margin-call orders at the close of the next trading day, before the fund's own " *
         "orders. These orders sell long shares and buy back short shares, just enough to meet the requirement again, " *
@@ -1768,12 +1823,18 @@ credited.
    the income credited, and the margin interest charged. The tiles read the last row, and the wealth tile also
    reads the first row.
 2. Draw the fund's wealth and Alpaca's equity at each run with `svg_lines`, beside the tiles.
-3. Write one row per order of `fills.csv`: what the ticket asked for, what Alpaca filled, and the status. The label
-   of an order comes from its status and from its filled quantity: Not placed, Not filled (with Alpaca's status, such
-   as expired), Partly filled, or Filled. An order that does not match its ticket gets a second label, Not matched.
-   The summary counts the matched orders that filled in full, in part, or not at all, and the orders that are not
-   matched, so the four counts add up to the orders of the log. Quantities and prices show the decimals they need,
-   such as a fractional quantity of USDG tokens.
+3. Write one row per row of `fills.csv`: what the ticket asked for, what Alpaca filled, and the status. The label
+   of a row comes from the row's own status: Not placed, Filled, Partly filled, or Not filled (with Alpaca's status,
+   such as expired). A replacement order shows the quantity of its ticket order as ordered, so its own status, not
+   its filled quantity, says whether it filled. A row that does not match its ticket gets a second label, Not
+   matched. The limit is the limit of the ticket order, or "market" for a market order. Quantities and prices show
+   the decimals they need, such as a fractional quantity of USDG tokens.
+   The summary counts each ticket order once, with its replacement orders, whose tags add `-1`, `-2`, and so on to the
+   ticket tag (see `ticket_tag`), and with any later row of the same tag. A ticket order with a matched row counts as
+   filled in full, in part, or not at all, by the total that its matched rows filled. A ticket order without a matched
+   row counts as not matched, and so does each order outside the tickets. The four counts add up to the orders of the
+   log. The summary states the rule of the ticket orders, and a second paragraph always states the rule of the
+   replacement orders, so that a ticket order whose only row is a replacement is explained too.
 4. Add up the rows of `ledger.csv` by kind.
 
 ### Course references
@@ -1848,57 +1909,95 @@ function paper_html(results::NamedTuple)::String
         push!(parts, """<p class="empty">The file logs/paper/fills.csv holds no orders yet. The next run of """ *
             """<code>julia --project=. --startup-file=no run.jl paper</code> reads the fills from Alpaca.</p>""");
     else
-        # The counts of the summary: the matched orders that filled in full, in part, or not at all, and the orders
-        # that are not matched -
+        # The ticket order of each row: the ticket tag of a practicum tag, so that a replacement order counts with its
+        # ticket order. Each row outside the tickets is an order of its own -
+        group_names = String[];
+        group_of_row = String[];
+        for k ∈ 1:nrow(fills)
+            tag = string(fills.tag[k]);
+            group = "row " * string(k);
+            if startswith(tag, "prac-")
+                group = ticket_tag(tag);
+            end
+            push!(group_of_row, group);
+            if !(group in group_names)
+                push!(group_names, group);
+            end
+        end
+
+        # The counts of the summary, one count for each ticket order: filled in full, in part, or not at all by its
+        # matched rows, or not matched -
         full = 0;
         partial = 0;
         not_filled = 0;
         unmatched = 0;
-        rows = Vector{String}[];
+        for g ∈ 1:length(group_names)
+            any_matched = false;
+            total_filled = 0.0;
+            ordered = 0.0;
+            for k ∈ 1:nrow(fills)
+                if group_of_row[k] == group_names[g] && fills.matched[k]
+                    any_matched = true;
+                    total_filled = total_filled + Float64(fills.filled[k]);
+                    ordered = Float64(fills.ordered[k]);
+                end
+            end
+            if !any_matched
+                unmatched = unmatched + 1;
+            elseif total_filled <= 0.0
+                not_filled = not_filled + 1;
+            elseif total_filled < ordered
+                partial = partial + 1;
+            else
+                full = full + 1;
+            end
+        end
 
-        # One row per order of fills.csv -
+        # One row per row of fills.csv -
+        rows = Vector{String}[];
         for k ∈ 1:nrow(fills)
             tag = string(fills.tag[k]);
             status = string(fills.status[k]);
             ordered = Float64(fills.ordered[k]);
             filled = Float64(fills.filled[k]);
 
-            # The limit price of the ticket order with the same tag -
+            # The limit price of the ticket order, found by the ticket tag, or market for a market order -
+            base = ticket_tag(tag);
             limit = "";
             for i ∈ 1:nrow(paper.tickets)
-                if paper.tickets.tag[i] == tag && tag != ""
-                    limit = exact_text(paper.tickets.limit_price[i], 2, 4);
+                if paper.tickets.tag[i] == base && tag != ""
+                    if isnan(paper.tickets.limit_price[i])
+                        limit = "market";
+                    else
+                        limit = exact_text(paper.tickets.limit_price[i], 2, 4);
+                    end
                 end
             end
 
-            # The label of the status, from Alpaca's status and the filled quantity -
+            # The label of the row, from the row's own status in fills.csv. The Ordered column of a replacement order
+            # holds the quantity of its ticket order, so the filled quantity alone cannot tell a full fill -
             labels = "";
             if status == "not placed"
                 labels = pill_html("bad", "Not placed");
-            elseif filled <= 0.0
-                labels = pill_html("bad", "Not filled (" * replace(status, "_" => " ") * ")");
-            elseif filled < ordered
+            elseif status == "filled"
+                labels = pill_html("good", "Filled");
+            elseif status == "partially_filled"
                 labels = pill_html("warn", "Partly filled");
             else
-                labels = pill_html("good", "Filled");
+                labels = pill_html("bad", "Not filled (" * replace(status, "_" => " ") * ")");
             end
 
-            # The count of the order: not matched, or matched and filled in full, in part, or not at all -
+            # A row that does not match its ticket order gets a second label -
             if !fills.matched[k]
-                unmatched = unmatched + 1;
                 labels = labels * " " * pill_html("bad", "Not matched");
-            elseif status == "not placed" || filled <= 0.0
-                not_filled = not_filled + 1;
-            elseif filled < ordered
-                partial = partial + 1;
-            else
-                full = full + 1;
             end
 
-            # The tag of an order outside the tickets is empty -
+            # The tag of an order outside the tickets is empty. A replacement order names its ticket order -
             shown_tag = "<code>" * xml_escape(tag) * "</code>";
             if tag == ""
                 shown_tag = "no tag";
+            elseif base != tag
+                shown_tag = shown_tag * " (for <code>" * xml_escape(base) * "</code>)";
             end
             average = "";
             if filled > 0.0
@@ -1909,15 +2008,26 @@ function paper_html(results::NamedTuple)::String
                 exact_text(ordered, 0, 6), exact_text(filled, 0, 6), limit, average, labels]);
         end
 
-        # The four counts add up to the orders of the log -
+        # The four counts add up to the orders of the log. A log with more rows than orders says why -
         unmatched_text = count_text(unmatched, "order is", "orders are");
-        push!(parts, """<p class="note">The file logs/paper/fills.csv holds """ * count_text(nrow(fills), "order", "orders") * ": " *
+        holds_text = count_text(length(group_names), "order", "orders");
+        if length(group_names) < nrow(fills)
+            holds_text = count_text(nrow(fills), "row", "rows") * " for " * holds_text;
+        end
+        summary = "The file logs/paper/fills.csv holds " * holds_text * ": " *
             count_text(full, "matched order", "matched orders") * " filled in full, $(partial) filled in part, " *
-            "$(not_filled) did not fill, and $(unmatched_text) not matched. A matched order has the tag, the symbol, " *
-            "the side, and the quantity of its ticket order. An order is not matched when Alpaca never received it, " *
-            "or when Alpaca's order has no ticket tag or differs from its ticket order in symbol, side, or " *
-            "quantity.</p>");
-        push!(parts, table_html(["Tag", "Date", "Symbol", "Side", "Ordered", "Filled", "Limit (USD)",
+            "$(not_filled) did not fill, and $(unmatched_text) not matched. An order with the tag of its ticket order " *
+            "is matched when it has the symbol, the side, and the quantity of that ticket order. A replacement order " *
+            "matches by the rule in the next paragraph. Every other order is not matched, such as an order that " *
+            "Alpaca never received or an order without a ticket tag.";
+        replacement_rule = "A replacement order, whose tag adds -1, -2, and so on to the tag of its ticket order, " *
+            "shows the ticket's quantity as ordered and counts with that ticket order. A replacement order is matched " *
+            "when it has the symbol and the side of its ticket order, and the ticket order and its replacements " *
+            "together fill no more than the ticket's quantity. Each ticket order counts once, by the total that its " *
+            "matched rows filled.";
+        push!(parts, """<p class="note">""" * summary * "</p>");
+        push!(parts, """<p class="note">""" * replacement_rule * "</p>");
+        push!(parts, table_html(["Tag", "Date", "Symbol", "Side", "Ordered", "Filled", "Ticket limit (USD)",
             "Average fill (USD)", "Status"], [false, false, false, false, true, true, true, true, false], rows));
     end
     push!(parts, "</div>");
@@ -2030,8 +2140,8 @@ function settings_html(results::NamedTuple)::String
     push!(rows, ["First day of the backtest", Dates.format(settings.backtest_start, "yyyy-mm-dd")]);
     push!(rows, ["Margin interest", percent_text(settings.margin_rate, 2) * " a year on the overnight loan, " *
         "charged per calendar day at the rate divided by 360"]);
-    push!(rows, ["Maintenance requirement", percent_text(settings.maintenance, 0) * " of the long stock value and " *
-        percent_text(settings.maintenance, 0) * " of the short stock value"]);
+    push!(rows, ["Maintenance requirement", percent_text(settings.maintenance, 0) * " of the long stock value, plus " *
+        percent_text(settings.maintenance, 0) * " of the short stock value, plus the full value of any USDG"]);
     push!(rows, ["Largest leverage", @sprintf("%.1f", settings.max_leverage) * " times the wealth"]);
     push!(rows, ["USDG reward", percent_text(settings.usdg_rate, 2) * " a year, credited per calendar day at the " *
         "rate divided by 365"]);

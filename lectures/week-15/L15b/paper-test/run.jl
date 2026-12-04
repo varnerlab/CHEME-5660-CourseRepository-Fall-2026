@@ -7,8 +7,9 @@
 #   run_stress_tests   runs both funds on synthetic markets
 #   check_saved_fund   stops when a saved result used other fund settings than config/funds.toml
 #   run_report         builds the HTML report from the available saved results
-#   practicum_main     checks the command and runs the requested step
-#   practicum_run      reads the funds and dispatches a validated command
+#   practicum_main     checks the command and runs the requested step, or the orders command of src/Orders.jl
+#   practicum_run      reads the funds and dispatches a validated command, or sends a ticket already written
+#   practicum_orders   runs the orders command of src/Orders.jl, which Include.jl just loaded
 #
 # Names used in this file:
 #   funds      the two fund settings and the name of the fund to deploy, from load_funds
@@ -19,7 +20,10 @@
 #   Base.invokelatest(f, ...)   calls a function that Include.jl just loaded
 #   try ... finally             cleans up a temporary file even when a write fails
 
-const PRACTICUM_USAGE = "Usage: julia --project=. --startup-file=no run.jl backtest | stress | paper [--send] | report";
+const PRACTICUM_USAGE = "Usage: julia --project=. --startup-file=no run.jl backtest | stress | paper | paper --send | " *
+    "paper --send <ticket> | report\n" *
+    "       julia --project=. --startup-file=no run.jl orders list | orders cancel <tag> | orders cancel all | " *
+    "orders price <tag> <limit price> | orders market <tag>";
 
 """
     save_run_results(path, results)
@@ -234,14 +238,17 @@ The exit status, 0 on success and 1 when the command or run fails.
 
 ### Method
 
-Check the command, load the selected track, and run one step.
+Check the command, load the selected track, and run one step. The paper command takes `--send`, which writes a ticket
+and sends it, or `--send` and the path of a ticket already written, which sends that ticket. The orders command passes
+its words to `orders_main` (src/Orders.jl), which checks them and prints its own usage line.
 
 ### Course references
 
 None.
 """
 function practicum_main(arguments::Vector{String})::Int
-    # The paper command alone accepts --send. --solution selects the local instructor reference -
+    # The paper command alone accepts --send, with or without the path of a ticket. --solution selects the local
+    # instructor reference -
     words = String[];
     for k ∈ 1:length(arguments)
         if arguments[k] != "--solution"
@@ -250,29 +257,40 @@ function practicum_main(arguments::Vector{String})::Int
     end
     valid_mode = length(words) == 1 && words[1] in ("backtest", "stress", "paper", "report");
     send = words == ["paper", "--send"];
-    if !valid_mode && !send
+    ticket = "";
+    if length(words) == 3 && words[1] == "paper" && words[2] == "--send"
+        ticket = words[3];
+    end
+    orders_command = length(words) >= 1 && words[1] == "orders";
+    if !valid_mode && !send && ticket == "" && !orders_command
         println(stderr, PRACTICUM_USAGE);
         return 1;
     end
 
-    # The track is loaded before entering the functions that use it -
+    # The track is loaded before entering the functions that use it. The orders command returns its own status -
+    status = 0;
     try
         include(joinpath(@__DIR__, "Include.jl"));
-        Base.invokelatest(practicum_run, words[1], send);
+        if orders_command
+            status = Base.invokelatest(practicum_orders, words[2:end]);
+        else
+            Base.invokelatest(practicum_run, words[1], send; ticket = ticket);
+        end
     catch err
         println(stderr, sprint(showerror, err));
         return 1;
     end
-    return 0;
+    return status;
 end
 
 """
-    practicum_run(mode, send)
+    practicum_run(mode, send; ticket = "")
 
 ### Arguments
 
 - `mode`: One of `"backtest"`, `"stress"`, `"paper"`, or `"report"`.
 - `send`: Whether the paper step prompts to place each order.
+- `ticket`: The path of a ticket that the paper step already wrote, from `run.jl paper --send <ticket>`, or `""`.
 
 ### Returns
 
@@ -280,13 +298,21 @@ end
 
 ### Method
 
-Read the two funds and dispatch to the requested step.
+Read the two funds and dispatch to the requested step. The paper step gives the order type of `config/funds.toml` to
+`paper_run`. A paper step with a ticket sends that ticket with `send_saved_ticket` (src/Paper.jl), without reading the
+funds and without a new ticket.
 
 ### Course references
 
 None.
 """
-function practicum_run(mode::String, send::Bool)::Nothing
+function practicum_run(mode::String, send::Bool; ticket::String = "")::Nothing
+    # A ticket already written is sent as it is, without a new ticket -
+    if mode == "paper" && ticket != ""
+        send_saved_ticket(ticket);
+        return nothing;
+    end
+
     # All four steps use the selected track's two funds -
     funds = load_funds(joinpath(_ROOT, "config", "funds.toml"), _TRACK);
     if mode == "backtest"
@@ -294,11 +320,35 @@ function practicum_run(mode::String, send::Bool)::Nothing
     elseif mode == "stress"
         println("Wrote ", run_stress_tests(funds, _SETTINGS));
     elseif mode == "paper"
-        paper_run(deployed_fund(funds), _SETTINGS; send = send);
+        paper_run(deployed_fund(funds), _SETTINGS; send = send, order_type = funds.order_type);
     else
         println("Wrote ", run_report(funds, _SETTINGS));
     end
     return nothing;
+end
+
+"""
+    practicum_orders(words)
+
+### Arguments
+
+- `words`: The words of the orders command after `orders`, such as `["cancel", "prac-20261203-02"]`.
+
+### Returns
+
+- `0` when the command ran, and `1` when the command was not valid or a request failed (see `orders_main`).
+
+### Method
+
+Pass the words to `orders_main` (src/Orders.jl). The function `practicum_main` calls this function with
+`Base.invokelatest`, so that the call reads `orders_main` after Include.jl defines it.
+
+### Course references
+
+None.
+"""
+function practicum_orders(words::Vector{String})::Int
+    return orders_main(words);
 end
 
 # Notebook cells call the functions directly after loading Include.jl -

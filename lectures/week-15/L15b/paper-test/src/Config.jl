@@ -683,20 +683,27 @@ Read and check the fund settings file, `config/funds.toml`: your two funds and t
 
 ### Returns
 
-- A NamedTuple `(deploy, funds)`. The `deploy` field is the name of the fund you deploy to the paper test, and the
-  `funds` field is the list of the two funds from `fund_settings`, in alphabetical order of their names.
+- A NamedTuple `(deploy, funds, order_type)`. The `deploy` field is the name of the fund you deploy to the paper test,
+  the `funds` field is the list of the two funds from `fund_settings`, in alphabetical order of their names, and the
+  `order_type` field is `"limit"` or `"market"`, the type of every order on a paper ticket.
 
 ### Errors
 
 - An `ArgumentError` with a one-sentence message when the file is not valid TOML, when `deploy` is missing or does not
-  name one of the funds, when the file does not define two funds, when the two Expert funds of the Expert track have the
-  same `expert_settings`, or when a fund breaks a rule (see `fund_settings`).
+  name one of the funds, when `order_type` is not `"limit"` or `"market"`, when the file does not define two funds,
+  when a menu fund holds no sleeve, when the two menu funds have the same settings, when the two Expert funds of the
+  Expert track have the same `expert_settings`, or when a fund breaks a rule (see `fund_settings`).
 
 ### Method
 
-Parse the TOML file. Every table, such as `[fund_a]`, is a fund. Read each fund with `fund_settings`, checking its
-tickers against `data/universe.csv`, and check that `deploy` names one of the two funds. On the Expert track, the two
-funds run the same `decide` function, so check that their `expert_settings` tables differ.
+Parse the TOML file. The two lines above the first fund are `deploy` and `order_type`. The `order_type` line is
+optional, and a file without it uses limit orders. Every table, such as `[fund_a]`, is a fund. Read each fund with
+`fund_settings`, checking its tickers against `data/universe.csv`, and check that `deploy` names one of the two funds.
+
+A menu fund must hold at least one sleeve: an equity sleeve with an `equity_weight` above 0.0, an option sleeve, or a
+fixed income sleeve with a `fixed_income_weight` above 0.0. The two menu funds must differ in at least one setting, so
+that the two tests compare two funds. On the Expert track, the two funds run the same `decide` function, so check that
+their `expert_settings` tables differ.
 
 ### Course references
 
@@ -724,12 +731,20 @@ function load_funds(path::String, track::String)::NamedTuple
     deploy = file["deploy"];
     check_setting(deploy isa String, "The deploy setting must be the name of a fund in quotes, such as \"fund_a\".");
 
+    # order_type sets the type of every order on a paper ticket. A file without the line uses limit orders -
+    order_type = "limit";
+    if haskey(file, "order_type")
+        order_type = file["order_type"];
+        check_setting(order_type == "limit" || order_type == "market",
+            "The order_type setting must be \"limit\" or \"market\", in quotes, on its own line under the deploy line.");
+    end
+
     # Every other entry is a fund table, read in alphabetical order of the names -
     universe = load_universe(joinpath(_ROOT, "data", "universe.csv"));
     funds = NamedTuple[];
     names = sort(collect(keys(file)));
     for k ∈ 1:length(names)
-        if names[k] == "deploy"
+        if names[k] == "deploy" || names[k] == "order_type"
             continue;
         end
         check_setting(file[names[k]] isa Dict,
@@ -742,14 +757,44 @@ function load_funds(path::String, track::String)::NamedTuple
     check_setting(deploy == funds[1].name || deploy == funds[2].name,
         "deploy = \"$(deploy)\" must name one of the two funds, $(funds[1].name) or $(funds[2].name).");
 
+    # A menu fund holds at least one sleeve: an equity sleeve with money in it, an option sleeve, or a fixed income
+    # sleeve with money in it -
+    for k ∈ 1:length(funds)
+        fund = funds[k];
+        if fund.design == "menu"
+            has_equity = fund.equity != "none" && fund.equity_weight > 0.0;
+            has_options = fund.options != "none";
+            has_fixed_income = fund.fixed_income_weight > 0.0;
+            check_setting(has_equity || has_options || has_fixed_income,
+                "The fund $(fund.name) holds no sleeve, so it holds only cash. Give it an equity sleeve with an equity_weight above 0.0, an option sleeve, or a fixed_income_weight above 0.0.");
+        end
+    end
+
+    # The two menu funds must differ in at least one setting, so that the backtest and the stress test compare two
+    # funds. The names of the funds do not count -
+    if funds[1].design == "menu" && funds[2].design == "menu"
+        same_settings = true;
+        setting_names = keys(funds[1]);
+        for k ∈ 1:length(setting_names)
+            if setting_names[k] == :name
+                continue;
+            end
+            if !isequal(funds[1][setting_names[k]], funds[2][setting_names[k]])
+                same_settings = false;
+            end
+        end
+        check_setting(!same_settings,
+            "The funds $(funds[1].name) and $(funds[2].name) have the same settings, and the two funds must differ in at least one setting. Change a setting of $(funds[2].name).");
+    end
+
     # The two Expert funds run one decide function, so their expert_settings must differ in at least one setting -
     if track == "expert"
         check_setting(!isequal(funds[1].expert_settings, funds[2].expert_settings),
             "The Expert funds $(funds[1].name) and $(funds[2].name) have the same expert_settings, and the two funds must differ in at least one setting. Change a value under [$(funds[2].name).expert_settings].");
     end
 
-    # Return the fund to deploy and the two funds -
-    return (deploy = deploy, funds = funds);
+    # Return the fund to deploy, the two funds, and the type of the paper orders -
+    return (deploy = deploy, funds = funds, order_type = order_type);
 end
 
 """

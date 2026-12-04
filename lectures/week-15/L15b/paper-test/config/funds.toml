@@ -4,7 +4,14 @@
 # shares, with strikes 10% from the close. Fund B holds the same shares with no collar.
 
 # The name of the fund you deploy to the paper test: "fund_a" or "fund_b".
+# Keep this line and the order_type line above the first fund.
 deploy = "fund_a"
+
+# The type of every order on a paper ticket: "limit" or "market". A file without this line uses "limit".
+# A limit order fills only at its limit price or better. Step 5 of "Set up your paper account" in PAPER-TRADING.md
+# gives the limit price of each kind of order. A market order fills at the best price available when the order
+# reaches the market.
+order_type = "limit"
 
 # Fund A: SPY, SMCI, INTC, and TLT, with a collar on the SMCI and the INTC shares.
 [fund_a]

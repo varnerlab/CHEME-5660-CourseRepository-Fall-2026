@@ -19,6 +19,11 @@ include(joinpath(@__DIR__, "Include.jl"));
 # trading endpoint -
 configuration = load_server_configuration(credentials_path(ALPACA_MCP_ROOT); refuse_inside = dirname(ALPACA_MCP_ROOT));
 
+# the order tools add a row to logs/paper/sent.csv in the practicum folder for each order whose client order id starts
+# with prac-. The path comes from this file's folder, so it is the same whether the host starts the server from the
+# practicum folder or from alpaca-mcp/. A practicum folder without logs/paper gets no rows -
+configuration["sent_log"] = AlpacaMCP.sent_log_path(ALPACA_MCP_ROOT);
+
 # build the server, and run its loop until the client closes the connection -
 server = build_alpaca_server(configuration);
 serve(server; input = stdin, output = stdout);

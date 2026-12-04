@@ -7,82 +7,106 @@
 # the paper account, asks the fund for its orders, and writes the orders to a ticket. A ticket is two files in
 # logs/paper: a TOML file that the sender reads, and a Markdown file that an AI assistant reads to place the orders
 # through the MCP server in alpaca-mcp/. Each order carries a tag, such as prac-20261130-01, that Alpaca stores as the
-# order's client_order_id, so that the next run can match each fill to its order. run.jl paper --send sends the
-# ticket through Alpaca.jl instead, and asks y/n before each order.
+# order's client_order_id, so that the next run can match each fill to its order. run.jl paper --send writes the
+# ticket and sends it through Alpaca.jl instead, and run.jl paper --send logs/paper/ticket-YYYY-MM-DD.md sends a ticket
+# already written. Both ask y/n before each order. Every date in logs/paper is a New York date.
 #
 # The logs in logs/paper: fills.csv holds one row for each order (date, tag, symbol, side, ordered, filled,
 # average_price, status, matched), ledger.csv one row for each payment (date, kind, symbol, amount), books.csv one row
-# for each run (date, alpaca_equity, income, interest, fund_value), and state.toml the fund's state between runs, with
-# the Julia type of each entry.
+# for each run (date, alpaca_equity, income, interest, fund_value), sent.csv one row for each practicum order that a
+# command or the AI assistant sent, skipped, canceled, or that Alpaca refused (date, time, tag, symbol, side, qty,
+# type, limit_price, route, status, message), and state.toml the fund's state between runs, with the Julia type of
+# each entry and the state before the first run of the day.
 #
 # The file reads from top to bottom:
 #   1. PaperRequestError   the error of a call to Alpaca that failed, without your keys
 #   2. Base.show           shows an Alpaca client without its keys
 #   3. alpaca_call         runs one call of Alpaca.jl, and replaces any error with a PaperRequestError
 #   4. inside_folder       checks whether a path is inside a folder
-#   5. paper_client        the Alpaca client of the paper account, from the credentials file outside this folder
-#   6. occ_symbol          the contract symbol of an option leg, such as AAPL261218C00250000
-#   7. parse_occ           the root, kind, strike, and expiration of a contract symbol
-#   8. listed_rows         the rows of a chain that hold a tradable contract of a leg's underlying and kind
-#   9. snap_leg            moves an option leg to the nearest listed contract
-#  10. snap_orders         snaps every leg of the option orders to the contracts Alpaca lists
-#  11. view_tickers        the fund's tickers, plus SPY, TLT, SGOV, and USDG
-#  12. latest_trade_date   the New York date of SPY's latest trade, which is today in the paper view
-#  13. weekly_expirations  the last listed expiration of each week
-#  14. history_dates       the trading days of the history of today's paper view
-#  15. splice_view         builds today's market view from the stored prices and the tables Alpaca returned
-#  16. stock_request       reads one table of stock data from Alpaca: the latest trades or the daily bars
-#  17. stock_data          reads the trades or the bars of many tickers, and leaves out a ticker Alpaca refuses
-#  18. tickers_with_bars   the tickers whose bars can be joined to the stored prices
-#  19. required_tickers    the tickers the paper view cannot leave out: SPY, the fund's, and the held ones
-#  20. paper_estimates!    the updated estimates of today's view, which continue the six sums of the last run
-#  21. needed_text         the start of the message when the view has no data for a ticker it needs
-#  22. paper_view          reads the live prices from Alpaca and builds today's market view
-#  23. alpaca_book         builds the books from Alpaca's account and positions tables and the ledger
-#  24. paper_book          reads the account and the positions from Alpaca and builds the books
-#  25. quote_table         the bid and the ask of each stock and option contract of a ticket
-#  26. ticket_quotes       reads the quotes of the orders from Alpaca
-#  27. quote_mid           the middle of the bid and the ask of one symbol
-#  28. round_tick          rounds a price to the nearest multiple of a price step
-#  29. option_tick         the price step of one option contract: USD 0.01, 0.05, or 0.10
-#  30. limit_price         the limit price of one order: the mid of its quote, or the net mid of its legs
-#  31. whole_share_orders  rounds the stock and USDG orders to whole shares and whole tokens
-#  32. leg_intent          whether an option leg opens a position or closes one
-#  33. split_mixed_orders  splits a structure that closes some positions and opens others into two orders
-#  34. next_ticket         the number and the file paths of the next ticket of a day
-#  35. ticket_entry        one order of the ticket, with its tag, its limit price, and its MCP tool
-#  36. entry_summary       one line that says what an order of the ticket trades
-#  37. order_arguments     the arguments of one order for its MCP tool, as JSON text
-#  38. ticket_markdown     the text of the Markdown file of a ticket
-#  39. write_ticket        writes the ticket: the TOML file and the Markdown file
-#  40. send_order          sends one order of the ticket through Alpaca.jl
-#  41. send_ticket         sends the orders of a ticket, with a y/n prompt for each
-#  42. read_log            reads one log of the paper test, such as fills.csv
-#  43. append_log          adds rows at the end of one log
-#  44. ticket_orders       the orders of every ticket in a folder, in Alpaca's units
-#  45. alpaca_orders       one row for each order in Alpaca's orders table, with the legs joined
-#  46. orders_with_legs    puts the legs of each multi-leg order under the order, when the list left them out
-#  47. fill_status         the status of one order in the fills log, such as "partially_filled"
-#  48. leg_pairs           the legs of an order as symbol and side pairs, in alphabetical order
-#  49. reconcile!          matches Alpaca's orders to the tickets by tag, and cancels the open practicum orders
-#  50. last_run_date       the date of the last run, from books.csv
-#  51. distribution_rows   the ledger rows of the cash dividends on the positions the fund holds
-#  52. interest_dates      the days on which Alpaca charged interest
-#  53. dividend_payments   the dividends Alpaca paid or charged itself, from its DIV activities
-#  54. paid_distributions  the distributions of the ledger that a DIV activity paid
-#  55. distribution_guard  drops or reverses a distribution that Alpaca paid itself
-#  56. interest_reversal_rows reverses the margin interest of the days an INT activity covers
-#  57. daily_rows          the ledger rows of the USDG reward and of margin interest, one for each day
-#  58. update_ledger!      books the income and the interest since the last run into ledger.csv
-#  59. usd_text            writes an amount in USD with commas, such as 98,900.00
-#  60. fresh_account_check checks that the paper account is fresh before the first run
-#  61. weekly_options_check checks that each ticker of a wheel fund lists weekly options
-#  62. drop_unheld_calls   leaves out each call sale that the shares the account holds do not cover yet
-#  63. state_types         the Julia types the state file can hold, by name
-#  64. load_state          reads the fund's state from the last run, each entry in its own type
-#  65. check_state         checks that the state file can hold each entry of the fund's state
-#  66. save_state          writes the fund's state for the next run
-#  67. paper_run           runs one day of the paper test
+#   5. new_york_time       converts a time in UTC to the time in New York
+#   6. new_york_now        the time in New York now, from the computer's clock in UTC
+#   7. new_york_today      today's date in New York, the date of every run of the paper test
+#   8. paper_client        the Alpaca client of the paper account, from the credentials file outside this folder
+#   9. occ_symbol          the contract symbol of an option leg, such as AAPL261218C00250000
+#  10. parse_occ           the root, kind, strike, and expiration of a contract symbol
+#  11. listed_rows         the rows of a chain that hold a tradable contract of a leg's underlying and kind
+#  12. snap_leg            moves an option leg to the nearest listed contract
+#  13. snap_orders         snaps every leg of the option orders to the contracts Alpaca lists
+#  14. view_tickers        the fund's tickers, plus SPY, TLT, SGOV, and USDG
+#  15. latest_trade_date   the New York date of SPY's latest trade, which is today in the paper view
+#  16. weekly_expirations  the last listed expiration of each week
+#  17. history_dates       the trading days of the history of today's paper view
+#  18. splice_view         builds today's market view from the stored prices and the tables Alpaca returned
+#  19. stock_request       reads one table of stock data from Alpaca: the latest trades or the daily bars
+#  20. stock_data          reads the trades or the bars of many tickers, and leaves out a ticker Alpaca refuses
+#  21. tickers_with_bars   the tickers whose bars can be joined to the stored prices
+#  22. required_tickers    the tickers the paper view cannot leave out: SPY, the fund's, and the held ones
+#  23. paper_estimates!    the updated estimates of today's view, which continue the six sums of the last run
+#  24. needed_text         the start of the message when the view has no data for a ticker it needs
+#  25. paper_view          reads the live prices from Alpaca and builds today's market view
+#  26. alpaca_book         builds the books from Alpaca's account and positions tables and the ledger
+#  27. paper_book          reads the account and the positions from Alpaca and builds the books
+#  28. quote_table         the bid and the ask of each stock and option contract of a ticket
+#  29. ticket_quotes       reads the quotes of the orders from Alpaca
+#  30. quote_mid           the middle of the bid and the ask of one symbol
+#  31. round_tick          rounds a price to the nearest multiple of a price step
+#  32. option_tick         the price step of one option contract: USD 0.01, 0.05, or 0.10
+#  33. limit_price         the limit price of one order: the mid of its quote, or the net mid of its legs
+#  34. whole_share_orders  rounds the stock and USDG orders to whole shares and whole tokens
+#  35. leg_intent          whether an option leg opens a position or closes one
+#  36. split_mixed_orders  splits a structure that closes some positions and opens others into two orders
+#  37. next_ticket         the number and the file paths of the next ticket of a day
+#  38. ticket_tag          the tag of the ticket order of an order: prac-20261203-02 for its replacement
+#                          prac-20261203-02-1
+#  39. replacement_number  the number K of a replacement tag, such as 1 for prac-20261203-02-1
+#  40. next_replacement_tag the tag of a new order that replaces a ticket order, with the next number not in use
+#  41. ticket_entry        one order of the ticket, with its tag, its type, its limit price, and its MCP tool
+#  42. entry_summary       one line that says what an order of the ticket trades
+#  43. order_arguments     the arguments of one order for its MCP tool, as JSON text
+#  44. ticket_markdown     the text of the Markdown file of a ticket
+#  45. write_whole_file    writes a file through a temporary file, so that no run reads it partly written
+#  46. write_ticket        writes the ticket: the TOML file and the Markdown file
+#  47. send_order          sends one order of the ticket through Alpaca.jl
+#  48. answer_is_yes       asks a question in the terminal, and reads a y or n answer
+#  49. record_sent         adds one row to sent.csv, the record of each practicum order sent, skipped, canceled, or
+#                          refused
+#  50. record_sent_entry   adds the row of one ticket order to sent.csv
+#  51. send_ticket         sends the orders of a ticket, with a y/n prompt for each, and records each one in sent.csv
+#  52. newest_ticket       the newest ticket in a folder
+#  53. send_saved_ticket   sends a ticket that run.jl paper already wrote: run.jl paper --send <ticket>
+#  54. read_log            reads one log of the paper test, such as fills.csv
+#  55. append_log          adds rows at the end of one log
+#  56. ticket_orders       the orders of every ticket in a folder, in Alpaca's units
+#  57. alpaca_orders       one row for each order in Alpaca's orders table, with the legs joined
+#  58. orders_with_legs    puts the legs of each multi-leg order under the order, when the list left them out
+#  59. fill_status         the status of one order in the fills log, such as "partially_filled"
+#  60. leg_pairs           the legs of an order as symbol and side pairs, in alphabetical order
+#  61. wait_for_cancels    waits up to 20 seconds for Alpaca to finish the cancels of some orders
+#  62. reconcile!          matches Alpaca's orders and their replacements to the tickets by tag, and cancels the open
+#                          practicum orders
+#  63. last_run_date       the date of the last run, from books.csv
+#  64. distribution_rows   the ledger rows of the cash dividends on the positions the fund holds
+#  65. interest_dates      the days on which Alpaca charged interest
+#  66. dividend_payments   the dividends Alpaca paid or charged itself, from its DIV activities
+#  67. paid_distributions  the distributions of the ledger that a DIV activity paid
+#  68. distribution_guard  drops or reverses a distribution that Alpaca paid itself
+#  69. interest_reversal_rows reverses the margin interest of the days an INT activity covers
+#  70. daily_rows          the ledger rows of the USDG reward and of margin interest, one for each day
+#  71. update_ledger!      books the income and the interest since the last run into ledger.csv
+#  72. usd_text            writes an amount in USD with commas, such as 98,900.00
+#  73. fresh_account_check checks that the paper account is fresh before the first run
+#  74. held_tickers_check  checks that the universe holds every stock, ETF, and option underlying the account holds
+#  75. unfinished_cancels_check stops the run while a practicum order of an earlier ticket is still open
+#  76. earlier_release_ticket today's ticket, when a completed run of the earlier release wrote it
+#  77. weekly_options_check checks that each ticker of a wheel fund lists weekly options
+#  78. drop_unheld_calls   leaves out each call sale that the shares the account holds do not cover yet
+#  79. state_types         the Julia types the state file can hold, by name
+#  80. typed_state_entries converts the entries of a state that TOML read back to the Julia type of each entry
+#  81. load_state          reads the fund's state from the last run, each entry in its own type
+#  82. load_day_start      reads the fund's state as it was before the first run of the last run's date
+#  83. check_state         checks that the state file can hold each entry of the fund's state
+#  84. save_state          writes the fund's state, and its state before the day's first run, for the next run
+#  85. paper_run           runs one day of the paper test
 #
 # Names used in this file, with their units:
 #   PAPER_ENDPOINT  String        the address of Alpaca's paper trading API, the only endpoint the paper test uses
@@ -206,7 +230,8 @@
 #   zeros(Int, n)                   a list of n whole-number zeros
 #   searchsortedlast(dates, day)    the position of the last date on or before day in the sorted list
 #   searchsortedfirst(dates, day)   the position of the first date on or after day in the sorted list
-#   mktemp(dir)                    the path and open stream of a new temporary file in dir
+#   mv(from, to; force = true)      moves a file, and replaces a file already at to
+#   getpid(), time_ns()             the number of this Julia process, and a clock in nanoseconds
 
 # Alpaca.jl talks to the paper account. The other packages read and write the tables, the dates, the ticket, and the
 # logs -
@@ -229,6 +254,8 @@ hold your keys.
 
 - `status::Int`: The HTTP status of Alpaca's answer, such as `401`, or `0` when no answer arrived.
 - `msg::String`: What the call asked for, why it failed, and how to retry.
+- `reason::String`: The message that Alpaca wrote in its answer, such as `"client_order_id must be unique"`, or `""`
+  when Alpaca's answer had none. The file `logs/paper/sent.csv` records it for an order that Alpaca refused.
 
 ### Method
 
@@ -238,6 +265,7 @@ shows the request that it sent, and the headers of that request hold your key an
 struct PaperRequestError <: Exception
     status::Int
     msg::String
+    reason::String
 end
 
 """
@@ -406,7 +434,7 @@ function alpaca_call(action::Function, request::String, arguments...; options...
         text = text * " Alpaca says: $(alpaca_message).";
     end
     text = text * " " * advice;
-    throw(PaperRequestError(status, text));
+    throw(PaperRequestError(status, text, alpaca_message));
 end
 
 """
@@ -454,6 +482,98 @@ function inside_folder(path::String, folder::String)::Bool
 end
 
 """
+    new_york_time(utc::DateTime) -> DateTime
+
+Convert a time in UTC to the time in New York.
+
+### Arguments
+
+- `utc`: A time in UTC, such as the time of an order that Alpaca received.
+
+### Returns
+
+- The time in New York: 5 hours earlier than UTC, or 4 hours earlier during daylight time.
+
+### Method
+
+Daylight time starts at 2:00 AM local time on the second Sunday of March, which is 7:00 UTC, and ends at 2:00 AM local
+time on the first Sunday of November, which is 6:00 UTC. The first Sunday on or after a date is that date plus
+`mod(7 - dayofweek(date), 7)` days, because `dayofweek` gives 7 for a Sunday.
+
+### Course references
+
+None. This function converts a time and uses no method from the lectures.
+"""
+function new_york_time(utc::DateTime)::DateTime
+
+    # The second Sunday of March and the first Sunday of November of the year -
+    this_year = Dates.year(utc);
+    march_first = Date(this_year, 3, 1);
+    march_sunday = march_first + Day(mod(7 - dayofweek(march_first), 7)) + Day(7);
+    november_first = Date(this_year, 11, 1);
+    november_sunday = november_first + Day(mod(7 - dayofweek(november_first), 7));
+
+    # Daylight time runs from 7:00 UTC on the March Sunday to 6:00 UTC on the November Sunday -
+    daylight_start = DateTime(march_sunday) + Hour(7);
+    daylight_end = DateTime(november_sunday) + Hour(6);
+    if utc >= daylight_start && utc < daylight_end
+        return utc - Hour(4);
+    end
+    return utc - Hour(5);
+end
+
+"""
+    new_york_now() -> DateTime
+
+Read the time in New York now, from the computer's clock in UTC.
+
+### Arguments
+
+None.
+
+### Returns
+
+- The time in New York now (see `new_york_time`).
+
+### Method
+
+Read the clock in UTC with `Dates.now(Dates.UTC)`, which does not depend on the time zone of the computer, and convert
+it with `new_york_time`.
+
+### Course references
+
+None. This function reads the clock and uses no method from the lectures.
+"""
+function new_york_now()::DateTime
+    return new_york_time(Dates.now(Dates.UTC));
+end
+
+"""
+    new_york_today() -> Date
+
+Read today's date in New York, the date of every run of the paper test.
+
+### Arguments
+
+None.
+
+### Returns
+
+- Today's date in New York, so that a computer in another time zone gets the same date as a computer in Ithaca.
+
+### Method
+
+Take the date of `new_york_now`.
+
+### Course references
+
+None. This function reads the clock and uses no method from the lectures.
+"""
+function new_york_today()::Date
+    return Date(new_york_now());
+end
+
+"""
     paper_client() -> AlpacaClient
 
 Open the Alpaca client of your paper account, from the credentials file outside the practicum folder.
@@ -461,7 +581,7 @@ Open the Alpaca client of your paper account, from the credentials file outside 
 ### Arguments
 
 - None. The function reads the path of the credentials file from the environment variable `ALPACA_CREDENTIALS`, or
-  uses `~/.alpaca/apidata.toml` when the variable is not set.
+  uses `~/.alpaca/apidata.toml` when the variable is not set or is empty, as the MCP server in `alpaca-mcp/` does.
 
 ### Returns
 
@@ -488,8 +608,14 @@ None. This function opens the connection to the broker and uses no method from t
 """
 function paper_client()::AlpacaClient
 
-    # The credentials path: the environment variable ALPACA_CREDENTIALS, or the default file in the home folder -
-    path = expanduser(get(ENV, "ALPACA_CREDENTIALS", joinpath(homedir(), ".alpaca", "apidata.toml")));
+    # The credentials path: the environment variable ALPACA_CREDENTIALS, or the default file in the home folder when
+    # the variable is not set or is empty. The file .mcp.json passes an unset variable to the MCP server as an empty
+    # value, and the server then reads the default file too -
+    path = get(ENV, "ALPACA_CREDENTIALS", "");
+    if path == ""
+        path = joinpath(homedir(), ".alpaca", "apidata.toml");
+    end
+    path = expanduser(path);
 
     # The keys must never be inside the practicum folder -
     if inside_folder(path, _ROOT)
@@ -893,13 +1019,15 @@ function view_tickers(tickers::Vector{String})::Vector{String}
 end
 
 """
-    latest_trade_date(trades::DataFrame) -> Date
+    latest_trade_date(trades::DataFrame; command::String = "julia --project=. --startup-file=no run.jl paper") -> Date
 
 Find the New York date of SPY's latest trade, which is today in the paper view.
 
 ### Arguments
 
 - `trades`: The latest trades, from `MyStockLatestTradesEndpointModel`, with the columns `symbol` and `timestamp` (UTC).
+- `command`: The full command that you ran, for the message without a trade of SPY. The default is the paper
+  command, and `send_saved_ticket` gives `run.jl paper --send` with the path of the ticket.
 
 ### Returns
 
@@ -907,18 +1035,18 @@ Find the New York date of SPY's latest trade, which is today in the paper view.
 
 ### Errors
 
-- An `ArgumentError` when the table has no trade of SPY.
+- An `ArgumentError` when the table has no trade of SPY. The message says to run `command` again during market
+  hours.
 
 ### Method
 
-New York is 4 or 5 hours behind UTC, and the trades of a trading day fall between 4 AM and 8 PM New York time, so the
-UTC time 5 hours earlier falls on the New York date of the trade.
+Convert the UTC time of the trade to New York time with `new_york_time`, and take its date.
 
 ### Course references
 
 None. This function reads a date and uses no method from the lectures.
 """
-function latest_trade_date(trades::DataFrame)::Date
+function latest_trade_date(trades::DataFrame; command::String = "julia --project=. --startup-file=no run.jl paper")::Date
 
     # Find SPY's latest trade -
     row = 0;
@@ -928,11 +1056,12 @@ function latest_trade_date(trades::DataFrame)::Date
         end
     end
     if row == 0
-        throw(ArgumentError("Alpaca returned no latest trade of SPY, so the paper view has no date."));
+        throw(ArgumentError("Alpaca returned no latest trade of SPY, so the paper command cannot date the ticket. Run " *
+            "$(command) again during market hours, after 10:00 AM ET."));
     end
 
-    # The UTC time 5 hours earlier falls on the New York date of the trade -
-    return Date(trades.timestamp[row] - Hour(5));
+    # The New York date of the trade -
+    return Date(new_york_time(trades.timestamp[row]));
 end
 
 """
@@ -1766,7 +1895,7 @@ function paper_view(client::AlpacaClient, settings::NamedTuple, estimates_mode::
     traded = Set{String}();
     for k ∈ 1:nrow(trades)
         if !ismissing(trades.symbol[k]) && !ismissing(trades.price[k]) && !ismissing(trades.timestamp[k]) &&
-            isfinite(trades.price[k]) && trades.price[k] > 0.0 && Date(trades.timestamp[k] - Hour(5)) == view_date
+            isfinite(trades.price[k]) && trades.price[k] > 0.0 && Date(new_york_time(trades.timestamp[k])) == view_date
             push!(traded, String(trades.symbol[k]));
         end
     end
@@ -2603,9 +2732,111 @@ function next_ticket(dir::String, date::Date)::NamedTuple
 end
 
 """
-    ticket_entry(order::Order, tag::String, book::Book, quotes::DataFrame) -> Tuple{Dict{String,Any},String}
+    ticket_tag(tag::String) -> String
 
-Build one order of the ticket: its tag, its quantity, its limit price, its time in force, and its MCP tool.
+Find the tag of the ticket order that an order belongs to.
+
+### Arguments
+
+- `tag`: The tag of an order, its `client_order_id`, such as `"prac-20261203-02"` or `"prac-20261203-02-1"`.
+
+### Returns
+
+- The ticket tag: `"prac-20261203-02"` for the replacement order `"prac-20261203-02-1"`, and any other tag unchanged.
+
+### Method
+
+A ticket tag matches `prac-`, eight digits, `-`, and two or more digits. A replacement order, sent by `run.jl orders`
+or by the AI assistant in place of a ticket order, adds `-K` to the ticket tag, with K = 1, 2, and so on. The regular
+expression `^(prac-\\d{8}-\\d{2,})-\\d+\$` matches a replacement tag, and its first capture is the ticket tag.
+
+### Course references
+
+None. This function reads a tag and uses no method from the lectures.
+"""
+function ticket_tag(tag::String)::String
+
+    # A replacement tag has -K after the ticket tag -
+    found = match(r"^(prac-\d{8}-\d{2,})-\d+$", tag);
+    if isnothing(found)
+        return tag;
+    end
+    return String(found.captures[1]);
+end
+
+"""
+    replacement_number(tag::String) -> Int
+
+Find the number K of a replacement tag, such as `1` for `"prac-20261203-02-1"`.
+
+### Arguments
+
+- `tag`: The tag of an order.
+
+### Returns
+
+- The number K of a replacement tag `<ticket tag>-K`, or `0` for a ticket tag or any other tag.
+
+### Method
+
+Compare the tag with its ticket tag from `ticket_tag`. A replacement tag ends with `-K` after the ticket tag.
+
+### Course references
+
+None. This function reads a tag and uses no method from the lectures.
+"""
+function replacement_number(tag::String)::Int
+
+    # A ticket tag, or a tag outside the practicum, has no number -
+    base = ticket_tag(tag);
+    if base == tag
+        return 0;
+    end
+    return parse(Int, tag[(length(base) + 2):end]);
+end
+
+"""
+    next_replacement_tag(tag::String, used::Vector{String}) -> String
+
+Make the tag of a new order that replaces a ticket order or one of its replacements.
+
+### Arguments
+
+- `tag`: The tag of the order that the new order replaces, such as `"prac-20261203-02"` or `"prac-20261203-02-1"`.
+- `used`: Every tag that Alpaca or `sent.csv` already holds.
+
+### Returns
+
+- The ticket tag with the next number K that is not in use: `"prac-20261203-02-1"` when no replacement exists, and
+  `"prac-20261203-02-3"` when `"prac-20261203-02-1"` and `"prac-20261203-02-2"` are in use.
+
+### Method
+
+Alpaca refuses a `client_order_id` that it has seen before, so the new tag takes one more than the largest K among the
+used tags of the same ticket order (see `ticket_tag` and `replacement_number`).
+
+### Course references
+
+None. This function writes a tag and uses no method from the lectures.
+"""
+function next_replacement_tag(tag::String, used::Vector{String})::String
+
+    # The largest number K of the ticket order's replacements in use -
+    base = ticket_tag(tag);
+    largest = replacement_number(tag);
+    for k ∈ 1:length(used)
+        if ticket_tag(used[k]) == base && replacement_number(used[k]) > largest
+            largest = replacement_number(used[k]);
+        end
+    end
+    return base * "-" * string(largest + 1);
+end
+
+"""
+    ticket_entry(order::Order, tag::String, book::Book, quotes::DataFrame;
+        order_type::String = "limit") -> Tuple{Dict{String,Any},String}
+
+Build one order of the ticket: its tag, its quantity, its type, its limit price, its time in force, and its MCP tool.
 
 ### Arguments
 
@@ -2614,22 +2845,25 @@ Build one order of the ticket: its tag, its quantity, its limit price, its time 
 - `tag`: The tag of the order, `prac-YYYYMMDD-NN`.
 - `book`: The fund's books, to decide whether the option legs open or close positions.
 - `quotes`: The table of `quote_table`.
+- `order_type`: `"limit"` (the default) or `"market"`, from the `order_type` line of `config/funds.toml`.
 
 ### Returns
 
 - A tuple `(entry, note)`. The `entry` table holds the fields `tag`, `asset`, `symbol`, `side`, `qty`, `type`
-  (`"limit"`), `limit_price`, `time_in_force`, `tool`, and `reason`, and for an option order also `legs` (each with
-  `symbol`, `side`, and `ratio`) and `intent`. The `note` value is `""`. An order that cannot be priced gives an empty
-  `entry` and a note that says why the ticket leaves it out.
+  (`"limit"` or `"market"`), `time_in_force`, `tool`, and `reason`, the field `limit_price` for a limit order, and for
+  an option order also `legs` (each with `symbol`, `side`, and `ratio`) and `intent`. A market order has no
+  `limit_price`. The `note` value is `""`. An order without a quote gives an empty `entry` and a note that says why the
+  ticket leaves it out.
 
 ### Errors
 
-- An `ArgumentError` when the legs of an option order open some positions and close others. Split such an order
-  with `split_mixed_orders` first.
+- An `ArgumentError` when `order_type` is not `"limit"` or `"market"`, and when the legs of an option order open some
+  positions and close others. Split such an order with `split_mixed_orders` first.
 
 ### Method
 
-1. The limit price comes from `limit_price`. A whole quantity is written as a whole number, such as `12`.
+1. The limit price comes from `limit_price`. A market order also needs a quote, so that the ticket never sends an
+   order for a contract that has no bid or ask. A whole quantity is written as a whole number, such as `12`.
 2. A stock or ETF order uses the MCP tool `submit_order` with `time_in_force = "day"`. A USDG order uses
    `submit_crypto_order` with `"gtc"`, because Alpaca accepts only `gtc` and `ioc` for crypto.
 3. An option order uses `"day"` and the MCP tool `submit_option_order`, whether its legs open or close positions.
@@ -2639,7 +2873,13 @@ Build one order of the ticket: its tag, its quantity, its limit price, its time 
 
 None. This function writes an order for the broker and uses no method from the lectures.
 """
-function ticket_entry(order::Order, tag::String, book::Book, quotes::DataFrame)::Tuple{Dict{String,Any},String}
+function ticket_entry(order::Order, tag::String, book::Book, quotes::DataFrame;
+    order_type::String = "limit")::Tuple{Dict{String,Any},String}
+
+    # The type of every order of a ticket is limit or market -
+    if order_type != "limit" && order_type != "market"
+        throw(ArgumentError("The order type must be \"limit\" or \"market\", not \"$(order_type)\"."));
+    end
 
     # The limit price. An order without a quote cannot be priced -
     price = limit_price(order, quotes);
@@ -2669,8 +2909,10 @@ function ticket_entry(order::Order, tag::String, book::Book, quotes::DataFrame):
     entry["symbol"] = order.symbol;
     entry["side"] = String(order.side);
     entry["qty"] = quantity;
-    entry["type"] = "limit";
-    entry["limit_price"] = price;
+    entry["type"] = order_type;
+    if order_type == "limit"
+        entry["limit_price"] = price;
+    end
     entry["reason"] = order.reason;
 
     # A stock or ETF order -
@@ -2726,13 +2968,15 @@ Write one line that says what an order of the ticket trades.
 - A line such as `"buy 12 shares of SPY at a limit of 716.89"`, `"buy 10 USDG at a limit of 1.0000"`,
   `"sell 1 SPY put contract (strike 575.0, expiration 2026-12-18) at a limit of 1.11"`, or
   `"2 structures: sell 1 AAPL call (strike 355.0, expiration 2026-12-18), buy 1 AAPL call (strike 360.0, expiration
-  2026-12-18) at a net limit of -2.84"`.
+  2026-12-18) at a net limit of -2.84"`. A market order ends with `"at market"` in place of its limit, such as
+  `"buy 12 shares of SPY at market"`.
 
 ### Method
 
 Write the side, the quantity, and the symbol of a stock or USDG order. For an option order of one leg, write the side,
 the number of contracts, and the contract, read from its contract symbol with `parse_occ`. For an option order of two
 to four legs, write the number of structures, then the side, the contracts per structure, and the contract of each leg.
+A ticket entry without a `type`, from an earlier release, is a limit order.
 
 ### Course references
 
@@ -2740,19 +2984,33 @@ None. This function writes a line of text and uses no method from the lectures.
 """
 function entry_summary(entry::Dict{String,Any})::String
 
+    # The price part of the line: the limit of a limit order, or "at market" -
+    is_market = get(entry, "type", "limit") == "market";
+    price_text = "";
+    if !is_market
+        if entry["asset"] == "crypto"
+            price_text = @sprintf("%.4f", entry["limit_price"]);
+        else
+            price_text = @sprintf("%.2f", entry["limit_price"]);
+        end
+    end
+    limit_text = " at market";
+    if !is_market
+        limit_text = " at a limit of " * price_text;
+    end
+
     # A stock or ETF order -
     if entry["asset"] == "stock"
         unit = "shares";
         if entry["qty"] == 1
             unit = "share";
         end
-        return "$(entry["side"]) $(entry["qty"]) $(unit) of $(entry["symbol"]) at a limit of " *
-            @sprintf("%.2f", entry["limit_price"]);
+        return "$(entry["side"]) $(entry["qty"]) $(unit) of $(entry["symbol"])" * limit_text;
     end
 
     # A USDG order -
     if entry["asset"] == "crypto"
-        return "$(entry["side"]) $(entry["qty"]) USDG at a limit of " * @sprintf("%.4f", entry["limit_price"]);
+        return "$(entry["side"]) $(entry["qty"]) USDG" * limit_text;
     end
 
     # An option order of one leg: the side, the number of contracts, and the contract -
@@ -2765,10 +3023,10 @@ function entry_summary(entry::Dict{String,Any})::String
             unit = "contract";
         end
         return "$(leg["side"]) $(contracts) $(contract.root) $(contract.kind) $(unit) (strike $(contract.strike), " *
-            "expiration $(contract.expiration)) at a limit of " * @sprintf("%.2f", entry["limit_price"]);
+            "expiration $(contract.expiration))" * limit_text;
     end
 
-    # An option order of two to four legs: each leg, read from its contract symbol -
+    # An option order of two to four legs: each leg, read from its contract symbol. A limit order gives its net limit -
     leg_texts = String[];
     for k ∈ 1:length(entry["legs"])
         leg = entry["legs"][k];
@@ -2780,8 +3038,10 @@ function entry_summary(entry::Dict{String,Any})::String
     if entry["qty"] == 1
         unit = "structure";
     end
-    return "$(entry["qty"]) $(unit): " * join(leg_texts, ", ") * " at a net limit of " *
-        @sprintf("%.2f", entry["limit_price"]);
+    if !is_market
+        limit_text = " at a net limit of " * price_text;
+    end
+    return "$(entry["qty"]) $(unit): " * join(leg_texts, ", ") * limit_text;
 end
 
 """
@@ -2796,7 +3056,8 @@ Write the arguments of one order for its MCP tool, as JSON text.
 ### Returns
 
 - The JSON object of the tool's arguments, one argument on each line: `symbol` and `side` (or `legs` for an option
-  order), `qty`, `type`, `limit_price`, `time_in_force`, and `client_order_id`, which is the tag.
+  order), `qty`, `type`, `limit_price` for a limit order, `time_in_force`, and `client_order_id`, which is the tag. A
+  market order has no `limit_price`, because the MCP server refuses a market order with a price.
 
 ### Method
 
@@ -2804,7 +3065,7 @@ Write the arguments of `submit_order`, `submit_crypto_order`, or `submit_option_
 server in `alpaca-mcp/` reads. The limit price of USDG has 4 decimals and every other limit price has 2. Each leg of
 an option order has its contract symbol, its side, its ratio, and its `position_intent`: the side and the intent of
 the order, such as `buy_to_close` for a leg that buys back a short contract. The quantity of an option order is the
-number of structures.
+number of structures. A ticket entry without a `type`, from an earlier release, is a limit order.
 
 ### Course references
 
@@ -2812,11 +3073,8 @@ None. This function writes the arguments of an order and uses no method from the
 """
 function order_arguments(entry::Dict{String,Any})::String
 
-    # The limit price: 4 decimals for USDG, 2 for the others -
-    price_text = @sprintf("%.2f", entry["limit_price"]);
-    if entry["asset"] == "crypto"
-        price_text = @sprintf("%.4f", entry["limit_price"]);
-    end
+    # The type of the order: limit, or market -
+    order_type = get(entry, "type", "limit");
 
     # The first lines: the legs of an option order, each with the position_intent that opens or closes it, or the
     # symbol and the side of the other orders -
@@ -2839,17 +3097,26 @@ function order_arguments(entry::Dict{String,Any})::String
         push!(lines, "  \"side\": \"$(entry["side"])\"");
     end
 
-    # The quantity, the price, the time in force, and the tag -
+    # The quantity and the type. A limit order adds its price: 4 decimals for USDG, 2 for the others -
     push!(lines, "  \"qty\": $(quantity)");
-    push!(lines, "  \"type\": \"limit\"");
-    push!(lines, "  \"limit_price\": $(price_text)");
+    push!(lines, "  \"type\": \"$(order_type)\"");
+    if order_type == "limit"
+        price_text = @sprintf("%.2f", entry["limit_price"]);
+        if entry["asset"] == "crypto"
+            price_text = @sprintf("%.4f", entry["limit_price"]);
+        end
+        push!(lines, "  \"limit_price\": $(price_text)");
+    end
+
+    # The time in force, and the tag -
     push!(lines, "  \"time_in_force\": \"$(entry["time_in_force"])\"");
     push!(lines, "  \"client_order_id\": \"$(entry["tag"])\"");
     return "{\n" * join(lines, ",\n") * "\n}";
 end
 
 """
-    ticket_markdown(entries::Vector{Dict{String,Any}}, date::Date, number::Int, notes::Vector{String}) -> String
+    ticket_markdown(entries::Vector{Dict{String,Any}}, date::Date, number::Int, notes::Vector{String};
+        order_type::String = "limit") -> String
 
 Write the text of the Markdown file of a ticket, for an AI assistant that places the orders through the MCP server
 in `alpaca-mcp/`.
@@ -2860,22 +3127,25 @@ in `alpaca-mcp/`.
 - `date`: The day of the ticket.
 - `number`: The number of the ticket on that day.
 - `notes`: The notes of the ticket: snapped legs, orders left out, and quotes replaced by trades.
+- `order_type`: `"limit"` (the default) or `"market"`, the type of every order of the ticket.
 
 ### Returns
 
-- The Markdown text: what to do, how to read a limit price, one section for each order with its tag, its reason, its
-  MCP tool, and its arguments as JSON, and the notes.
+- The Markdown text: what to do, how to read a limit price or what a market order is, one section for each order with
+  its tag, its reason, its MCP tool, and its arguments as JSON, and the notes.
 
 ### Method
 
-Write the instructions, then one section for each order with `entry_summary` and `order_arguments`. A ticket with an
-option order also says how the `position_intent` of a leg opens or closes a position.
+Write the instructions, then one section for each order with `entry_summary` and `order_arguments`. A ticket of limit
+orders says how to read a limit price and how it was set. A ticket of market orders says that each order has no
+limit price. A ticket with an option order also says how the `position_intent` of a leg opens or closes a position.
 
 ### Course references
 
 None. This function writes the ticket and uses no method from the lectures.
 """
-function ticket_markdown(entries::Vector{Dict{String,Any}}, date::Date, number::Int, notes::Vector{String})::String
+function ticket_markdown(entries::Vector{Dict{String,Any}}, date::Date, number::Int, notes::Vector{String};
+    order_type::String = "limit")::String
 
     # The text of the ticket, starting with the title and what to do -
     io = IOBuffer();
@@ -2886,23 +3156,35 @@ function ticket_markdown(entries::Vector{Dict{String,Any}}, date::Date, number::
         println(io, "This is ticket $(number) of $(date). Its tags continue the order numbers of the earlier tickets of the day.");
         println(io);
     end
+    # What to do. A ticket of market orders has no price to keep -
+    keep_text = "Do not change a quantity or a price, and do not place any other order.";
+    if order_type == "market"
+        keep_text = "Do not change a quantity, do not add a price, and do not place any other order.";
+    end
     println(io, "This ticket holds the fund's orders for $(date). Place each order with the MCP tool named in its " *
-        "section, and pass the arguments exactly as they are written. Do not change a quantity or a price, and do not " *
-        "place any other order. Each `client_order_id` is the tag of its order: the next `run.jl paper` reads " *
-        "the tags to match each fill to this ticket.");
+        "section, and pass the arguments exactly as they are written. " * keep_text * " Each `client_order_id` is the " *
+        "tag of its order: the next `run.jl paper` reads the tags to match each fill to this ticket.");
     println(io);
-    # How to read a limit price: its units, and the sign of the net price of a structure -
-    println(io, "A `limit_price` is in USD per share for a stock or ETF, in USD per token for USDG, and in USD per share " *
-        "of the underlying for an option (one contract covers 100 shares). For an option order with two to four legs, " *
-        "the `limit_price` is the net price of one structure: a positive price is a debit (the account pays), and a " *
-        "negative price is a credit (the account receives).");
-    println(io);
-    # How each limit price was set: the mid of the quote, rounded to a price step -
-    println(io, "Each limit price is the mid of the latest quote, rounded to a price step. The step is USD 0.01 for a " *
-        "stock, an ETF, an option on SPY, QQQ, or IWM, and the net price of two to four legs. For one option leg on " *
-        "any other underlying, the step is USD 0.05 below USD 3.00 and USD 0.10 at or above USD 3.00. The limit " *
-        "price of USDG is USD 1.0000.");
-    println(io);
+    if order_type == "market"
+        # A market order has no limit price -
+        println(io, "Every order of this ticket is a market order, with `\"type\": \"market\"` and no `limit_price`, " *
+            "because the `order_type` line of `config/funds.toml` says `\"market\"`. A market order has no price limit, " *
+            "so it fills at the best price the market offers when the order executes.");
+        println(io);
+    else
+        # How to read a limit price: its units, and the sign of the net price of a structure -
+        println(io, "A `limit_price` is in USD per share for a stock or ETF, in USD per token for USDG, and in USD per share " *
+            "of the underlying for an option (one contract covers 100 shares). For an option order with two to four legs, " *
+            "the `limit_price` is the net price of one structure: a positive price is a debit (the account pays), and a " *
+            "negative price is a credit (the account receives).");
+        println(io);
+        # How each limit price was set: the mid of the quote, rounded to a price step -
+        println(io, "Each limit price is the mid of the latest quote, rounded to a price step. The step is USD 0.01 for a " *
+            "stock, an ETF, an option on SPY, QQQ, or IWM, and the net price of two to four legs. For one option leg on " *
+            "any other underlying, the step is USD 0.05 below USD 3.00 and USD 0.10 at or above USD 3.00. The limit " *
+            "price of USDG is USD 1.0000.");
+        println(io);
+    end
 
     # How a leg opens or closes a position, for a ticket with an option order -
     has_option = false;
@@ -2951,8 +3233,50 @@ function ticket_markdown(entries::Vector{Dict{String,Any}}, date::Date, number::
 end
 
 """
+    write_whole_file(path::String, text::String) -> Nothing
+
+Write a file through a temporary file in the same folder, so that no run reads the file partly written.
+
+### Arguments
+
+- `path`: The path of the file, such as `logs/paper/ticket-2026-12-03.toml`.
+- `text`: The whole text of the file.
+
+### Returns
+
+- `nothing`. The file at `path` holds `text`.
+
+### Method
+
+Write the text to a temporary file beside the file, such as `.ticket-2026-12-03.toml.4242.81234567.tmp`, then move it
+to `path` with `mv(...; force = true)`, which replaces an older file of the same name. The leading dot keeps the
+temporary file out of every search for `ticket-*.toml`. The process number and the clock in its name give each call
+its own temporary file, so that two runs at once never write the same one. A write or a move that fails removes the
+temporary file. The file at `path` is either whole or absent.
+
+### Course references
+
+None. This function writes a file and uses no method from the lectures.
+"""
+function write_whole_file(path::String, text::String)::Nothing
+
+    # The temporary file of this call, beside the file -
+    temporary = joinpath(dirname(path), "." * basename(path) * "." * string(getpid()) * "." * string(time_ns()) * ".tmp");
+
+    # Write the text, and move the file into place. A write or a move that fails removes the temporary file -
+    try
+        write(temporary, text);
+        mv(temporary, path; force = true);
+    catch
+        rm(temporary; force = true);
+        rethrow();
+    end
+    return nothing;
+end
+
+"""
     write_ticket(orders::Vector{Order}, date::Date, dir::String, book::Book, quotes::DataFrame;
-        notes::Vector{String} = String[]) -> Tuple{String,String}
+        notes::Vector{String} = String[], order_type::String = "limit") -> Tuple{String,String}
 
 Write the day's ticket: a TOML file for the sender and a Markdown file for an AI assistant.
 
@@ -2964,6 +3288,8 @@ Write the day's ticket: a TOML file for the sender and a Markdown file for an AI
 - `book`: The fund's books, for whole-share sales and for the option legs that close positions.
 - `quotes`: The quotes of the orders, from `ticket_quotes`.
 - `notes`: Notes to keep in the ticket, such as the notes of `snap_orders`.
+- `order_type`: `"limit"` (the default) or `"market"`, the type of every order of the ticket, from the `order_type`
+  line of `config/funds.toml`.
 
 ### Returns
 
@@ -2975,17 +3301,17 @@ Write the day's ticket: a TOML file for the sender and a Markdown file for an AI
 1. Round the orders with `whole_share_orders`, and split each structure that closes some positions and opens others
    with `split_mixed_orders`.
 2. Find the file paths and the first order number with `next_ticket`.
-3. Give each order the next tag of the day, `prac-YYYYMMDD-NN`, and build its entry with `ticket_entry`. An order
-   that cannot be priced is left out, and its note goes into the ticket.
+3. Give each order the next tag of the day, `prac-YYYYMMDD-NN`, and build its entry of the order type with
+   `ticket_entry`. An order without a quote is left out, and its note goes into the ticket.
 4. Write the TOML file with the date, the ticket number, the notes, and the orders, and write the Markdown file with
-   `ticket_markdown`.
+   `ticket_markdown`. Each file is written whole with `write_whole_file`.
 
 ### Course references
 
 None. This function writes the ticket and uses no method from the lectures.
 """
 function write_ticket(orders::Vector{Order}, date::Date, dir::String, book::Book, quotes::DataFrame;
-    notes::Vector{String} = String[])::Tuple{String,String}
+    notes::Vector{String} = String[], order_type::String = "limit")::Tuple{String,String}
 
     # Whole shares, whole tokens, and whole structures -
     (whole, share_notes) = whole_share_orders(orders, book);
@@ -3006,7 +3332,7 @@ function write_ticket(orders::Vector{Order}, date::Date, dir::String, book::Book
     day_text = Dates.format(date, "yyyymmdd");
     for k ∈ 1:length(kept)
         tag = "prac-" * day_text * "-" * lpad(string(order_number), 2, "0");
-        (entry, note) = ticket_entry(kept[k], tag, book, quotes);
+        (entry, note) = ticket_entry(kept[k], tag, book, quotes; order_type = order_type);
         if note != ""
             push!(ticket_notes, note);
         end
@@ -3027,15 +3353,16 @@ function write_ticket(orders::Vector{Order}, date::Date, dir::String, book::Book
         end
     end
 
-    # The TOML file: the date, the ticket number, the notes, and the orders -
+    # The TOML file: the date, the ticket number, the notes, and the orders. Each file is written whole, so that a run
+    # that stops while it writes leaves no partly written ticket -
     ticket = Dict{String,Any}("date" => date, "number" => files.number, "notes" => ticket_notes, "orders" => entries);
-    io = open(files.toml_path, "w");
+    io = IOBuffer();
     println(io, "# The ticket of $(date): the fund's orders for the day. Each tag is the order's client_order_id at Alpaca.");
     TOML.print(io, ticket; sorted = true);
-    close(io);
+    write_whole_file(files.toml_path, String(take!(io)));
 
     # The Markdown file -
-    write(files.md_path, ticket_markdown(entries, date, files.number, ticket_notes));
+    write_whole_file(files.md_path, ticket_markdown(entries, date, files.number, ticket_notes; order_type = order_type));
     return (files.toml_path, files.md_path);
 end
 
@@ -3061,11 +3388,13 @@ Send one order of the ticket to the paper account through Alpaca.jl.
 
 ### Method
 
-Every order is a limit order with the tag as its `client_order_id`. A stock or ETF order goes through `submit` with a
-`MyEquityOrderModel`, and a USDG order with a `MyCryptoOrderModel`. An option order that opens positions goes through
-`submit` with its legs, and one that closes positions goes through `close` with its legs. The `close` function takes the
-side that opened each leg and sends the opposite side, with the intent `buy_to_close` or `sell_to_close`, so a leg that
-buys back a short contract is given to `close` with the side `"sell"`. Each call goes through `alpaca_call`.
+Every order has the tag as its `client_order_id`. A limit order sends its `limit_price`, and a market order sends no
+price. A ticket entry without a `type`, from an earlier release, is a limit order. A stock or ETF order goes through
+`submit` with a `MyEquityOrderModel`, and a USDG order with a `MyCryptoOrderModel`. An option order that opens
+positions goes through `submit` with its legs, and one that closes positions goes through `close` with its legs. The
+`close` function takes the side that opened each leg and sends the opposite side, with the intent `buy_to_close` or
+`sell_to_close`, so a leg that buys back a short contract is given to `close` with the side `"sell"`. Each call goes
+through `alpaca_call`.
 
 ### Course references
 
@@ -3073,16 +3402,20 @@ None. This function sends an order to the broker and uses no method from the lec
 """
 function send_order(client::AlpacaClient, entry::Dict{String,Any})::NamedTuple
 
-    # The fields of every order -
+    # The fields of every order. A market order has no limit price -
     tag = entry["tag"];
     quantity = entry["qty"];
-    price = entry["limit_price"];
+    order_type = get(entry, "type", "limit");
+    price = nothing;
+    if order_type == "limit"
+        price = entry["limit_price"];
+    end
     time_in_force = entry["time_in_force"];
 
     # A stock or ETF order -
     if entry["asset"] == "stock"
         model = MyEquityOrderModel(symbol = entry["symbol"], side = entry["side"], qty = quantity);
-        sent = alpaca_call(submit, "the order $(tag) (submit, the orders endpoint)", client, model; type = "limit",
+        sent = alpaca_call(submit, "the order $(tag) (submit, the orders endpoint)", client, model; type = order_type,
             time_in_force = time_in_force, limit_price = price, client_order_id = tag);
         return (status = sent.status, order_id = sent.id);
     end
@@ -3090,7 +3423,7 @@ function send_order(client::AlpacaClient, entry::Dict{String,Any})::NamedTuple
     # A USDG order -
     if entry["asset"] == "crypto"
         model = MyCryptoOrderModel(symbol = entry["symbol"], side = entry["side"], qty = quantity);
-        sent = alpaca_call(submit, "the order $(tag) (submit, the orders endpoint)", client, model; type = "limit",
+        sent = alpaca_call(submit, "the order $(tag) (submit, the orders endpoint)", client, model; type = order_type,
             time_in_force = time_in_force, limit_price = price, client_order_id = tag);
         return (status = sent.status, order_id = sent.id);
     end
@@ -3114,18 +3447,154 @@ function send_order(client::AlpacaClient, entry::Dict{String,Any})::NamedTuple
     sent = nothing;
     if closing
         sent = alpaca_call(close, "the order $(tag) (close, the orders endpoint)", client, legs; qty = structures,
-            type = "limit", time_in_force = time_in_force, limit_price = price, client_order_id = tag);
+            type = order_type, time_in_force = time_in_force, limit_price = price, client_order_id = tag);
     else
         sent = alpaca_call(submit, "the order $(tag) (submit, the orders endpoint)", client, legs; qty = structures,
-            type = "limit", time_in_force = time_in_force, limit_price = price, client_order_id = tag);
+            type = order_type, time_in_force = time_in_force, limit_price = price, client_order_id = tag);
     end
     return (status = sent.status, order_id = sent.id);
 end
 
 """
+    answer_is_yes(question::String) -> Bool
+
+Ask a question in the terminal, and read a y or n answer.
+
+### Arguments
+
+- `question`: The question, such as `"Send this order?"`.
+
+### Returns
+
+- `true` when the answer is `y` or `yes`, in any letter case, and `false` for any other answer.
+
+### Method
+
+Print the question with `[y/n]` after it, read one line, and compare it without its spaces.
+
+### Course references
+
+None. This function reads an answer and uses no method from the lectures.
+"""
+function answer_is_yes(question::String)::Bool
+    print(question, " [y/n] ");
+    answer = lowercase(String(Base.strip(readline())));
+    return answer == "y" || answer == "yes";
+end
+
+"""
+    record_sent(dir::String; tag::String, symbol::String, side::String, qty::Real, type::String,
+        limit_price::Union{Nothing,Real}, route::String, status::String, message::String) -> Nothing
+
+Add one row to `sent.csv`, the record of each practicum order that a command or the AI assistant sent, skipped,
+canceled, or that Alpaca refused.
+
+### Arguments
+
+- `dir`: The folder of the logs, such as `logs/paper`.
+- `tag`: The order's tag, its `client_order_id`, such as `"prac-20261203-02"` or `"prac-20261203-02-1"`.
+- `symbol`: The stock or crypto symbol, the contract symbol of a single-leg option, or the underlying of a multi-leg
+  order.
+- `side`: `"buy"` or `"sell"`.
+- `qty`: The quantity: shares, coins, contracts, or the structures of a multi-leg order.
+- `type`: `"limit"` or `"market"`.
+- `limit_price`: The limit price, or `nothing` for a market order (USD per share, per token, or per structure).
+- `route`: `"send"` for `run.jl paper --send`, `"orders"` for `run.jl orders`, or `"assistant"` for an MCP tool.
+- `status`: `"sent"`, `"skipped"`, `"refused"`, or `"canceled"`.
+- `message`: Alpaca's status of a sent or canceled order, such as `"accepted"`, Alpaca's reason for a refused order,
+  or `""` for a skipped order.
+
+### Returns
+
+- `nothing`. The file `sent.csv` in `dir` has one more row. A new file starts with its header: `date`, `time`, `tag`,
+  `symbol`, `side`, `qty`, `type`, `limit_price`, `route`, `status`, and `message`.
+
+### Method
+
+The date and the time are New York time (see `new_york_now`). A market order leaves `limit_price` empty. The rows are
+written with `append_log`, which puts quotes around a message that holds a comma.
+
+### Course references
+
+None. This function writes a log and uses no method from the lectures.
+"""
+function record_sent(dir::String; tag::String, symbol::String, side::String, qty::Real, type::String,
+    limit_price::Union{Nothing,Real}, route::String, status::String, message::String)::Nothing
+
+    # The New York date and time of the action -
+    now_new_york = new_york_now();
+
+    # A market order has no limit price, and its field stays empty -
+    price = missing;
+    if !isnothing(limit_price)
+        price = Float64(limit_price);
+    end
+
+    # One row, in the order of the columns of sent.csv -
+    row = DataFrame(date = [Date(now_new_york)], time = [Dates.format(now_new_york, "HH:MM:SS")], tag = [tag],
+        symbol = [symbol], side = [side], qty = [Float64(qty)], type = [type],
+        limit_price = Union{Missing,Float64}[price], route = [route], status = [status], message = [message]);
+    append_log(joinpath(dir, "sent.csv"), row);
+    return nothing;
+end
+
+"""
+    record_sent_entry(dir::String, entry::Dict{String,Any}, route::String, status::String, message::String) -> Nothing
+
+Add the row of one ticket order to `sent.csv` (see `record_sent`).
+
+### Arguments
+
+- `dir`: The folder of the logs, such as `logs/paper`.
+- `entry`: One order of a ticket, as the TOML file holds it.
+- `route`: `"send"` or `"orders"`, the command that acted on the order.
+- `status`: `"sent"`, `"skipped"`, or `"refused"`.
+- `message`: Alpaca's status of a sent order, Alpaca's reason for a refused order, or `""` for a skipped order.
+
+### Returns
+
+- `nothing`. The file `sent.csv` in `dir` has one more row.
+
+### Method
+
+A stock, ETF, or USDG order records its symbol, side, and quantity. An option order of one leg records the contract
+symbol and the side of its leg, and its contracts: the structures times the ratio of the leg. An option order of two
+to four legs records its underlying, its side, and its structures. A ticket entry without a `type` is a limit order.
+
+### Course references
+
+None. This function writes a log and uses no method from the lectures.
+"""
+function record_sent_entry(dir::String, entry::Dict{String,Any}, route::String, status::String, message::String)::Nothing
+
+    # The symbol, the side, and the quantity of a stock, ETF, or USDG order -
+    symbol = entry["symbol"];
+    side = entry["side"];
+    quantity = entry["qty"];
+
+    # An option order of one leg records its contract, its side, and its contracts -
+    if entry["asset"] == "option" && length(entry["legs"]) == 1
+        symbol = entry["legs"][1]["symbol"];
+        side = entry["legs"][1]["side"];
+        quantity = entry["qty"] * entry["legs"][1]["ratio"];
+    end
+
+    # The type and the price of the order. A market order has no price -
+    order_type = get(entry, "type", "limit");
+    price = nothing;
+    if order_type == "limit"
+        price = entry["limit_price"];
+    end
+    record_sent(dir; tag = entry["tag"], symbol = symbol, side = side, qty = quantity, type = order_type,
+        limit_price = price, route = route, status = status, message = message);
+    return nothing;
+end
+
+"""
     send_ticket(client::AlpacaClient, ticket_path::String; confirm::Bool = true) -> DataFrame
 
-Send the orders of a ticket to the paper account through Alpaca.jl, with a y/n prompt for each order.
+Send the orders of a ticket to the paper account through Alpaca.jl, with a y/n prompt for each order, and record each
+order in `sent.csv`.
 
 ### Arguments
 
@@ -3135,18 +3604,22 @@ Send the orders of a ticket to the paper account through Alpaca.jl, with a y/n p
 
 ### Returns
 
-- A table with one row for each order of the ticket and the columns `tag`, `asset`, `symbol`, `side`, `qty`,
-  `limit_price`, `status`, `order_id`, and `message`. The status is Alpaca's status of a sent order (such as
-  `"accepted"`), `"skipped"` for an order you did not confirm, `"rejected"` when Alpaca answered and refused the
-  order, or `"error"` when the order did not reach Alpaca. The message is the message of the `PaperRequestError`
-  (see `alpaca_call`): it says why the order failed and how to retry.
+- A table with one row for each order of the ticket and the columns `tag`, `asset`, `symbol`, `side`, `qty`, `type`,
+  `limit_price`, `status`, `order_id`, and `message`. A market order has a `limit_price` of `NaN`. The status is
+  Alpaca's status of a sent order (such as `"accepted"`), `"skipped"` for an order you did not confirm, `"rejected"`
+  when Alpaca answered and refused the order, or `"error"` when the order did not reach Alpaca. The message is the
+  message of the `PaperRequestError` (see `alpaca_call`): it says why the order failed and how to retry.
 
 ### Method
 
-Read the ticket. For each order, print one line that says what it trades. With `confirm`, read your answer, and send
-the order only when the answer is `y`. Send the order with `send_order`. An order that fails, such as an order whose
-tag Alpaca has seen before, is recorded with the message of its `PaperRequestError`, and the next order is sent. Any
-other error is recorded with the name of its type only. Ctrl-C stops the sender.
+Read the ticket. For each order, print one line that says what it trades. With `confirm`, read your answer with
+`answer_is_yes`, and send the order only when the answer is `y` or `yes`. Send the order with `send_order`. An order
+that fails, such as an order whose tag Alpaca has seen before, is recorded with the message of its `PaperRequestError`,
+and the next order is sent. Any other error is recorded with the name of its type only. Ctrl-C stops the sender.
+
+After each order, add its row to `sent.csv` in the ticket's folder with `record_sent_entry` and the route `"send"`:
+`"sent"` with Alpaca's status, `"skipped"`, or `"refused"` with Alpaca's reason. An order that did not reach Alpaca is
+also `"refused"`, with the message that says why.
 
 ### Course references
 
@@ -3154,13 +3627,14 @@ None. This function sends the orders to the broker and uses no method from the l
 """
 function send_ticket(client::AlpacaClient, ticket_path::String; confirm::Bool = true)::DataFrame
 
-    # Read the orders of the ticket -
+    # Read the orders of the ticket. sent.csv sits beside the ticket -
     ticket = TOML.parsefile(ticket_path);
     entries = get(ticket, "orders", []);
+    dir = dirname(abspath(ticket_path));
 
     # One row for each order -
     results = DataFrame(tag = String[], asset = String[], symbol = String[], side = String[], qty = Float64[],
-        limit_price = Float64[], status = String[], order_id = String[], message = String[]);
+        type = String[], limit_price = Float64[], status = String[], order_id = String[], message = String[]);
     number_of_orders = length(entries);
     for k ∈ 1:number_of_orders
         entry = entries[k];
@@ -3169,20 +3643,20 @@ function send_ticket(client::AlpacaClient, ticket_path::String; confirm::Bool = 
         println("Order $(k) of $(number_of_orders), $(entry["tag"]): $(entry_summary(entry))");
         will_send = true;
         if confirm
-            print("Send this order? [y/n] ");
-            answer = readline();
-            will_send = lowercase(Base.strip(answer)) == "y";
+            will_send = answer_is_yes("Send this order?");
         end
 
         # Send the order. A refused order is recorded, and the next order is sent -
         status = "skipped";
         order_id = "";
         message = "";
+        sent_message = "";
         if will_send
             try
                 sent = send_order(client, entry);
                 status = sent.status;
                 order_id = sent.order_id;
+                sent_message = sent.status;
             catch e
                 # Ctrl-C stops the sender. A PaperRequestError with a status above 0 is Alpaca's refusal, and one with
                 # status 0 is an order that did not reach Alpaca -
@@ -3199,14 +3673,186 @@ function send_ticket(client::AlpacaClient, ticket_path::String; confirm::Bool = 
                     status = "error";
                     message = "The order was not sent ($(nameof(typeof(e)))).";
                 end
+
+                # sent.csv keeps Alpaca's own reason when Alpaca gave one, and the whole message otherwise -
+                sent_message = message;
+                if e isa PaperRequestError && e.reason != ""
+                    sent_message = e.reason;
+                end
             end
         end
+
         # Print the result under the order's line, and add the order's row to the table -
         println("  ", status, " ", message);
+        order_type = get(entry, "type", "limit");
+        price = NaN;
+        if order_type == "limit"
+            price = Float64(entry["limit_price"]);
+        end
         push!(results, (entry["tag"], entry["asset"], entry["symbol"], entry["side"], Float64(entry["qty"]),
-            Float64(entry["limit_price"]), status, order_id, message));
+            order_type, price, status, order_id, message));
+
+        # The row of sent.csv: sent, skipped, or refused -
+        sent_status = "sent";
+        if status == "skipped"
+            sent_status = "skipped";
+        elseif status == "rejected" || status == "error"
+            sent_status = "refused";
+        end
+        record_sent_entry(dir, entry, "send", sent_status, sent_message);
     end
     return results;
+end
+
+"""
+    newest_ticket(dir::String) -> String
+
+Find the newest ticket in a folder: the ticket of the latest date, and the latest ticket of that date.
+
+### Arguments
+
+- `dir`: The folder of the tickets, such as `logs/paper`.
+
+### Returns
+
+- The path of the newest ticket's TOML file, or `""` when the folder holds no ticket.
+
+### Method
+
+A ticket's file name is `ticket-YYYY-MM-DD.toml` for the first ticket of a day and `ticket-YYYY-MM-DD-K.toml` for the
+K-th, as `next_ticket` writes them. Read the date and the number from each name, and keep the largest. A file whose name
+has no date or ticket number, such as a renamed copy of a ticket, is skipped.
+
+### Course references
+
+None. This function finds a file and uses no method from the lectures.
+"""
+function newest_ticket(dir::String)::String
+
+    # The files of the folder -
+    files = String[];
+    if isdir(dir)
+        files = readdir(dir);
+    end
+
+    # The date and the number of each ticket, and the newest one -
+    newest = "";
+    newest_date = Date(1900, 1, 1);
+    newest_number = 0;
+    for k ∈ 1:length(files)
+        name = files[k];
+        found = match(r"^ticket-(\d{4}-\d{2}-\d{2})(-(\d+))?\.toml$", name);
+        if isnothing(found)
+            continue;
+        end
+        date = tryparse(Date, String(found.captures[1]));
+        if isnothing(date)
+            continue;
+        end
+        number = 1;
+        if !isnothing(found.captures[3])
+            number = parse(Int, found.captures[3]);
+        end
+
+        # A later date, or a later ticket of the same date -
+        if date > newest_date || (date == newest_date && number > newest_number)
+            newest = joinpath(dir, name);
+            newest_date = date;
+            newest_number = number;
+        end
+    end
+    return newest;
+end
+
+"""
+    send_saved_ticket(path::String; client::Union{Nothing,AlpacaClient} = nothing,
+        dir::String = joinpath(_ROOT, "logs", "paper")) -> DataFrame
+
+Send the orders of a ticket that `run.jl paper` already wrote, with a y/n prompt for each order. This is the command
+`julia --project=. --startup-file=no run.jl paper --send logs/paper/ticket-YYYY-MM-DD.md`.
+
+### Arguments
+
+- `path`: The path of the ticket's Markdown file or TOML file, as `run.jl paper` prints it, such as
+  `logs/paper/ticket-2026-12-03.md`. A path that is not absolute is read from the current folder, then from the
+  practicum folder.
+- `client`: The client of the paper account. The default, `nothing`, reads your credentials file (see `paper_client`).
+- `dir`: The folder of the tickets and the logs.
+
+### Returns
+
+- The table of `send_ticket`, with one row for each order of the ticket.
+
+### Errors
+
+- An `ArgumentError` when the file is not a ticket that exists, or when the ticket is not the newest ticket in `dir`.
+  Each run cancels the open orders of the earlier tickets and writes a newer ticket, so only the newest ticket is sent.
+- An `ArgumentError` when the ticket's date is not the market's latest trading day, the New York date of SPY's latest
+  trade (see `latest_trade_date`). The limit prices and the orders of a ticket are those of its own trading day.
+- A `PaperRequestError` when the credentials file cannot be read (see `paper_client`), or when the latest trade of
+  SPY cannot be read (see `alpaca_call`).
+
+### Method
+
+1. Find the TOML file of the ticket: a path that ends in `.md` names the TOML file with the same name.
+2. Check that the ticket is the newest ticket in `dir` (see `newest_ticket`).
+3. Check that the ticket's date is the market's latest trading day. A ticket written on a weekend carries the date of
+   the last trading day, which is still SPY's latest trade, so it can be sent until the next open.
+4. Send its orders with `send_ticket`, which asks y/n for each order and records each one in `sent.csv`. The fund is
+   not called, no ticket is written, and the fund's state does not change.
+
+### Course references
+
+None. This function sends the orders to the broker and uses no method from the lectures.
+"""
+function send_saved_ticket(path::String; client::Union{Nothing,AlpacaClient} = nothing,
+    dir::String = joinpath(_ROOT, "logs", "paper"))::DataFrame
+
+    # The TOML file of the ticket. A path that is not absolute is read from the current folder, then from the practicum
+    # folder -
+    toml_path = path;
+    if endswith(toml_path, ".md")
+        toml_path = toml_path[1:(end - 3)] * ".toml";
+    end
+    full_path = abspath(toml_path);
+    if !isfile(full_path) && !isabspath(toml_path)
+        full_path = joinpath(_ROOT, toml_path);
+    end
+    if !isfile(full_path) || !endswith(full_path, ".toml") || !startswith(basename(full_path), "ticket-")
+        throw(ArgumentError("There is no ticket at $(path). Give the path of the ticket that julia --project=. " *
+            "--startup-file=no run.jl paper printed, such as logs/paper/ticket-2026-12-03.md."));
+    end
+
+    # Only the newest ticket is sent. Each run cancels the open orders of the earlier tickets and writes a newer one -
+    newest = newest_ticket(dir);
+    if newest == ""
+        throw(ArgumentError("The folder logs/paper holds no ticket, so $(path) is not sent. Write and send a new " *
+            "ticket with julia --project=. --startup-file=no run.jl paper --send."));
+    end
+    if normpath(newest) != normpath(full_path)
+        newest_md = relpath(newest[1:(end - 5)] * ".md", _ROOT);
+        throw(ArgumentError("The ticket $(path) is not the newest ticket in logs/paper, so its orders are not sent. " *
+            "Send the newest ticket with julia --project=. --startup-file=no run.jl paper --send $(newest_md), or write and send a new ticket with julia --project=. --startup-file=no " *
+            "run.jl paper --send."));
+    end
+
+    # The client of the paper account -
+    if isnothing(client)
+        client = paper_client();
+    end
+
+    # Only a ticket of the market's latest trading day is sent, because its limit prices and its orders are that day's -
+    ticket_date = get(TOML.parsefile(full_path), "date", nothing);
+    trades = stock_request(client, "trades", ["SPY"], new_york_today(), new_york_today());
+    market_date = latest_trade_date(trades; command = "julia --project=. --startup-file=no run.jl paper --send $(path)");
+    if ticket_date != market_date
+        throw(ArgumentError("The ticket $(path) is for $(ticket_date), and the market's latest trading day is " *
+            "$(market_date), so its orders are not sent. Write and send a new ticket with julia --project=. " *
+            "--startup-file=no run.jl paper --send."));
+    end
+
+    # Send the orders, with a y/n prompt for each order -
+    return send_ticket(client, full_path; confirm = true);
 end
 
 """
@@ -3377,7 +4023,7 @@ Write one row for each order in Alpaca's orders table, with the legs of a multi-
 ### Method
 
 Skip each leg row, and give each order the symbols and the sides of the rows whose `parent_id` is its `id`. Alpaca
-writes the times in UTC, and the UTC time 5 hours earlier falls on the New York date (see `latest_trade_date`).
+writes the times in UTC, and `new_york_time` converts them to New York time.
 
 ### Course references
 
@@ -3417,7 +4063,7 @@ function alpaca_orders(orders::DataFrame)::DataFrame
         end
         push!(result, (orders.id[k], coalesce(orders.client_order_id[k], ""), symbol, side, coalesce(orders.qty[k], 0.0),
             coalesce(orders.filled_qty[k], 0.0), coalesce(orders.filled_avg_price[k], 0.0), orders.status[k],
-            Date(received - Hour(5))));
+            Date(new_york_time(received))));
     end
     return result;
 end
@@ -3587,7 +4233,74 @@ function leg_pairs(symbol::String, side::String)::Vector{String}
 end
 
 """
-    reconcile!(client::AlpacaClient, dir::String; today::Date = Dates.today()) -> DataFrame
+    wait_for_cancels(client::AlpacaClient, ids::Vector{String}, tags::Vector{String}; seconds::Real = 20.0) -> DataFrame
+
+Wait for Alpaca to finish the cancels of some orders, up to a number of seconds in all.
+
+### Arguments
+
+- `client`: The client of the paper account.
+- `ids`: Alpaca's identifiers of the orders whose cancels were sent.
+- `tags`: The tags of the same orders, in the same order, for the message of a read that fails.
+- `seconds`: The longest wait for all the orders together (seconds). The default is 20.
+
+### Returns
+
+- A table with one row for each order and the columns `id`, `status`, and `filled`: the order's last status, such as
+  `"canceled"`, `"filled"`, or `"pending_cancel"` when the wait ran out, and its filled quantity. An order that could
+  not be read has the status `""`.
+
+### Method
+
+Read each order with `MyOrderEndpointModel` until its status is done: `"canceled"`, `"filled"`, `"expired"`,
+`"rejected"`, or `"replaced"`. Wait half a second between two reads of an order. Once the time runs out, each order
+left is read once more and not waited for. A read that fails is printed, and the next order is read.
+
+### Course references
+
+None. This function waits for the broker and uses no method from the lectures.
+"""
+function wait_for_cancels(client::AlpacaClient, ids::Vector{String}, tags::Vector{String}; seconds::Real = 20.0)::DataFrame
+
+    # The statuses of an order that is done, and the time at which the wait ends -
+    done = ["canceled", "filled", "expired", "rejected", "replaced"];
+    deadline = time() + seconds;
+
+    # Read each order until its status is done, or until the time runs out -
+    result = DataFrame(id = String[], status = String[], filled = Float64[]);
+    for k ∈ 1:length(ids)
+        status = "";
+        filled = 0.0;
+        while true
+            # Read the order. The first row is the order, and the rows of its legs follow -
+            rows = DataFrame();
+            try
+                rows = alpaca_call(api, "the order $(tags[k]) (MyOrderEndpointModel)", client,
+                    MyOrderEndpointModel(id = ids[k]));
+            catch e
+                # A read that fails is printed, and the next order is read. Any other error stops the command -
+                if !(e isa PaperRequestError)
+                    rethrow();
+                end
+                println("The order $(tags[k]) could not be read during the wait for its cancel. ", e.msg);
+                break;
+            end
+            if nrow(rows) > 0
+                status = coalesce(rows.status[1], "");
+                filled = coalesce(rows.filled_qty[1], 0.0);
+            end
+            if status in done || time() >= deadline
+                break;
+            end
+            sleep(0.5);
+        end
+        push!(result, (ids[k], status, filled));
+    end
+    return result;
+end
+
+"""
+    reconcile!(client::AlpacaClient, dir::String; today::Date = new_york_today(), cancel_wait::Real = 20.0) -> DataFrame
 
 Match the orders at Alpaca to the tickets by tag, cancel the practicum orders that still work, and add the results to
 `fills.csv`.
@@ -3596,7 +4309,11 @@ Match the orders at Alpaca to the tickets by tag, cancel the practicum orders th
 
 - `client`: The client of the paper account.
 - `dir`: The folder of the tickets and the logs, such as `logs/paper`.
-- `today`: Today's date. A ticket order of an earlier day that Alpaca never received is marked `"not placed"`.
+- `today`: Today's New York date. A ticket order of an earlier day that Alpaca never received is marked
+  `"not placed"`.
+- `cancel_wait`: The longest wait for the cancels to finish (seconds). The default is 20.
+- `cancel_orders`: Set to `false` to cancel no order, so that the open orders keep working and get their rows in a
+  later run. The default is `true`.
 
 ### Returns
 
@@ -3611,25 +4328,32 @@ Match the orders at Alpaca to the tickets by tag, cancel the practicum orders th
 ### Method
 
 1. Read the open orders, and cancel each one whose tag starts with `prac-`. A practicum order that has not filled by
-   the next run does not fill later at a stale price.
-2. Read the orders Alpaca received since the day before the first ticket, newest first, with `orders_with_legs` and
+   the next run does not fill later at a stale price. With `cancel_orders = false`, skip this step and the next one.
+2. Wait up to `cancel_wait` seconds for the cancels to finish, with `wait_for_cancels`, so that a partly filled order
+   gets its row in this run, and the positions that the run reads next hold an order that filled during its cancel.
+   After this function, `paper_run` stops while a practicum order is still open (see `unfinished_cancels_check`).
+3. Read the orders Alpaca received since the day before the first ticket, newest first, with `orders_with_legs` and
    `alpaca_orders`.
    An order that still works or has a cancel pending gets its row in a later run, once Alpaca reports its final fill.
-3. Each done order gets one row, with its status from `fill_status`: an order that filled 4 of 10 shares is
+4. Each done order gets one row, with its status from `fill_status`: an order that filled 4 of 10 shares is
    `"partially_filled"`, with `ordered = 10` and `filled = 4`. The average price of an order with no fill is `0.0`.
-4. An order whose tag is in a ticket gets the ticket's date and quantity. It is matched when Alpaca's legs, each
+5. An order whose tag is in a ticket gets the ticket's date and quantity. It is matched when Alpaca's legs, each
    symbol with its side, and its quantity are the ticket's, so an order whose quantity an AI assistant changed is not
    matched. The legs of a multi-leg order may come in any order (see `leg_pairs`). An order without a ticket tag is
    not matched.
-5. A ticket order of an earlier day with no order at Alpaca gets the status `"not placed"`. When the order reaches
+6. A replacement order, whose tag adds `-K` to a ticket tag (see `ticket_tag`), belongs to that ticket order. It gets
+   the ticket's date and quantity, and it is matched when its legs are the ticket's and the fills of the ticket order
+   and all its replacements add up to no more than the ticket's quantity.
+7. A ticket order of an earlier day with no order at Alpaca gets the status `"not placed"`. When the order reaches
    Alpaca later, its real row follows in a later run.
-6. A tag already in `fills.csv` is skipped, so a second run adds no row twice.
+8. A tag already in `fills.csv` is skipped, so a second run adds no row twice.
 
 ### Course references
 
 None. This function reads the broker's records and uses no method from the lectures.
 """
-function reconcile!(client::AlpacaClient, dir::String; today::Date = Dates.today())::DataFrame
+function reconcile!(client::AlpacaClient, dir::String; today::Date = new_york_today(), cancel_wait::Real = 20.0,
+    cancel_orders::Bool = true)::DataFrame
 
     # The new rows, and the tags the log holds: the tags with a row from Alpaca, and every tag -
     rows = DataFrame(date = Date[], tag = String[], symbol = String[], side = String[], ordered = Float64[],
@@ -3645,18 +4369,31 @@ function reconcile!(client::AlpacaClient, dir::String; today::Date = Dates.today
         end
     end
 
-    # Cancel the open orders of the practicum. A cancel that Alpaca refuses is printed, and the run goes on -
-    open_orders = alpaca_orders(alpaca_call(api, "the open orders (MyOrdersEndpointModel)", client,
-        MyOrdersEndpointModel(status = "open", limit = 500)));
+    # Cancel the open orders of the practicum. A cancel that Alpaca refuses is printed, and the run goes on. Without
+    # cancel_orders, the open orders keep working -
+    canceled = String[];
+    canceled_tags = String[];
+    open_orders = DataFrame(id = String[], tag = String[], status = String[]);
+    if cancel_orders
+        open_orders = alpaca_orders(alpaca_call(api, "the open orders (MyOrdersEndpointModel)", client,
+            MyOrdersEndpointModel(status = "open", limit = 500)));
+    end
     for k ∈ 1:nrow(open_orders)
         # Cancel each practicum order, tagged prac-, so that it does not fill later at a stale price. An order with a
-        # cancel pending needs no second cancel -
-        if !startswith(open_orders.tag[k], "prac-") || open_orders.status[k] == "pending_cancel"
+        # cancel pending needs no second cancel, and the run waits for it too -
+        if !startswith(open_orders.tag[k], "prac-")
+            continue;
+        end
+        if open_orders.status[k] == "pending_cancel"
+            push!(canceled, open_orders.id[k]);
+            push!(canceled_tags, open_orders.tag[k]);
             continue;
         end
         try
             alpaca_call(cancel, "the cancel of the order $(open_orders.tag[k]) (cancel, the orders endpoint)", client,
                 open_orders.id[k]);
+            push!(canceled, open_orders.id[k]);
+            push!(canceled_tags, open_orders.tag[k]);
         catch e
             # A refused cancel, such as the cancel of an order that filled a moment before, is printed. Any other error
             # stops the run -
@@ -3665,6 +4402,12 @@ function reconcile!(client::AlpacaClient, dir::String; today::Date = Dates.today
             end
             println("The order $(open_orders.tag[k]) was not canceled. ", e.msg);
         end
+    end
+
+    # Wait for the cancels to finish, so that a partial fill gets its row now, and the positions that the run reads
+    # next hold every fill -
+    if !isempty(canceled)
+        wait_for_cancels(client, canceled, canceled_tags; seconds = cancel_wait);
     end
 
     # The orders of the tickets. Without a ticket, there is nothing to match -
@@ -3680,8 +4423,24 @@ function reconcile!(client::AlpacaClient, dir::String; today::Date = Dates.today
         MyOrdersEndpointModel(status = "all", limit = 500, after = after, direction = "desc"));
     orders = alpaca_orders(orders_with_legs(client, listed));
 
-    # One row for each order that is done. Alpaca can fill more shares while it processes a cancel -
+    # The fills of each ticket order and its replacements: the rows of fills.csv that reached Alpaca, and the done
+    # orders that fills.csv does not hold yet. A replacement may not push them above the ticket's quantity -
     done = ["filled", "canceled", "expired", "rejected", "replaced"];
+    chain_filled = Dict{String,Float64}();
+    for k ∈ 1:nrow(fills_log)
+        if fills_log.status[k] != "not placed"
+            base = ticket_tag(string(fills_log.tag[k]));
+            chain_filled[base] = get(chain_filled, base, 0.0) + Float64(fills_log.filled[k]);
+        end
+    end
+    for k ∈ 1:nrow(orders)
+        if !(orders.tag[k] in recorded) && orders.status[k] in done
+            base = ticket_tag(orders.tag[k]);
+            chain_filled[base] = get(chain_filled, base, 0.0) + orders.filled[k];
+        end
+    end
+
+    # One row for each order that is done. Alpaca can fill more shares while it processes a cancel -
     placed = String[];
     for k ∈ 1:nrow(orders)
         tag = orders.tag[k];
@@ -3691,10 +4450,12 @@ function reconcile!(client::AlpacaClient, dir::String; today::Date = Dates.today
         end
         status = fill_status(orders.status[k], orders.qty[k], orders.filled[k], false);
 
-        # The ticket order with the same tag -
+        # The ticket order of the tag: the same tag, or the ticket tag of a replacement order, such as
+        # prac-20261203-02 for prac-20261203-02-1 -
+        base = ticket_tag(tag);
         row = 0;
         for i ∈ 1:nrow(tickets)
-            if tickets.tag[i] == tag
+            if tickets.tag[i] == base
                 row = i;
             end
         end
@@ -3711,6 +4472,12 @@ function reconcile!(client::AlpacaClient, dir::String; today::Date = Dates.today
         same_legs = leg_pairs(orders.symbol[k], orders.side[k]) == leg_pairs(tickets.symbol[row], tickets.side[row]);
         same_quantity = orders.qty[k] == tickets.ordered[row];
         matched = same_legs && same_quantity;
+
+        # A replacement order is matched when it has the ticket order's legs and the fills of the ticket order and its
+        # replacements add up to no more than the ticket's quantity. A millionth allows for the rounding of fractions -
+        if tag != base
+            matched = same_legs && chain_filled[base] <= tickets.ordered[row] + 1e-6;
+        end
         push!(rows, (tickets.date[row], tag, orders.symbol[k], orders.side[k], tickets.ordered[row], orders.filled[k],
             orders.average_price[k], status, matched));
     end
@@ -4179,7 +4946,7 @@ function daily_rows(book::Book, settings::NamedTuple, first_day::Date, last_day:
 end
 
 """
-    update_ledger!(client::AlpacaClient, dir::String, settings::NamedTuple; today::Date = Dates.today()) -> DataFrame
+    update_ledger!(client::AlpacaClient, dir::String, settings::NamedTuple; today::Date = new_york_today()) -> DataFrame
 
 Book the income and the interest since the last run that the paper account does not pay or charge, and add the rows
 to `ledger.csv`.
@@ -4189,7 +4956,7 @@ to `ledger.csv`.
 - `client`: The client of the paper account.
 - `dir`: The folder of the logs, such as `logs/paper`.
 - `settings`: The settings from `config/defaults.toml`, for the USDG reward and the margin interest.
-- `today`: Today's date, the last day of the window.
+- `today`: Today's New York date (see `new_york_today`), the last day of the window.
 
 ### Returns
 
@@ -4223,7 +4990,7 @@ to `ledger.csv`.
 
 None. This function books the broker's payments and uses no method from the lectures.
 """
-function update_ledger!(client::AlpacaClient, dir::String, settings::NamedTuple; today::Date = Dates.today())::DataFrame
+function update_ledger!(client::AlpacaClient, dir::String, settings::NamedTuple; today::Date = new_york_today())::DataFrame
 
     # The new rows of ledger.csv. The window: the days after the last run, through today. A first run books nothing -
     rows = DataFrame(date = Date[], kind = String[], symbol = String[], amount = Float64[]);
@@ -4439,6 +5206,203 @@ function fresh_account_check(account::DataFrame, positions::DataFrame, open_orde
 end
 
 """
+    held_tickers_check(book::Book, tickers::Vector{String}) -> Nothing
+
+Check that every stock, ETF, and option underlying that the paper account holds is in the practicum universe.
+
+### Arguments
+
+- `book`: The fund's books, from `alpaca_book`, with the shares and the option positions of the paper account.
+- `tickers`: The tickers of the universe, from `data/universe.csv`.
+
+### Returns
+
+- `nothing` when the universe holds every ticker that the account holds.
+
+### Errors
+
+- An `ArgumentError` that names the first position outside the universe and asks you to close it in the Alpaca paper
+  dashboard.
+
+### Method
+
+The run values each position at today's price, and the paper view has prices only for the tickers of the universe. A
+position outside the universe comes from an order that no ticket wrote, such as an order in the Alpaca paper
+dashboard, so the run stops before it writes a ticket.
+
+### Course references
+
+None. This function checks the broker's positions and uses no method from the lectures.
+"""
+function held_tickers_check(book::Book, tickers::Vector{String})::Nothing
+
+    # Each stock or ETF the account holds -
+    held = sort(collect(keys(book.shares)));
+    for k ∈ 1:length(held)
+        if !(held[k] in tickers)
+            throw(ArgumentError("The paper account holds $(held[k]), which is not in the practicum universe, " *
+                "data/universe.csv, so the paper run cannot value it. Close the $(held[k]) position in the Alpaca paper " *
+                "dashboard, then run julia --project=. --startup-file=no run.jl paper again."));
+        end
+    end
+
+    # The underlying of each option contract the account holds -
+    for k ∈ 1:length(book.options)
+        position = book.options[k];
+        if !(position.underlying in tickers)
+            symbol = occ_symbol(Leg(position.underlying, position.kind, position.strike, position.expiration, :buy, 1));
+            throw(ArgumentError("The paper account holds the option contract $(symbol), whose underlying " *
+                "$(position.underlying) is not in the practicum universe, data/universe.csv, so the paper run cannot " *
+                "value it. Close the $(symbol) position in the Alpaca paper dashboard, then run julia --project=. " *
+                "--startup-file=no run.jl paper again."));
+        end
+    end
+    return nothing;
+end
+
+"""
+    unfinished_cancels_check(client::AlpacaClient) -> Nothing
+
+Check that no practicum order of an earlier ticket is still open after `reconcile!` canceled it.
+
+### Arguments
+
+- `client`: The client of the paper account.
+
+### Returns
+
+- `nothing` when the paper account has no open order whose tag starts with `prac-`.
+
+### Errors
+
+- An `ArgumentError` that names each open practicum order with its status, such as `pending_cancel`, and asks you to
+  run the paper command again in a minute. An order whose cancel Alpaca refused, or never finishes, stays open, so
+  the message also gives the command that cancels the order, `run.jl orders cancel <tag>`, or every open practicum
+  order, `run.jl orders cancel all`.
+
+### Method
+
+The `reconcile!` function cancels every open practicum order and waits up to 20 seconds for the cancels. Read the open
+orders again. A practicum order that is still open, such as an order whose cancel Alpaca has not finished, can still
+fill. The new ticket would then order the same quantity a second time, so the run stops before it reads the positions,
+and before it writes the books, the state, or a ticket. The rows of the orders that are done are already in
+`fills.csv`. An order whose cancel Alpaca refused because it had filled is no longer open, so it does not stop the run.
+
+### Course references
+
+None. This function checks the broker's orders and uses no method from the lectures.
+"""
+function unfinished_cancels_check(client::AlpacaClient)::Nothing
+
+    # The practicum orders that are still open, each with its status -
+    open_orders = alpaca_orders(alpaca_call(api, "the open orders (MyOrdersEndpointModel)", client,
+        MyOrdersEndpointModel(status = "open", limit = 500)));
+    still_open = String[];
+    open_tags = String[];
+    for k ∈ 1:nrow(open_orders)
+        if startswith(open_orders.tag[k], "prac-")
+            push!(still_open, "$(open_orders.tag[k]) (status $(open_orders.status[k]))");
+            push!(open_tags, open_orders.tag[k]);
+        end
+    end
+    if isempty(still_open)
+        return nothing;
+    end
+
+    # The message names each order: one order, two orders joined by "and", or a list -
+    named = still_open[1];
+    if length(still_open) == 2
+        named = still_open[1] * " and " * still_open[2];
+    elseif length(still_open) > 2
+        named = join(still_open[1:(end - 1)], ", ") * ", and " * still_open[end];
+    end
+    message = "Alpaca has not finished canceling the order $(named) of an earlier ticket, so the paper command " *
+        "stopped before it wrote a new ticket. Run julia --project=. --startup-file=no run.jl paper again in a " *
+        "minute. If the order stays open, cancel it with julia --project=. --startup-file=no run.jl orders cancel " *
+        "$(open_tags[1]), or in the Alpaca paper dashboard, and then run julia --project=. --startup-file=no run.jl " *
+        "paper again.";
+    if length(still_open) > 1
+        message = "Alpaca has not finished canceling the orders $(named) of earlier tickets, so the paper command " *
+            "stopped before it wrote a new ticket. Run julia --project=. --startup-file=no run.jl paper again in a " *
+            "minute. If the orders stay open, cancel them with julia --project=. --startup-file=no run.jl orders " *
+            "cancel all, or in the Alpaca paper dashboard, and then run julia --project=. --startup-file=no run.jl " *
+            "paper again.";
+    end
+    throw(ArgumentError(message));
+end
+
+"""
+    earlier_release_ticket(client::AlpacaClient, dir::String) -> String
+
+Find today's ticket when a completed run of the earlier release wrote it, without the state of the day's start.
+
+### Arguments
+
+- `client`: The client of the paper account.
+- `dir`: The folder of the tickets and the logs, such as `logs/paper`.
+
+### Returns
+
+- The path of the newest ticket when a run of the earlier release completed today: `state.toml` exists and has no
+  `day_start` table, `books.csv` has a row dated today's view date, and the newest ticket is of today's view date.
+  Otherwise `""`.
+
+### Errors
+
+- A `PaperRequestError` when the latest trade of SPY cannot be read (see `alpaca_call`).
+
+### Method
+
+A run of this release saves the fund's state before the first run of the day in the `day_start` table of
+`state.toml` (see `save_state`), so that a second run on the same day starts from that state. The earlier release did
+not save it. After a run of the earlier release today, a second run would start from the state after today's ticket:
+today would count twice in the state, and the stock and bond orders of the pick would be lost. So `paper_run` records
+the fills of the orders that have finished, and stops before it changes anything else.
+
+Only a completed run of the earlier release counts. Such a run wrote the ticket, then `state.toml`, then the row of
+`books.csv`. A run of this release writes `state.toml` with its `day_start` table before the row of `books.csv`, so a
+run of this release that stopped while it wrote the ticket is not taken for the earlier release. Today's view date is
+the New York date of SPY's latest trade (see `latest_trade_date`). It is read only when the files match, so a first
+run makes no extra request.
+
+### Course references
+
+None. This function checks the logs and uses no method from the lectures.
+"""
+function earlier_release_ticket(client::AlpacaClient, dir::String)::String
+
+    # A folder without state.toml, a state with the day's start, or a folder without a ticket is not the earlier
+    # release's -
+    if !isfile(joinpath(dir, "state.toml"))
+        return "";
+    end
+    day_start = load_day_start(dir);
+    if !isnothing(day_start.date)
+        return "";
+    end
+    newest = newest_ticket(dir);
+    if newest == ""
+        return "";
+    end
+    last_run = last_run_date(dir);
+    if isnothing(last_run)
+        return "";
+    end
+
+    # Today's view date, from SPY's latest trade. A completed run of today has a row of books.csv and the newest
+    # ticket of that date -
+    trades = stock_request(client, "trades", ["SPY"], new_york_today(), new_york_today());
+    view_date = latest_trade_date(trades);
+    if last_run != view_date
+        return "";
+    end
+    if !startswith(basename(newest), "ticket-" * Dates.format(view_date, "yyyy-mm-dd"))
+        return "";
+    end
+    return newest;
+end
+
+"""
     weekly_options_check(client::AlpacaClient, fund::NamedTuple, date::Date) -> Nothing
 
 Check that each option ticker of a wheel fund lists weekly options.
@@ -4638,49 +5602,47 @@ function state_types()::Dict{String,Type}
     return types;
 end
 
-"""
-    load_state(dir::String) -> Dict{String,Any}
+# The lookup table of state types, built once when the code loads. Building it takes about 10 ms, and the backtest and
+# the stress test check an Expert fund's state on every day of every path -
+const STATE_TYPES = state_types();
 
-Read the fund's state from the last run of the paper test.
+# The name of each state type, found from the type itself, because writing a type's name as text is also slow -
+const STATE_TYPE_NAMES = Dict{Type,String}();
+for type_name ∈ keys(STATE_TYPES)
+    STATE_TYPE_NAMES[STATE_TYPES[type_name]] = type_name;
+end
+
+"""
+    typed_state_entries(entries::Dict{String,Any}, type_names::Dict{String,Any}) -> Dict{String,Any}
+
+Convert the entries of a state that TOML read back to the Julia type of each entry.
 
 ### Arguments
 
-- `dir`: The folder of the logs, such as `logs/paper`.
+- `entries`: The entries, as TOML read them, such as the `values` table of `state.toml`.
+- `type_names`: The name of each entry's type, such as the `types` table of `state.toml`.
 
 ### Returns
 
-- The fund's state, as `save_state` wrote it, with each entry in its own Julia type, such as a `Vector{Float64}` for
-  `"ξ_history"` and a `Dict{String,String}` for `"wheel_stage"`. Before the first run, an empty table.
+- The state, with each entry in its own Julia type, such as a `Vector{Float64}` for `"ξ_history"`.
 
 ### Errors
 
-- An `ArgumentError` when an entry of `state.toml` no longer fits its type, for example after an edit by hand.
+- An `ArgumentError` that names the first entry that no longer fits its type, for example after an edit by hand.
 
 ### Method
 
-The state holds what the fund remembers between days, such as its past values of ξ and the stage of the wheel on each
-ticker. The `state.toml` file holds two tables: `values`, the entries, and `types`, the name of each entry's type.
-Convert each entry to the type of its name (see `state_types`).
+Convert each entry to the type of its name (see `state_types`). An entry whose type name `state_types` does not list
+keeps the value that TOML read.
 
 ### Course references
 
 None. This function reads a file and uses no method from the lectures.
 """
-function load_state(dir::String)::Dict{String,Any}
-
-    # Before the first run there is no state -
-    path = joinpath(dir, "state.toml");
-    if !isfile(path)
-        return Dict{String,Any}();
-    end
-
-    # The entries, and the name of each entry's type -
-    file = TOML.parsefile(path);
-    entries = get(file, "values", Dict{String,Any}());
-    type_names = get(file, "types", Dict{String,Any}());
-    types = state_types();
+function typed_state_entries(entries::Dict{String,Any}, type_names::Dict{String,Any})::Dict{String,Any}
 
     # Each entry, in its own type -
+    types = STATE_TYPES;
     state = Dict{String,Any}();
     entry_names = sort(collect(keys(entries)));
     failed = "";
@@ -4714,6 +5676,97 @@ function load_state(dir::String)::Dict{String,Any}
 end
 
 """
+    load_state(dir::String) -> Dict{String,Any}
+
+Read the fund's state from the last run of the paper test.
+
+### Arguments
+
+- `dir`: The folder of the logs, such as `logs/paper`.
+
+### Returns
+
+- The fund's state, as `save_state` wrote it, with each entry in its own Julia type, such as a `Vector{Float64}` for
+  `"ξ_history"` and a `Dict{String,String}` for `"wheel_stage"`. Before the first run, an empty table.
+
+### Errors
+
+- An `ArgumentError` when an entry of `state.toml` no longer fits its type, for example after an edit by hand.
+
+### Method
+
+The state holds what the fund remembers between days, such as its past values of ξ and the stage of the wheel on each
+ticker. The `state.toml` file holds the tables `values`, the entries, and `types`, the name of each entry's type, and
+the table `day_start` (see `load_day_start`). Convert each entry to the type of its name with `typed_state_entries`.
+
+### Course references
+
+None. This function reads a file and uses no method from the lectures.
+"""
+function load_state(dir::String)::Dict{String,Any}
+
+    # Before the first run there is no state -
+    path = joinpath(dir, "state.toml");
+    if !isfile(path)
+        return Dict{String,Any}();
+    end
+
+    # The entries, and the name of each entry's type, each entry in its own type -
+    file = TOML.parsefile(path);
+    entries = get(file, "values", Dict{String,Any}());
+    type_names = get(file, "types", Dict{String,Any}());
+    return typed_state_entries(entries, type_names);
+end
+
+"""
+    load_day_start(dir::String) -> NamedTuple
+
+Read the fund's state as it was before the first run of the last run's date.
+
+### Arguments
+
+- `dir`: The folder of the logs, such as `logs/paper`.
+
+### Returns
+
+- A named tuple `(date, state)`. The `date` field is the date of the first run that saved the state, or `nothing` when
+  `state.toml` has no `day_start` table, as before the first run or in a file of an earlier release. The `state` field
+  is the fund's state before that run, with each entry in its own Julia type, or an empty table.
+
+### Errors
+
+- An `ArgumentError` when an entry of the table no longer fits its type, for example after an edit by hand.
+
+### Method
+
+The `day_start` table of `state.toml` holds `date`, and the tables `values` and `types`, in the form of the fund's own
+state. The first run of a date writes it (see `paper_run`), so that a later run on the same date starts the fund from
+the same state.
+
+### Course references
+
+None. This function reads a file and uses no method from the lectures.
+"""
+function load_day_start(dir::String)::NamedTuple
+
+    # Before the first run, or in a file of an earlier release, there is no state of the day's start -
+    path = joinpath(dir, "state.toml");
+    if !isfile(path)
+        return (date = nothing, state = Dict{String,Any}());
+    end
+    file = TOML.parsefile(path);
+    if !haskey(file, "day_start") || !(file["day_start"] isa Dict) || !(get(file["day_start"], "date", nothing) isa Date)
+        return (date = nothing, state = Dict{String,Any}());
+    end
+
+    # The date, and the entries in their own types -
+    start = file["day_start"];
+    entries = get(start, "values", Dict{String,Any}());
+    type_names = get(start, "types", Dict{String,Any}());
+    return (date = start["date"], state = typed_state_entries(entries, type_names));
+end
+
+"""
     check_state(state::Dict{String,Any}) -> Dict{String,Any}
 
 Check that the fund's state fits in `state.toml`.
@@ -4742,14 +5795,14 @@ None. This function checks data types and uses no method from the lectures.
 function check_state(state::Dict{String,Any})::Dict{String,Any}
 
     # Check each entry, and keep the name of its type -
-    types = state_types();
     entry_names = sort(collect(keys(state)));
     type_names = Dict{String,Any}();
     for k ∈ 1:length(entry_names)
         name = entry_names[k];
-        type_name = string(typeof(state[name]));
-        writable = haskey(types, type_name);
+        writable = haskey(STATE_TYPE_NAMES, typeof(state[name]));
+        type_name = "";
         if writable
+            type_name = STATE_TYPE_NAMES[typeof(state[name])];
             # Each listed type is written once to a buffer, because a list or a table of mixed values can hold a value
             # that TOML cannot write -
             try
@@ -4763,6 +5816,7 @@ function check_state(state::Dict{String,Any})::Dict{String,Any}
         end
         # An entry that the file cannot keep stops the run, with its name and its type -
         if !writable
+            type_name = string(typeof(state[name]));
             throw(ArgumentError("The fund's state holds the entry \"$(name)\", a $(type_name), which the " *
                 "paper test cannot keep in state.toml. Each entry must be text, a whole number, a number, true or false, " *
                 "or a date, or a list or a table of these."));
@@ -4773,7 +5827,8 @@ function check_state(state::Dict{String,Any})::Dict{String,Any}
 end
 
 """
-    save_state(dir::String, state::Dict{String,Any}) -> Nothing
+    save_state(dir::String, state::Dict{String,Any}; start_date::Union{Nothing,Date} = nothing,
+        start_state::Dict{String,Any} = Dict{String,Any}()) -> Nothing
 
 Write the fund's state to `state.toml`, for the next run of the paper test.
 
@@ -4781,43 +5836,52 @@ Write the fund's state to `state.toml`, for the next run of the paper test.
 
 - `dir`: The folder of the logs, such as `logs/paper`.
 - `state`: The fund's state, with entries that pass `check_state`.
+- `start_date`: The date of the first run of the day, or `nothing` (the default) to write no `day_start` table.
+- `start_state`: The fund's state before the first run of `start_date`, with entries that pass `check_state`.
 
 ### Returns
 
-- `nothing`. The file `state.toml` holds the state.
+- `nothing`. The file `state.toml` holds the state, and the state of the day's start when `start_date` is a date.
 
 ### Method
 
-Write the entries and their Julia types to a temporary file beside `state.toml`. Once the file is complete, replace
-`state.toml` with it.
+Write the entries and their Julia types, in the tables `values` and `types`. With a `start_date`, also write the table
+`day_start`: the date, and the entries and the types of `start_state`. The file is written whole with
+`write_whole_file`, which replaces `state.toml` only once the new file is complete.
 
 ### Course references
 
 None. This function writes a file and uses no method from the lectures.
 """
-function save_state(dir::String, state::Dict{String,Any})::Nothing
+function save_state(dir::String, state::Dict{String,Any}; start_date::Union{Nothing,Date} = nothing,
+    start_state::Dict{String,Any} = Dict{String,Any}())::Nothing
 
     # Check each entry before creating its file -
     type_names = check_state(state);
+    file = Dict{String,Any}("types" => type_names, "values" => state);
+
+    # The state of the day's start, when the run gives its date -
+    if !isnothing(start_date)
+        start_types = check_state(start_state);
+        file["day_start"] = Dict{String,Any}("date" => start_date, "types" => start_types, "values" => start_state);
+    end
     mkpath(dir);
 
     # Write the whole state before replacing the old file -
-    (path, io) = mktemp(dir);
-    try
-        println(io, "# The fund's state between runs of run.jl paper. values holds each entry, and types the Julia type of each.");
-        TOML.print(io, Dict{String,Any}("types" => type_names, "values" => state); sorted = true);
-        close(io);
-        Base.Filesystem.rename(path, joinpath(dir, "state.toml"));
-    finally
-        close(io);
-        rm(path; force = true);
+    io = IOBuffer();
+    println(io, "# The fund's state between runs of run.jl paper. values holds each entry, and types the Julia type of each.");
+    if !isnothing(start_date)
+        println(io, "# day_start holds the state before the first run of the date day_start.date, for a later run on that date.");
     end
+    TOML.print(io, file; sorted = true);
+    write_whole_file(joinpath(dir, "state.toml"), String(take!(io)));
     return nothing;
 end
 
 """
-    paper_run(fund::NamedTuple, settings::NamedTuple; send::Bool = false, client::AlpacaClient = paper_client(),
-        dir::String = joinpath(_ROOT, "logs", "paper"), today::Date = Dates.today()) -> Nothing
+    paper_run(fund::NamedTuple, settings::NamedTuple; send::Bool = false, order_type::String = "limit",
+        client::AlpacaClient = paper_client(), dir::String = joinpath(_ROOT, "logs", "paper"),
+        today::Date = new_york_today(), cancel_wait::Real = 20.0) -> Nothing
 
 Run one day of the paper test: match the earlier orders, book the ledger, ask the fund for its orders, and write the
 day's ticket.
@@ -4828,9 +5892,12 @@ day's ticket.
 - `settings`: The settings from `config/defaults.toml`.
 - `send`: Set to `true` to send the ticket through Alpaca.jl, with a y/n prompt for each order, or to `false` (the
   default) to write the ticket only, for an AI assistant to place through the MCP server in `alpaca-mcp/`.
+- `order_type`: `"limit"` (the default) or `"market"`, the type of every order of the ticket, from the `order_type`
+  line of `config/funds.toml` (see `load_funds`).
 - `client`: The client of the paper account. The default reads your credentials file (see `paper_client`).
 - `dir`: The folder of the tickets and the logs.
-- `today`: Today's date.
+- `today`: Today's New York date (see `new_york_today`).
+- `cancel_wait`: The longest wait for the cancels of the earlier orders to finish (seconds). The default is 20.
 
 ### Returns
 
@@ -4838,44 +5905,69 @@ day's ticket.
 
 ### Errors
 
-- An `ArgumentError` on a first run in an account that is not fresh (see `fresh_account_check`), and for a wheel fund
-  whose ticker lists no weekly options (see `weekly_options_check`). The run stops before it writes a ticket.
+- An `ArgumentError` on a first run in an account that is not fresh (see `fresh_account_check`), for a wheel fund
+  whose ticker lists no weekly options (see `weekly_options_check`), and for an account that holds a stock, an ETF, or
+  an option underlying outside `data/universe.csv` (see `held_tickers_check`). The run stops before it writes a ticket.
+- An `ArgumentError` when a practicum order of an earlier ticket is still open after the wait for its cancel (see
+  `unfinished_cancels_check`). The run stops before it writes a ticket, a row of `books.csv`, or the state.
+- An `ArgumentError` when a completed run of the earlier release already wrote today's ticket (see
+  `earlier_release_ticket`). The run records the fills of the orders that have finished, leaves the open orders
+  working, and stops before it books the ledger or writes a ticket, a row of `books.csv`, or the state.
 - A `PaperRequestError` when a request to Alpaca fails (see `alpaca_call`).
 
 ### Method
 
-1. Match the orders of the earlier tickets with `reconcile!`, which cancels the practicum orders that still work.
+1. Match the orders of the earlier tickets with `reconcile!`, which cancels the practicum orders that still work and
+   waits up to `cancel_wait` seconds for the cancels to finish. Stop with `unfinished_cancels_check` when a practicum
+   order is still open, so that the new ticket cannot order its quantity a second time. When a completed run of the
+   earlier release wrote today's ticket (see `earlier_release_ticket`), `reconcile!` cancels nothing, and the run
+   stops after it records the fills of the orders that have finished.
 2. Book the income and the interest since the last run with `update_ledger!`.
 3. Read the account and the positions. A first run, with no row in `books.csv`, needs a fresh account: no
    positions, no open orders, and equity of at least 99% of the starting capital.
 4. A wheel fund needs weekly options on each option ticker.
-5. Read the fund's state and build the books with `alpaca_book` and the ledger. Build today's market view over the
-   universe with `paper_view`. The view leaves out a ticker for which Alpaca returned no data, with a note, unless
-   the fund needs that ticker (see `required_tickers`).
+5. Build the books with `alpaca_book` and the ledger, and check that the universe holds every position with
+   `held_tickers_check`. Read the fund's state, and build today's market view over the universe with `paper_view`.
+   The view leaves out a ticker for which Alpaca returned no data, with a note, unless the fund needs that ticker (see
+   `required_tickers`). A second run on the same view date starts the fund from the state saved before that date's
+   first run (see `load_day_start`), with the view's updated estimates, so that the fund orders again whatever the
+   account still does not hold, such as the stocks and bonds of a pick.
 6. A margin call comes first: `margin_call_orders` sizes the forced sales, and the fund's own orders see the books
    after those sales are filled on a copy of the books.
 7. Ask the fund for its orders with `fund_orders`, which takes the state. Drop orders that break a rule with
    `check_orders`. Collect their notes and check that the state fits in `state.toml`. Leave out each call that the
    shares the account holds do not cover yet with `drop_unheld_calls`, because Alpaca refuses such a call.
-8. Snap the option legs to the listed contracts, read the quotes, and write the ticket with `write_ticket`, with the
-   notes of the view, the margin call, the fund, the checks, and the snaps. Print the line to type into the AI
-   assistant, started in the practicum folder.
-9. Add the day's row to `books.csv`: Alpaca's equity, the income and the interest of the ledger, and the fund value,
-   which is Alpaca's equity plus the income less the interest. Save the fund's state with `save_state`, with every
-   entry that `fund_orders` left in it, such as `"ξ_history"` and `"wheel_stage"`. Both are written before the orders
-   are sent, so that a run stopped during the prompts still counts as a run.
-10. With `send`, send the ticket with `send_ticket`.
+8. Snap the option legs to the listed contracts, read the quotes, and write the ticket of `order_type` orders with
+   `write_ticket`, with the notes of the view, the margin call, the fund, the checks, and the snaps.
+9. Save the fund's state with `save_state`, with every entry that `fund_orders` left in it, such as `"ξ_history"`
+   and `"wheel_stage"`, and the state before the first run of the view date. Then add the day's row to `books.csv`:
+   Alpaca's equity, the income and the interest of the ledger, and the fund value, which is Alpaca's equity plus the
+   income less the interest. The state comes first, so that a run stopped before the row of `books.csv` is never
+   taken for a run of the earlier release (see `earlier_release_ticket`). Both are written before the orders are sent,
+   so that a run stopped during the prompts still counts as a run.
+10. Only after step 9 is the ticket placed. Without `send`, print the line to type into the AI assistant, started in
+    the practicum folder, and the command that sends this ticket from the terminal (see `send_saved_ticket`). With
+    `send`, send the ticket with `send_ticket`. A run that stops before step 9 is done never offers its ticket, so the
+    next run still finds a fresh account.
 
 ### Course references
 
 None. This function runs the paper test and uses no method from the lectures.
 """
-function paper_run(fund::NamedTuple, settings::NamedTuple; send::Bool = false, client::AlpacaClient = paper_client(),
-    dir::String = joinpath(_ROOT, "logs", "paper"), today::Date = Dates.today())::Nothing
+function paper_run(fund::NamedTuple, settings::NamedTuple; send::Bool = false, order_type::String = "limit",
+    client::AlpacaClient = paper_client(), dir::String = joinpath(_ROOT, "logs", "paper"),
+    today::Date = new_york_today(), cancel_wait::Real = 20.0)::Nothing
 
-    # 1. Match the orders of the earlier tickets, and cancel the practicum orders that still work -
+    # 1. Today's ticket, when a completed run of the earlier release wrote it. Its open orders keep working -
     mkpath(dir);
-    fills = reconcile!(client, dir; today = today);
+    earlier_ticket = earlier_release_ticket(client, dir);
+    cancel_orders = true;
+    if earlier_ticket != ""
+        cancel_orders = false;
+    end
+
+    # Match the orders of the earlier tickets, and cancel the practicum orders that still work -
+    fills = reconcile!(client, dir; today = today, cancel_wait = cancel_wait, cancel_orders = cancel_orders);
     unmatched = 0;
     for k ∈ 1:nrow(fills)
         if !fills.matched[k]
@@ -4883,6 +5975,20 @@ function paper_run(fund::NamedTuple, settings::NamedTuple; send::Bool = false, c
         end
     end
     println("Reconciled $(nrow(fills)) orders into fills.csv, $(unmatched) of them not matched to a ticket.");
+
+    # After a run of the earlier release today, the run stops here, with the fills of the finished orders recorded -
+    if earlier_ticket != ""
+        ticket = "logs/paper/" * basename(earlier_ticket);
+        throw(ArgumentError("The paper command of the earlier release already wrote the ticket $(ticket) today, and " *
+            "its state.toml does not record the fund's state before that ticket. The paper command recorded the fills " *
+            "of the orders that have finished and left the open orders working. On the next trading day, run julia " *
+            "--project=. --startup-file=no run.jl paper again. To record more fills today, run the same command " *
+            "later today. To send today's ticket, run julia --project=. --startup-file=no run.jl paper --send " *
+            "$(ticket)."));
+    end
+
+    # A practicum order that is still open could fill after the new ticket orders its quantity again -
+    unfinished_cancels_check(client);
 
     # 2. Book the income and the interest since the last run -
     booked = update_ledger!(client, dir, settings; today = today);
@@ -4906,10 +6012,28 @@ function paper_run(fund::NamedTuple, settings::NamedTuple; send::Bool = false, c
     universe = load_universe(joinpath(_ROOT, "data", "universe.csv"));
     ledger = read_log(joinpath(dir, "ledger.csv"));
     book = alpaca_book(account, positions, ledger, universe.ticker);
+    held_tickers_check(book, universe.ticker);
     required = required_tickers(fund, positions; held_options = book.options);
     state = load_state(dir);
+    start_state = deepcopy(state);
     view = paper_view(client, settings, fund.estimates, universe.ticker; required = required, notes = notes,
         state = state, last_run = last_run);
+
+    # A second run on the same view date starts the fund from the state before that date's first run, with the view's
+    # updated estimates. The fund then orders again whatever the account still does not hold -
+    day_start = load_day_start(dir);
+    if !isnothing(day_start.date) && day_start.date == view.date
+        start_state = day_start.state;
+        estimates_state = state;
+        state = deepcopy(day_start.state);
+        if haskey(estimates_state, "ewls_sums")
+            state["ewls_sums"] = estimates_state["ewls_sums"];
+            state["ewls_through"] = estimates_state["ewls_through"];
+        else
+            delete!(state, "ewls_sums");
+            delete!(state, "ewls_through");
+        end
+    end
 
     # 6. A margin call comes first. The fund's orders see the books after the forced sales -
     margin_orders = margin_call_orders(book, view, settings);
@@ -4938,24 +6062,23 @@ function paper_run(fund::NamedTuple, settings::NamedTuple; send::Bool = false, c
     (snapped, snap_notes) = snap_orders(client, orders, view.date);
     append!(notes, snap_notes);
     quotes = ticket_quotes(client, snapped);
-    (toml_path, md_path) = write_ticket(snapped, view.date, dir, book, quotes; notes = notes);
+    (toml_path, md_path) = write_ticket(snapped, view.date, dir, book, quotes; notes = notes, order_type = order_type);
     println("Wrote the ticket ", md_path);
 
-    # A run that does not send the ticket says how to place its orders, with an AI assistant or from the terminal -
+    # 9. The fund's state with the state before the view date's first run, and the day's row of books.csv -
+    equity = Float64(account.equity[1]);
+    save_state(dir, state; start_date = view.date, start_state = start_state);
+    append_log(joinpath(dir, "books.csv"), DataFrame(date = [view.date], alpaca_equity = [equity],
+        income = [book.income], interest = [book.interest], fund_value = [equity + book.income - book.interest]));
+
+    # 10. Only now is the ticket placed: a run that does not send it says how to place its orders, with an AI
+    # assistant or from the terminal, and a run with send sends it through Alpaca.jl, with a y/n prompt for each order -
     if !send
         println("To place the orders, start Claude Code or Codex in the practicum folder and type: Place the orders in " *
             relpath(md_path, _ROOT) * ".");
         println("To place the orders from the terminal without an AI assistant, run julia --project=. " *
-            "--startup-file=no run.jl paper --send instead, which writes a new ticket and asks y or n for each order.");
+            "--startup-file=no run.jl paper --send " * relpath(md_path, _ROOT) * ", which asks y or n for each order.");
     end
-
-    # 9. The day's row of books.csv, and the fund's state -
-    equity = Float64(account.equity[1]);
-    save_state(dir, state);
-    append_log(joinpath(dir, "books.csv"), DataFrame(date = [view.date], alpaca_equity = [equity],
-        income = [book.income], interest = [book.interest], fund_value = [equity + book.income - book.interest]));
-
-    # 10. Send the ticket through Alpaca.jl, with a y/n prompt for each order -
     if send
         send_ticket(client, toml_path; confirm = true);
     end

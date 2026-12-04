@@ -16,6 +16,8 @@ Open a terminal in the practicum folder, the folder above this one, and start yo
 * __Claude Code:__ Run `claude`. Claude Code finds the `alpaca` server in the practicum folder's `.mcp.json` and asks whether to use it. Choose __Use this MCP server__, and type `/mcp` to check that the server is connected.
 * __Codex:__ Run `codex`. If Codex asks whether to trust the practicum folder, answer yes, so that Codex reads the practicum folder's `.codex/config.toml`. Type `/mcp` to check that the server is connected.
 
+The files `alpaca-mcp/.mcp.json` and `alpaca-mcp/.codex/config.toml` start the same server when you start the assistant in this folder instead.
+
 ___
 
 ## Placing a Ticket
@@ -25,7 +27,13 @@ The `run.jl paper` command writes the day's ticket to `logs/paper/` in the pract
 Place the orders in logs/paper/ticket-2026-11-30.md.
 ```
 
-Claude Code and Codex ask you to approve each tool call before the order is sent. Each order of the ticket names its MCP tool and its arguments. The `client_order_id` of each order is its tag, and the next `run.jl paper` matches each fill to the ticket by that tag. The report marks a fill as Not matched when its tag, symbol, side, or ordered quantity differs from the ticket.
+Claude Code and Codex ask you to approve each tool call before the order is sent. Each order of the ticket names its MCP tool and its arguments. The `client_order_id` of each order is its tag, and the next `run.jl paper` matches each fill to the ticket by that tag. An order with the tag of its ticket order is matched when it has the symbol, the side, and the quantity of that ticket order. A replacement order, whose tag adds `-1`, `-2`, and so on to a ticket tag, matches by the rule in the [paper-trading guide](../PAPER-TRADING.md#read-the-paper-results). The report marks every other order as Not matched.
+
+The order tools keep a record of each practicum order, an order whose `client_order_id` starts with `prac-`. Each time the `submit_order`, `submit_option_order`, `submit_crypto_order`, or `replace_order` tool sends a practicum order to Alpaca, the tool adds a row to `logs/paper/sent.csv` in the practicum folder. The row has the route `assistant` and the status `sent` with Alpaca's status of the order, or `refused` with the reason that the order was not placed. The `replace_order` tool also adds a `refused` row when it refuses a practicum order for a reason in the next paragraph. The [paper-trading guide](../PAPER-TRADING.md#the-files-in-logspaper) describes each column. The cancel tools add no row.
+
+The `replace_order` tool changes an open order. For a practicum order, leave out `client_order_id` and `qty`, so that the new order gets the ticket tag with the next number added, such as `prac-20261203-02-1`, keeps the order's quantity, and counts with its ticket order. The tool refuses any other tag or quantity for a practicum order, and it refuses a tag that starts with `prac-` for any other order. The tool also refuses a practicum order that has partly filled, because a replacement could buy or sell more than the ticket asks. To change such an order, use the `run.jl orders price` command for a limit order, or the `run.jl orders market` command for a market order, in the [paper-trading guide](../PAPER-TRADING.md#change-or-cancel-an-open-order). Each command cancels the order, waits for the cancel, and sends the quantity that has not filled as a new order.
+
+The `submit_option_order` tool places an option order with one to four legs. The limit price of an option order with two to four legs is the net price of one structure, one set of its legs at their ratios, and a negative price is a credit. The `submit_option_order` tool takes a `qty` from 1 to 1000 and a `ratio` from 1 to 100 for each leg, and each leg trades `qty` times its `ratio` contracts.
 
 ___
 

@@ -9,7 +9,7 @@
 #   3. when the last close left the fund more than one cent below the maintenance rule, fill the margin call orders,
 #      before any order of the fund;
 #   4. ask the fund for its orders with fund_orders, keep the orders that follow the rules with check_orders, and fill
-#      them;
+#      them. An Expert fund's state must then hold only the types that the paper test can save;
 #   5. record the books in a DayRecord, and keep the shortfall of the close for tomorrow's margin check.
 # The prices are total-return prices, so a distribution is already part of the closes, and the engine credits none.
 #
@@ -19,8 +19,10 @@
 #   3. legs_text              the legs of an option order as one line of text
 #   4. fill_and_record!       fills one order and adds its row to the table of fills
 #   5. day_record             the books at today's close, as a DayRecord
-#   6. step!                  runs one trading day of a fund
-#   7. run_fund               runs a fund over a list of market views, one trading day at a time
+#   6. check_expert_state     stops the run when an Expert fund's state holds a type that the paper test cannot save
+#   7. step!                  runs one trading day of a fund
+#   8. run_fund               runs a fund over a list of market views, one trading day at a time
+# check_expert_state calls check_state of src/Paper.jl, which Include.jl loads before this file.
 #
 # Names used in this file, with their units:
 #   book            Book             the fund's books (src/Types.jl)
@@ -57,6 +59,9 @@
 #   state["key"] = x               sets the entry key of a Dict
 #   Dates.value(date2 - date1)     the number of calendar days from date1 to date2
 #   Dict{String,Any}()             an empty lookup table from names to values of any type
+#   Dict{String,Any}(name => x)    a lookup table with one entry, x under the key name
+#   sort(collect(keys(table)))     the keys of a Dict as a list, in alphabetical order
+#   typeof(x)                      the type of x, such as Matrix{Float64}
 #   Order[], DayRecord[]           an empty list of orders, and an empty list of records
 #   push!(list, x)                 adds x at the end of list
 #   isempty(list)                  is true when list has no entries
@@ -245,6 +250,68 @@ function day_record(book::Book, view::MarketView, settings::NamedTuple, margin_c
 end
 
 """
+    check_expert_state(state::Dict{String,Any}, fund::NamedTuple, view::MarketView) -> Nothing
+
+Stop the run when an Expert fund's state holds an entry that the paper test cannot save.
+
+### Arguments
+
+- `state`: What the fund keeps between days, after today's `decide`.
+- `fund`: The fund's settings. The message names `fund.name`.
+- `view`: Today's market view. The message names `view.date`.
+
+### Returns
+
+- `nothing` when every entry fits in the state file of the paper test.
+
+### Errors
+
+- An `ArgumentError` that names the date, the fund, the first entry that does not fit, and its type. The message lists
+  the types that the state can hold, says that the paper test saves the state in `logs/paper/state.toml`, and gives
+  the commands that run the backtest and the stress test again.
+
+### Method
+
+After each run, the paper test saves the fund's state in `logs/paper/state.toml` with `save_state` (src/Paper.jl),
+and the next run reads it back. Pass each entry, in alphabetical order, to `check_state` (src/Paper.jl) on its own.
+The first entry that `check_state` refuses stops the run, so the backtest and the stress test find such an entry
+before the first paper run does.
+
+### Course references
+
+None. This function checks data types and uses no method from the lectures.
+"""
+function check_expert_state(state::Dict{String,Any}, fund::NamedTuple, view::MarketView)::Nothing
+
+    # Check each entry on its own, so that the message names the entry -
+    entry_names = sort(collect(keys(state)));
+    for k ∈ 1:length(entry_names)
+        name = entry_names[k];
+        fits = true;
+        try
+            check_state(Dict{String,Any}(name => state[name]));
+        catch err
+            # The check refuses an entry with an ArgumentError. Any other error stops the run as it is -
+            if !(err isa ArgumentError)
+                rethrow();
+            end
+            fits = false;
+        end
+
+        # The first entry that does not fit stops the run, with what to change -
+        if !fits
+            throw(ArgumentError("On $(view.date), the decide(...) function of the fund $(fund.name) left the entry " *
+                "\"$(name)\", a $(typeof(state[name])), in its state. The paper test saves the state in " *
+                "logs/paper/state.toml after each run, and that file holds only text, a whole number, a number, true " *
+                "or false, or a date, or a list or a table of these. Change your decide(...) function in src/Expert.jl " *
+                "so that each entry of state has one of these types. Then run julia --project=. --startup-file=no " *
+                "run.jl backtest and julia --project=. --startup-file=no run.jl stress again."));
+        end
+    end
+    return nothing;
+end
+
+"""
     step!(book::Book, fund::NamedTuple, view::MarketView, state::Dict{String,Any}, calendar_days::Int,
         settings::NamedTuple; notes::Vector{String} = String[], trades::DataFrame = trade_table()) -> DayRecord
 
@@ -272,6 +339,8 @@ Run one trading day of a fund at today's close.
 
 - The errors of `fund_orders` other than an `ArgumentError`, such as the starter's `"Complete <name>: ..."`, stop the
   run.
+- The `ArgumentError` of `check_expert_state`, when an Expert fund's state holds a type that the paper test cannot
+  save, stops the run.
 
 ### Method
 
@@ -285,7 +354,8 @@ Run one trading day of a fund at today's close.
    order is not a margin call.
 4. Build the fund's orders with `fund_orders`, keep the orders that follow the rules with `check_orders`, and fill
    them in order. Both functions add their notes to `notes`. An `ArgumentError` from either function stops today's
-   orders with a note that starts with `"error"`, and the run goes on.
+   orders with a note that starts with `"error"`, and the run goes on. An Expert fund's state then goes to
+   `check_expert_state`, which stops the run when the paper test could not save the state.
 5. Record today's close with `day_record`, and keep the shortfall of the close from `margin_shortfall`.
 
 ### Course references
@@ -348,6 +418,11 @@ function step!(book::Book, fund::NamedTuple, view::MarketView, state::Dict{Strin
     # A day whose orders stopped adds a note that starts with "error", and the fund fills none of its own orders today -
     if problem != ""
         push!(notes, "error: $(view.date): the fund's orders stopped with this message, so the fund trades nothing today: $(problem)");
+    end
+
+    # An Expert fund's state must fit in the state file of the paper test. An entry that does not fit stops the run -
+    if fund.design == "expert"
+        check_expert_state(state, fund, view);
     end
 
     # Fill the orders that passed the checks, in order -

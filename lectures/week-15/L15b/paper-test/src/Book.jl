@@ -20,18 +20,19 @@
 #  10. add_option_contracts!  merges contracts into the position in the same option, or opens a new one
 #  11. fill_stock!            fills a stock or ETF order
 #  12. fill_usdg!             fills a USDG order
-#  13. fill_option!           fills an option order of one to four legs
-#  14. fill_order!            sends an order to the fill of its asset
-#  15. settle_expirations!    settles the options that have reached their expiration
-#  16. credit_usdg!           credits the USDG reward
-#  17. credit_distribution!   credits (or, on a short position, charges) a distribution
-#  18. charge_interest!       charges margin interest on a negative cash balance
-#  19. margin_requirement     the equity the maintenance rule asks the account to hold
-#  20. margin_shortfall       how far the equity is below the requirement
-#  21. margin_sale_amount     the value of stock to sell to meet the rule again
-#  22. net_short_contracts    the short contracts in one option group that no long option covers
-#  23. net_short_calls        the short calls on one stock that no long call covers, over every expiration
-#  24. margin_call_orders     the orders of a margin call
+#  13. option_fill_price      the price per share at which one option leg fills
+#  14. fill_option!           fills an option order of one to four legs
+#  15. fill_order!            sends an order to the fill of its asset
+#  16. settle_expirations!    settles the options that have reached their expiration
+#  17. credit_usdg!           credits the USDG reward
+#  18. credit_distribution!   credits (or, on a short position, charges) a distribution
+#  19. charge_interest!       charges margin interest on a negative cash balance
+#  20. margin_requirement     the equity the maintenance rule asks the account to hold
+#  21. margin_shortfall       how far the equity is below the requirement
+#  22. margin_sale_amount     the value of stock to sell to meet the rule again
+#  23. net_short_contracts    the short contracts in one option group that no long option covers
+#  24. net_short_calls        the short calls on one stock that no long call covers, over every expiration
+#  25. margin_call_orders     the orders of a margin call
 #
 # Names used in this file, with their units:
 #   book           Book           the fund's books (src/Types.jl)
@@ -603,6 +604,52 @@ function fill_usdg!(book::Book, order::Order, view::MarketView, settings::NamedT
 end
 
 """
+    option_fill_price(value::Float64, side::Symbol, settings::NamedTuple) -> Float64
+
+Compute the price per share at which one option leg fills.
+
+### Arguments
+
+- `value`: The model value of the option (USD per share), such as the value from `view_option_value`.
+- `side`: `:buy` for a leg that buys, or `:sell` for a leg that sells.
+- `settings`: The settings from `config/defaults.toml`. The price reads `option_half_spread` and
+  `option_min_half_spread`.
+
+### Returns
+
+- The price of the fill (USD per share): the value plus the half-spread for a buy, and the value less the half-spread,
+  never below 0, for a sale.
+
+### Errors
+
+- An `ArgumentError` when `side` is not `:buy` or `:sell`.
+
+### Method
+
+The half-spread is `max(option_half_spread × value, option_min_half_spread)`: a share of the value, and never less
+than the smallest half-spread. The fill of an option order (`fill_option!`) and the budget of a debit spread
+(`vertical_spread_sleeve` in src/Menu.jl) both use this price, so the budget pays for what the fill charges.
+
+### Course references
+
+None. This function prices a fill and uses no method from the lectures.
+"""
+function option_fill_price(value::Float64, side::Symbol, settings::NamedTuple)::Float64
+
+    # The half-spread, never below the smallest half-spread -
+    half_spread = max(settings.option_half_spread * value, settings.option_min_half_spread);
+
+    # A buy pays the value plus the half-spread. A sale receives the value less the half-spread, never below 0 -
+    if side == :buy
+        return value + half_spread;
+    end
+    if side == :sell
+        return max(value - half_spread, 0.0);
+    end
+    throw(ArgumentError("The side of an option leg must be :buy or :sell."));
+end
+
+"""
     fill_option!(book::Book, order::Order, view::MarketView, settings::NamedTuple) -> Float64
 
 Fill an option order of one to four legs at the model values of today's view.
@@ -625,7 +672,7 @@ Fill an option order of one to four legs at the model values of today's view.
 
 ### Method
 
-For each leg, compute the model value per share with `view_option_value` and the half-spread `max(option_half_spread × value, option_min_half_spread)`. A leg that buys pays the value plus the half-spread, and a leg that sells receives the value less the half-spread, never below 0. The cash moves by `100 × price × contracts` for each leg. The contracts join the position in the same option, or open a new position. Every leg is checked and priced before the book changes, so an order fills completely or not at all.
+For each leg, compute the model value per share with `view_option_value` and the price of the fill with `option_fill_price`: a leg that buys pays the value plus the half-spread `max(option_half_spread × value, option_min_half_spread)`, and a leg that sells receives the value less the half-spread, never below 0. The cash moves by `100 × price × contracts` for each leg. The contracts join the position in the same option, or open a new position. Every leg is checked and priced before the book changes, so an order fills completely or not at all.
 
 ### Course references
 
@@ -658,16 +705,10 @@ function fill_option!(book::Book, order::Order, view::MarketView, settings::Name
             throw(ArgumentError("The ratio of each leg on $(leg.underlying) must be at least 1."));
         end
 
-        # The model value per share, and the half-spread, never below the smallest half-spread -
+        # The model value per share, and the price of the fill: a buy pays the value plus the half-spread, and a sale
+        # receives the value less the half-spread, never below 0 -
         value = view_option_value(leg.underlying, leg.kind, leg.strike, leg.expiration, view, settings);
-        half_spread = max(settings.option_half_spread * value, settings.option_min_half_spread);
-
-        # A buy pays the value plus the half-spread. A sale receives the value less the half-spread, never below 0 -
-        if leg.side == :buy
-            prices[k] = value + half_spread;
-        else
-            prices[k] = max(value - half_spread, 0.0);
-        end
+        prices[k] = option_fill_price(value, leg.side, settings);
     end
 
     # Fill each leg: a buy pays for its contracts and adds them, and a sale is paid for its contracts and

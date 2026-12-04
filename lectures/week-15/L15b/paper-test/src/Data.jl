@@ -11,6 +11,8 @@
 #   3. load_estimates  the fixed estimates from data/estimates.csv
 #   4. load_tbill      the T-bill table from data/tbill.csv
 #   5. tbill_rate      the T-bill rate on a date, as a decimal per year
+#   6. WEEKLY_OPTIONS  the weekly_options column of data/universe.csv, by ticker, which has_weekly_options fills
+#   7. has_weekly_options  whether a ticker lists weekly options, from data/universe.csv
 #
 # Names used in this file, with their units:
 #   path        String            the path of a data file
@@ -39,6 +41,10 @@
 #   size(matrix)             the numbers of rows and columns of a matrix
 #   throw(ArgumentError(text))   stops the program with an error message
 #   date <= other            is true when date is the same day as other or an earlier day
+#   const NAME = value       a name that always holds the same object; the entries of a const Dict can still change
+#   Dict{String,Bool}()      an empty lookup table from tickers to true or false
+#   get(table, key, default) the entry key of a Dict, or default when the Dict has no such entry
+#   isempty(table)           is true when the Dict has no entries
 
 using JLD2, CSV, DataFrames, Dates;
 
@@ -249,4 +255,50 @@ function tbill_rate(tbill::DataFrame, date::Date)::Float64
 
     # The table holds percent per year; the function returns a decimal per year -
     return tbill.DTB3[best_row] / 100.0;
+end
+
+# The weekly_options column of data/universe.csv, by ticker. The table starts empty, and the first call of
+# has_weekly_options fills it, so that each run reads the file once -
+const WEEKLY_OPTIONS = Dict{String,Bool}();
+
+"""
+    has_weekly_options(ticker::String) -> Bool
+
+Say whether a ticker lists weekly options, from the `weekly_options` column of `data/universe.csv`.
+
+### Arguments
+
+- `ticker`: The ticker the options are written on, such as `"AAPL"`.
+
+### Returns
+
+- `true` when the ticker has `true` in the `weekly_options` column, and `false` when it has `false`. A ticker that the
+  file does not list, such as a ticker of a test, gives `true`.
+
+### Errors
+
+- An `ArgumentError` when `data/universe.csv` does not exist.
+
+### Method
+
+The first call reads `data/universe.csv` with `load_universe` and keeps the flag of each ticker in `WEEKLY_OPTIONS`.
+Every later call reads the flag there. The backtest, the stress test, and the paper test read the same file, so each
+test gives a ticker the same flag.
+
+### Course references
+
+None. This function reads a table and uses no method from the lectures.
+"""
+function has_weekly_options(ticker::String)::Bool
+
+    # The first call reads the flags of every ticker from the universe file -
+    if isempty(WEEKLY_OPTIONS)
+        universe = load_universe(joinpath(_ROOT, "data", "universe.csv"));
+        for i ∈ 1:nrow(universe)
+            WEEKLY_OPTIONS[universe.ticker[i]] = universe.weekly_options[i];
+        end
+    end
+
+    # A ticker that the file does not list counts as a ticker with weekly options -
+    return get(WEEKLY_OPTIONS, ticker, true);
 end

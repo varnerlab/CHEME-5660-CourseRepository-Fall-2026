@@ -90,6 +90,9 @@ include(joinpath(_ROOT, "src", "Svg.jl"));
 # files in logs/paper with Paper.jl and draws its charts with Svg.jl -
 include(joinpath(_ROOT, "src", "Report.jl"));
 
+# The orders command, run.jl orders: lists, cancels, or changes the open orders of the paper account with Paper.jl -
+include(joinpath(_ROOT, "src", "Orders.jl"));
+
 # The track source: the starter in src/, or the instructor's reference with --solution. The track name picks the file -
 _TRACK_FILE = "";
 if _TRACK == "standard"

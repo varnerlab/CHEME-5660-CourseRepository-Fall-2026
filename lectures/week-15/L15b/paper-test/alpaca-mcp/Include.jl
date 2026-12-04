@@ -19,7 +19,8 @@ Pkg.activate(dirname(ALPACA_MCP_ROOT));
 # the server code is wrapped in the AlpacaMCP module:
 #   src/Types.jl     the MCP tool and server models
 #   src/Factory.jl   build(...) for the tools and the server
-#   src/Utility.jl   read the credentials file, and check that it names a paper account
+#   src/Utility.jl   read the credentials file, check that it names a paper account, tell the New York time, and
+#                    write logs/paper/sent.csv
 #   src/Tools.jl     what every tool needs: the arguments, the input schema, and the rows of a result
 #   src/catalog/     the tools of the server, one file for each area: Account.jl, Orders.jl, Watchlists.jl,
 #                    Stocks.jl, Options.jl, Crypto.jl, and MarketData.jl

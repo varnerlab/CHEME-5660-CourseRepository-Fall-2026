@@ -6,6 +6,8 @@
 #
 # Your key and secret are like a password: do not share them. run.jl paper and the server both refuse a
 # credentials file inside the practicum folder, and both work only with the paper endpoint below.
+#
+# The paper command and the server read only the table named Credentials, so keep this name.
 
 [Credentials]
 endpoint = "https://paper-api.alpaca.markets/v2"
