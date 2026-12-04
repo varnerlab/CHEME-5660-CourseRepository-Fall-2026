@@ -1,0 +1,31 @@
+<h2>L15b: The End of the Beginning</h2>
+<p>In this lecture, we finish testing trading strategies. We review the stress test, and then take a strategy to a paper account, which trades simulated money at real market prices. We close the course with a look back at what we built.</p>
+<p>The paper test answers one question: how do a strategy's orders fill at real market prices? The backtest and the stress test assume that every order fills in full at the next day's opening price. In a paper account, a limit order fills only at its limit price or better, and it can fill for part of its shares or not at all.</p>
+
+<h3>Lecture Videos</h3>
+<ol>
+<li><a href="ZOOM-LINK-PART-1" target="_blank" rel="noopener"><strong>Part 1: Introduction, learning objectives, and the strategy menu</strong></a>. We start with the plan for the lecture and its three learning objectives. We then review the strategy menu, where each strategy combines one picking rule and one weighting rule. Finally, we preview the two examples of the lecture.</li>
+<li><a href="ZOOM-LINK-PART-2" target="_blank" rel="noopener"><strong>Part 2: Review of stress-testing a strategy</strong></a>. A backtest runs a strategy on the one price history we have. A stress test runs the strategy on many synthetic markets that share the real history up to a start day and differ after it. We review the gates, the pass-or-fail tests of a stress test, which check the typical outcome, how often the strategy fails, and how much it loses on the worst markets.</li>
+<li><a href="ZOOM-LINK-PART-3" target="_blank" rel="noopener"><strong>Part 3: Stress-test example</strong></a>. Next, we stress-test the utility basket and betting against beta (BAB) on 200 synthetic markets and plot the range of their wealth. We test both strategies with five gates and measure their losses on the worst markets. Then we test the utility basket again with the market hedge on.</li>
+<li><a href="ZOOM-LINK-PART-4" target="_blank" rel="noopener"><strong>Part 4: Company profile: Berkshire Hathaway</strong></a>. Berkshire Hathaway is a holding company whose subsidiaries work in insurance, utilities and energy, freight rail, manufacturing, services, and retailing. Warren Buffett took control of the firm in 1965 and bought stocks priced below his estimate of their value. He also sold long-dated puts on stock indices, and judged that the Black–Scholes formula priced such puts too high. We connect his approach to the value investors of the Farmer–Joshi market.</li>
+<li><a href="ZOOM-LINK-PART-5" target="_blank" rel="noopener"><strong>Part 5: Paper testing a strategy</strong></a>. A paper test is the third test a strategy faces. We walk through one day of a paper test: the practicum's paper command reads the fills of the earlier orders, runs the strategy's rules on the latest prices, and writes limit orders at the mid price. We then step through the paper-test algorithm and the safety checks that the practicum runs before any order goes out.</li>
+<li><a href="ZOOM-LINK-PART-6" target="_blank" rel="noopener"><strong>Part 6: Paper-test example</strong></a>. We run the practicum's paper test in the instructor's paper account, with the same commands that you will run for your own fund. The fund holds SPY, SMCI, INTC, and TLT. The first time we run the paper command, it buys the shares. After the shares fill, we run the command again, and it puts a collar on the SMCI and INTC shares: a put bought below the share price and a call sold above it.</li>
+<li><a href="ZOOM-LINK-PART-7" target="_blank" rel="noopener"><strong>Part 7: The end of the beginning, summary, and key takeaways</strong></a>. Finally, we look back at the three parts of the course, from cash flows and bonds to the tests of trading strategies. We suggest next steps after the course, and close with a summary and the three key takeaways.</li>
+</ol>
+
+<h3>Notebooks and Examples</h3>
+<p>Download the most recent week 15 release from the <a href="https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/releases" target="_blank" rel="noopener">course Releases page</a>.</p>
+<ul>
+<li><strong>Lecture:</strong> <code>CHEME-5660-L15b-Lecture-The-End-of-the-Beginning-Fall-2026.ipynb</code>. The stress-test review, the Berkshire Hathaway profile, the paper test, and the look back at the course.</li>
+<li><strong>Example:</strong> <code>CHEME-5660-L15a-Example-Strategy-Stress-Test-Fall-2026.ipynb</code>, in the L15a folder. The stress test of Part 3.</li>
+<li><strong>Example:</strong> <code>paper-test/README.md</code>, in the L15b folder. The paper test of Part 6. You need the key and secret of an Alpaca paper account, and the market must be open. Do not place the orders of this example in the paper account of your practicum.</li>
+<li><strong>Key results:</strong> <code>CHEME-5660-L15b-Key-Results-Slides-Fall-2026.pdf</code>, in the L15b slides folder. The key results and algorithms of the three parts of the course.</li>
+</ul>
+
+<h3>What You Need to Know</h3>
+<ul>
+<li><strong>Paper testing:</strong> A paper test runs a strategy one trading day at a time in a paper account, which trades simulated money at real market prices. Each day starts by checking which earlier orders filled and canceling any order that is still open. Then the strategy's rules use the latest prices to decide which limit orders, if any, to place that day.</li>
+<li><strong>Fills in a paper account:</strong> The backtest and the stress test assume that every order fills in full at the next day's opening price. In a paper account, a limit order fills only at its limit price or better, and it can fill for part of its shares or not at all. For this reason, the strategy's next decision starts from the shares that the account holds.</li>
+<li><strong>The course in three parts:</strong> At the beginning of the course, we valued cash flows and bonds. In the middle, we modeled growth rates, built portfolios, and priced options. At the end, we built synthetic markets and tested strategies on them.</li>
+</ul>
+<p>You do not need to memorize how the practicum sets each order's limit price at the mid price, the safety checks that the practicum runs before any order is placed, or how the example fund puts a collar on its SMCI and INTC shares. They are there to help you understand the material.</p>
