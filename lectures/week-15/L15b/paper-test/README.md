@@ -66,7 +66,7 @@ The first time this command runs in a practicum folder, it checks that the paper
 
 Later runs find the record of the first run in `logs/paper/books.csv` and skip this check. What happens in a run?
 
-* Each run then calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
+* Each run calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
 * The first ticket has four orders, one for each ticker. Each order buys enough shares to bring its ticker to its weight, with a limit price at the mid of the latest bid and ask. The line `order_type = "limit"` at the top of [config/funds.toml](config/funds.toml) makes each order a limit order. To send market orders, which fill at the best price available when they reach the market, change the line to `order_type = "market"`.
 * Each order has a **tag**, a label such as `prac-20261203-02` (the date of the run and the order's number), which the paper account stores as the order's `client_order_id`. The next run finds the fills of each order by its tag.
 
@@ -114,15 +114,17 @@ A new price or a market order makes a new order with a new tag, such as `prac-20
 ___
 
 ## Task 2: Collar the Shares
-In this task, we run the paper command again after the shares fill, and place the orders that collar the SMCI and the INTC shares.
+In this task, we run the paper command again on the next trading day, after the shares fill, and place the orders that collar the SMCI and the INTC shares.
 
-Wait until every order of the first ticket fills, because the second run cancels each order of the first ticket that is still open. To check the orders, look them up in the Alpaca paper dashboard, or type this request into the assistant:
+Before the 4:00 PM ET close, check that every order of the first ticket has filled. To check the orders, look them up in the Alpaca paper dashboard, or type this request into the assistant:
 
 ```text
 Have the orders in logs/paper/ticket-2026-12-03.md filled? Look up each order by its tag.
 ```
 
-Then run the paper command a second time. Run the first command below if you placed the first ticket with the AI assistant, or the second command if you placed it from the terminal:
+On the next trading day, run the paper command a second time. A second run on the same day would start from the fund's state before that day's first run, so it would trade shares again and write no collars.
+
+Run the first command below if you placed the first ticket with the AI assistant, or the second command if you placed it from the terminal:
 
 ```sh
 julia --project=. --startup-file=no run.jl paper
@@ -139,10 +141,10 @@ A collar has one put and one call for each 100 shares of a stock. The second tic
 
 An option order uses the `submit_option_order` tool, and its leg names the contract. A contract symbol such as `SMCI261231P00023000` reads: the stock SMCI, the expiration 2026-12-31, `P` for a put, and the strike of USD 23.000 in thousandths of a dollar. The `position_intent` of a leg tells Alpaca that the order opens a new position: `buy_to_open` for the put that we buy, and `sell_to_open` for the call that we sell.
 
-The `run.jl paper --send` command asks `y` or `n` before it sends each order of the second ticket. With the AI assistant, type the request that the second run printed. A second ticket on the same day ends in `-2`, so for a second run on December 3, 2026, the request reads:
+The `run.jl paper --send` command asks `y` or `n` before it sends each order of the second ticket. With the AI assistant, type the request that the second run printed. For a second run on December 4, 2026, the request reads:
 
 ```text
-Place the orders in logs/paper/ticket-2026-12-03-2.md.
+Place the orders in logs/paper/ticket-2026-12-04.md.
 ```
 
 ___
