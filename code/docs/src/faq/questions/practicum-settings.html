@@ -167,6 +167,7 @@
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">[fund_a.expert_settings]</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="dt">spy_weight</span> <span class="op">=</span> <span class="fl">0.60</span></span></code></pre></div>
 <p>Both Expert funds run the same <code>decide(...)</code> function, so they must differ in at least one of their <code>expert_settings</code> (see <a href="practicum-expert-decide.html">how one function runs two funds</a>).</p>
+<p><strong>The lines above the first fund:</strong> The <code>deploy</code> line names the fund of the paper test, <code>"fund_a"</code> or <code>"fund_b"</code>. The <code>order_type</code> line makes every order of a ticket a limit order, <code>"limit"</code> (the default), or a market order, <code>"market"</code>.</p>
 <p><strong>When can I change the settings?</strong> Change them as often as you like before the paper test, and rerun the backtest and the stress test after each change. Once the paper test starts, keep the same settings, so that the report describes one fund.</p>
 </div>
       </section>
@@ -177,7 +178,7 @@
       <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
       <section class='rail-block' aria-labelledby='rail-lectures-label'>
         <h3 id='rail-lectures-label'>Lecture notes</h3>
-        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/config/funds.toml">Practicum config/funds.toml</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md">Practicum Standard handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/5660/README.md">Practicum Advanced handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/Expert/README.md">Practicum Expert handout</a></li></ul></div>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/config/funds.toml">Practicum config/funds.toml</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/4660/README.md">Practicum Standard handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/5660/README.md">Practicum Advanced handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/Expert/README.md">Practicum Expert handout</a></li></ul></div>
       </section>
       <section class='rail-block' aria-labelledby='rail-notation-label'>
         <h3 id='rail-notation-label'>Notation used here</h3>
@@ -189,7 +190,7 @@
   <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
   <nav class='related' aria-labelledby='related-label'>
     <h2 id='related-label' class='section-label'>Related questions</h2>
-    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li></ul></div>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-upgrade.html">How do I move my practicum work from release 2026.1 to release 2026.2?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li></ul></div>
   </nav>
 
   <p class='article-end'>

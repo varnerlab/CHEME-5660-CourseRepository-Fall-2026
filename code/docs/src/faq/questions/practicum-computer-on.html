@@ -67,7 +67,7 @@
 <li>The run reads what your paper account holds, and asks your fund for today’s orders.</li>
 <li>The run writes the orders to a ticket, a file in <code>logs/paper/</code> that lists each order. It saves the fund’s notes for the next run, and stops.</li>
 </ol>
-<p>Then you place the orders, with an AI assistant, or from the terminal with <code>--send</code>, which asks <code>y</code> or <code>n</code> for each order. Each order is a limit order for the day. Alpaca fills it at your limit price or better while the market is open, or cancels it at the 4:00 PM ET close.</p>
+<p>Then you place the orders, with an AI assistant, or from the terminal with <code>--send</code>, which asks <code>y</code> or <code>n</code> for each order. Each order lasts for the day. Alpaca fills a limit order at your limit price or better while the market is open, or cancels it at the 4:00 PM ET close.</p>
 <p>You can close your laptop as soon as the orders are placed. Nothing runs on your computer between paper runs.</p>
 <p><strong>What if I run the paper command only once?</strong> Then nothing else happens. The orders fill or expire on that day, and whatever filled stays in your paper account. Your practicum files never record which orders filled, because only a later run asks Alpaca, so the report shows a ticket and no fills.</p>
 <p><strong>What does the next run do?</strong> Suppose you run the command again on Thursday. The run first asks Alpaca which of Monday’s orders filled, and records them in <code>logs/paper/fills.csv</code>. Then it asks your fund for Thursday’s orders, from what the account holds on Thursday, and writes a new ticket.</p>
@@ -86,7 +86,7 @@
       <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
       <section class='rail-block' aria-labelledby='rail-lectures-label'>
         <h3 id='rail-lectures-label'>Lecture notes</h3>
-        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md">Practicum paper-trading guide</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md">Practicum Standard handout</a></li></ul></div>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md">Practicum paper-trading guide</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/4660/README.md">Practicum Standard handout</a></li></ul></div>
       </section>
       <section class='rail-block' aria-labelledby='rail-notation-label'>
         <h3 id='rail-notation-label'>Notation used here</h3>
@@ -98,7 +98,7 @@
   <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
   <nav class='related' aria-labelledby='related-label'>
     <h2 id='related-label' class='section-label'>Related questions</h2>
-    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li><li><a href="practicum-unfilled-order.html">What happens if an order on my ticket never fills?</a></li></ul></div>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-upgrade.html">How do I move my practicum work from release 2026.1 to release 2026.2?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li></ul></div>
   </nav>
 
   <p class='article-end'>

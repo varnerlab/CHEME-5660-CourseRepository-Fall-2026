@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>How do I move my practicum work from release 2026.1 to release 2026.2? · CHEME 5660</title>
+  <meta name="description" content="Download release 2026.2 into a new folder, and copy your files from your old practicum folder into it: your track, your funds, your code, your answers, and the record of your paper test. Then run the backtest, the stress test, and the report again, and update the numbers in your answers. Your paper test continues in the new folder.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Practicum &amp; paper test</span>
+    </p>
+    <h1 id='article-title'>How do I move my practicum work from release 2026.1 to release 2026.2?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>Download release 2026.2 into a new folder, and copy your files from your old practicum folder into it: your track, your funds, your code, your answers, and the record of your paper test. Then run the backtest, the stress test, and the report again, and update the numbers in your answers. Your paper test continues in the new folder.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>Why move?</strong> Release 2026.2 adds the <code>run.jl orders</code> command, which cancels an open order, changes its limit price, or switches it to a market order. Its bug fixes in the paper test, the backtest, and the stress test can change the numbers in your report. The due date has not changed.</p>
+<p><strong>1. Download the new release.</strong> The page of <a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/releases/tag/practicum-cheme-4660-5660-2026.2">release 2026.2</a> lists every change. Under <strong>Assets</strong> on that page, download <strong>Source code (zip)</strong>, and extract the archive into a new folder.</p>
+<p><strong>2. Copy your files.</strong> Copy these files from your old practicum folder to the same places in the new folder:</p>
+<ul>
+<li>the files <code>TRACK.txt</code> and <code>config/funds.toml</code>;</li>
+<li>your track file: <code>src/Standard.jl</code>, <code>src/Advanced.jl</code>, or <code>src/Expert.jl</code>;</li>
+<li>your response file: <code>responses/Standard.md</code>, <code>responses/Advanced.md</code>, or <code>responses/Expert.md</code>;</li>
+<li>the whole <code>logs/paper</code> folder, if you have started the paper test.</li>
+</ul>
+<p>Release 2026.2 did not change the track files or the response files. In <code>config/funds.toml</code>, it added only comments and the <code>order_type</code> line of step 3. Leave your credentials file where it is, in the <code>.alpaca</code> folder of your home folder.</p>
+<p>If you ran the paper command today in the old folder, run <code>julia --project=. --startup-file=no run.jl paper</code> in the new folder after you copy the files. That run records today’s finished fills, leaves today’s open orders working, and stops with a message that says what to run next. From the next trading day on, run the paper command in the new folder as usual.</p>
+<p><strong>3. Choose the order type.</strong> Your old <code>config/funds.toml</code> has no <code>order_type</code> line. Without that line, the paper command writes limit orders, as in release 2026.1. To send market orders, add the line <code>order_type = "market"</code> below the <code>deploy</code> line.</p>
+<p><strong>4. Run the tests again.</strong> In a terminal in the new folder, run the backtest, the stress test, and the report:</p>
+<pre class="text"><code>julia --project=. --startup-file=no run.jl backtest
+julia --project=. --startup-file=no run.jl stress
+julia --project=. --startup-file=no run.jl report</code></pre>
+<p>Then update the numbers in your answers that come from the new report.</p>
+<p><strong>5. Restart your AI assistant in the new folder.</strong> If you place orders with an AI assistant, close the assistant, and start it again in a terminal in the new folder, so that it uses the new order tools. When the assistant asks, enable the <code>alpaca</code> server again.</p>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/releases/tag/practicum-cheme-4660-5660-2026.2">Practicum release 2026.2</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md">Practicum paper-trading guide</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L15a">L15a symbols and units</a></li><li><a href="../notation.html#L15b">L15b symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>

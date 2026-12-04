@@ -74,6 +74,12 @@ julia --project=. --startup-file=no run.jl report</code></pre>
 <li><strong>With an AI assistant:</strong> The command <code>julia --project=. --startup-file=no run.jl paper</code> writes the ticket. Then start Claude Code or Codex in the practicum folder, enable the <code>alpaca</code> server when the assistant asks, and ask the assistant to place the orders in the ticket path that the command printed.</li>
 </ul>
 <p>Use one way on each day. If you run the paper command a second time on the same day, it cancels the orders of the earlier tickets that have not filled yet, and writes a new ticket.</p>
+<p><strong>To change an order that has not filled:</strong> Before the 4:00 PM ET close, run the <code>run.jl orders</code> command in a terminal in the practicum folder, with the tag of your order in place of <code>prac-20261203-02</code>:</p>
+<pre class="text"><code>julia --project=. --startup-file=no run.jl orders list
+julia --project=. --startup-file=no run.jl orders cancel prac-20261203-02
+julia --project=. --startup-file=no run.jl orders price prac-20261203-02 25.90
+julia --project=. --startup-file=no run.jl orders market prac-20261203-02</code></pre>
+<p>The first command lists your open orders with their tags. The other three cancel the order with that tag, change its limit price to USD 25.90, or cancel it and send the quantity that has not filled as a market order. Each of the three asks <code>y</code> or <code>n</code> first.</p>
 <p><strong>How many times do I run the paper command?</strong> Run it on at least five different trading days, by Friday, December 18. After the orders of your last ticket fill, run <code>julia --project=. --startup-file=no run.jl paper</code> once more, and do not place its orders, so that the command records the last fills. Then run <code>julia --project=. --startup-file=no run.jl report</code> and read the <strong>Paper test</strong> section.</p>
 <p><strong>To finish:</strong> Run the checker as often as you like. It writes <code>results/Report.md</code>, which lists the checks and the questions that you have not answered yet. Then build the ZIP and upload <code>dist/practicum-submission.zip</code> to Canvas.</p>
 <pre class="text"><code>julia --project=. --startup-file=no check_submission.jl
@@ -87,7 +93,7 @@ julia --project=. --startup-file=no submit.jl</code></pre>
       <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
       <section class='rail-block' aria-labelledby='rail-lectures-label'>
         <h3 id='rail-lectures-label'>Lecture notes</h3>
-        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md">Practicum Standard handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md">Practicum paper-trading guide</a></li></ul></div>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/4660/README.md">Practicum Standard handout</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md">Practicum paper-trading guide</a></li></ul></div>
       </section>
       <section class='rail-block' aria-labelledby='rail-notation-label'>
         <h3 id='rail-notation-label'>Notation used here</h3>
@@ -99,7 +105,7 @@ julia --project=. --startup-file=no submit.jl</code></pre>
   <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
   <nav class='related' aria-labelledby='related-label'>
     <h2 id='related-label' class='section-label'>Related questions</h2>
-    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li><li><a href="practicum-computer-on.html">Do I need to keep my computer on during the paper test?</a></li></ul></div>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-upgrade.html">How do I move my practicum work from release 2026.1 to release 2026.2?</a></li><li><a href="practicum-alpaca-setup.html">How do I get my Alpaca key and secret, and where does the credentials file go?</a></li></ul></div>
   </nav>
 
   <p class='article-end'>

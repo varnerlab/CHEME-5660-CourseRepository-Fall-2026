@@ -1,7 +1,7 @@
 {
   "course": "CHEME 5660",
   "semester": "Fall 2026",
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "themes": [
     {
       "id": "models",
@@ -1450,18 +1450,44 @@
       "sources": [
         {
           "label": "Practicum README",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/README.md"
         },
         {
           "label": "Practicum Standard handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/4660/README.md"
         },
         {
           "label": "Practicum paper-trading guide",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md"
         }
       ],
       "body": "**What is a fund?** In the practicum's story, an angel investor puts USD 100,000 into your new trading firm. A fund is that money and the rules that decide what it buys and sells. A fund has up to three sleeves, three parts of its money: an equity sleeve of stocks, an option sleeve, and a fixed income sleeve of TLT, SGOV, or USDG.\n\nOn the Standard and Advanced tracks, you build each fund by choosing settings from a menu in `config/funds.toml`. On the Expert track, you write the fund's rules in the `decide(...)` function of `src/Expert.jl`.\n\n**What are the three tests?** You run each test with one command, from a terminal in the practicum folder:\n\n1. __Backtest:__ The command `julia --project=. --startup-file=no run.jl backtest` trades both funds on the real prices from January 2, 2025 to the last day of the supplied data, one trading day at a time.\n2. __Stress test:__ The command `julia --project=. --startup-file=no run.jl stress` trades both funds on 200 synthetic markets, each one year of trading days long. The investor judges each fund with five deployment gates, tests of the typical outcome, how often the fund fails, and how much the fund loses on the worst markets.\n3. __Paper test:__ The command `julia --project=. --startup-file=no run.jl paper` trades one fund, the fund named on the `deploy` line of `config/funds.toml`, in your Alpaca paper account. A paper account trades simulated money at real market prices. You run this command on at least five different trading days.\n\nAfter a test, the command `julia --project=. --startup-file=no run.jl report` writes the report, `results/FundReport.html`, with one section for each test. Open the report in a web browser.\n\n**What is a ticket?** Each time you run the paper command, `julia --project=. --startup-file=no run.jl paper`, it writes a ticket, a file in `logs/paper/` that lists the day's orders, one section for each order. Each order has a tag, a label such as `prac-20261203-01` that Alpaca stores with the order, so that the command can find out whether the order filled the next time you run it. You place the orders with an AI assistant, or from the terminal (see [which commands to run](practicum-commands.html)).\n\n**How do you finish?** Answer the questions in the response file of your track: `responses/Standard.md`, `responses/Advanced.md`, or `responses/Expert.md`. Then run the checker and build the ZIP:\n\n```text\njulia --project=. --startup-file=no check_submission.jl\njulia --project=. --startup-file=no submit.jl\n```\n\nUpload `dist/practicum-submission.zip` to Canvas by Saturday, December 19, 2026, at 11:59 PM ET. You can upload a new attempt until the deadline."
+    },
+    {
+      "id": "practicum-upgrade",
+      "theme": "practicum",
+      "title": "How do I move my practicum work from release 2026.1 to release 2026.2?",
+      "answer": "Download release 2026.2 into a new folder, and copy your files from your old practicum folder into it: your track, your funds, your code, your answers, and the record of your paper test. Then run the backtest, the stress test, and the report again, and update the numbers in your answers. Your paper test continues in the new folder.",
+      "body": "**Why move?** Release 2026.2 adds the `run.jl orders` command, which cancels an open order, changes its limit price, or switches it to a market order. Its bug fixes in the paper test, the backtest, and the stress test can change the numbers in your report. The due date has not changed.\n\n**1. Download the new release.** The page of [release 2026.2](https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/releases/tag/practicum-cheme-4660-5660-2026.2) lists every change. Under **Assets** on that page, download **Source code (zip)**, and extract the archive into a new folder.\n\n**2. Copy your files.** Copy these files from your old practicum folder to the same places in the new folder:\n\n* the files `TRACK.txt` and `config/funds.toml`;\n* your track file: `src/Standard.jl`, `src/Advanced.jl`, or `src/Expert.jl`;\n* your response file: `responses/Standard.md`, `responses/Advanced.md`, or `responses/Expert.md`;\n* the whole `logs/paper` folder, if you have started the paper test.\n\nRelease 2026.2 did not change the track files or the response files. In `config/funds.toml`, it added only comments and the `order_type` line of step 3. Leave your credentials file where it is, in the `.alpaca` folder of your home folder.\n\nIf you ran the paper command today in the old folder, run `julia --project=. --startup-file=no run.jl paper` in the new folder after you copy the files. That run records today's finished fills, leaves today's open orders working, and stops with a message that says what to run next. From the next trading day on, run the paper command in the new folder as usual.\n\n**3. Choose the order type.** Your old `config/funds.toml` has no `order_type` line. Without that line, the paper command writes limit orders, as in release 2026.1. To send market orders, add the line `order_type = \"market\"` below the `deploy` line.\n\n**4. Run the tests again.** In a terminal in the new folder, run the backtest, the stress test, and the report:\n\n```text\njulia --project=. --startup-file=no run.jl backtest\njulia --project=. --startup-file=no run.jl stress\njulia --project=. --startup-file=no run.jl report\n```\n\nThen update the numbers in your answers that come from the new report.\n\n**5. Restart your AI assistant in the new folder.** If you place orders with an AI assistant, close the assistant, and start it again in a terminal in the new folder, so that it uses the new order tools. When the assistant asks, enable the `alpaca` server again.",
+      "lectures": [
+        "L15a",
+        "L15b"
+      ],
+      "keywords": "upgrade update new release 2026.1 2026.2 move work copy files TRACK.txt funds.toml logs paper responses order_type market limit run.jl orders rerun backtest stress report AI assistant restart",
+      "origin": {
+        "kind": "instructor-request",
+        "date": "2026-12-04"
+      },
+      "sources": [
+        {
+          "label": "Practicum release 2026.2",
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/releases/tag/practicum-cheme-4660-5660-2026.2"
+        },
+        {
+          "label": "Practicum paper-trading guide",
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md"
+        }
+      ]
     },
     {
       "id": "practicum-alpaca-setup",
@@ -1480,7 +1506,7 @@
       "sources": [
         {
           "label": "Practicum paper-trading guide",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md"
         },
         {
           "label": "Alpaca paper trading documentation",
@@ -1510,25 +1536,25 @@
       "sources": [
         {
           "label": "Practicum paper-trading guide",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md"
         },
         {
           "label": "Practicum Standard handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/4660/README.md"
         }
       ],
-      "body": "**What happens during one run?** Suppose you run `julia --project=. --startup-file=no run.jl paper` at 10:30 AM ET on a Monday:\n\n1. The run asks Alpaca which orders of your earlier tickets filled, and writes them to `logs/paper/fills.csv`. On your first run, there are no earlier tickets.\n2. The run reads what your paper account holds, and asks your fund for today's orders.\n3. The run writes the orders to a ticket, a file in `logs/paper/` that lists each order. It saves the fund's notes for the next run, and stops.\n\nThen you place the orders, with an AI assistant, or from the terminal with `--send`, which asks `y` or `n` for each order. Each order is a limit order for the day. Alpaca fills it at your limit price or better while the market is open, or cancels it at the 4:00 PM ET close.\n\nYou can close your laptop as soon as the orders are placed. Nothing runs on your computer between paper runs.\n\n**What if I run the paper command only once?** Then nothing else happens. The orders fill or expire on that day, and whatever filled stays in your paper account. Your practicum files never record which orders filled, because only a later run asks Alpaca, so the report shows a ticket and no fills.\n\n**What does the next run do?** Suppose you run the command again on Thursday. The run first asks Alpaca which of Monday's orders filled, and records them in `logs/paper/fills.csv`. Then it asks your fund for Thursday's orders, from what the account holds on Thursday, and writes a new ticket.\n\nThe trading days of your runs do not need to be in a row. You need runs on at least five different trading days before Friday, December 18, the last trading day before the deadline.\n\n**Two rules matter:**\n\n* __Use one practicum folder:__ The files in `logs/paper/` are the record of your paper test. A fresh copy of the practicum folder has no record, so its first run checks for a fresh account, and it stops once your account holds positions.\n* __Run once more at the end:__ The fills of your last ticket count only after one more run. After the orders of your last ticket fill, run the paper command once more to record those fills, and do not place the orders of the new ticket."
+      "body": "**What happens during one run?** Suppose you run `julia --project=. --startup-file=no run.jl paper` at 10:30 AM ET on a Monday:\n\n1. The run asks Alpaca which orders of your earlier tickets filled, and writes them to `logs/paper/fills.csv`. On your first run, there are no earlier tickets.\n2. The run reads what your paper account holds, and asks your fund for today's orders.\n3. The run writes the orders to a ticket, a file in `logs/paper/` that lists each order. It saves the fund's notes for the next run, and stops.\n\nThen you place the orders, with an AI assistant, or from the terminal with `--send`, which asks `y` or `n` for each order. Each order lasts for the day. Alpaca fills a limit order at your limit price or better while the market is open, or cancels it at the 4:00 PM ET close.\n\nYou can close your laptop as soon as the orders are placed. Nothing runs on your computer between paper runs.\n\n**What if I run the paper command only once?** Then nothing else happens. The orders fill or expire on that day, and whatever filled stays in your paper account. Your practicum files never record which orders filled, because only a later run asks Alpaca, so the report shows a ticket and no fills.\n\n**What does the next run do?** Suppose you run the command again on Thursday. The run first asks Alpaca which of Monday's orders filled, and records them in `logs/paper/fills.csv`. Then it asks your fund for Thursday's orders, from what the account holds on Thursday, and writes a new ticket.\n\nThe trading days of your runs do not need to be in a row. You need runs on at least five different trading days before Friday, December 18, the last trading day before the deadline.\n\n**Two rules matter:**\n\n* __Use one practicum folder:__ The files in `logs/paper/` are the record of your paper test. A fresh copy of the practicum folder has no record, so its first run checks for a fresh account, and it stops once your account holds positions.\n* __Run once more at the end:__ The fills of your last ticket count only after one more run. After the orders of your last ticket fill, run the paper command once more to record those fills, and do not place the orders of the new ticket."
     },
     {
       "id": "practicum-unfilled-order",
       "theme": "practicum",
       "title": "What happens if an order on my ticket never fills?",
-      "answer": "Nothing happens to your money. Each order is a limit order for the day, so if the price never reaches your limit, Alpaca cancels the order at the 4:00 PM ET close. The next time you run the paper command, it records that the order did not fill, and it chooses new orders from what the account actually holds.",
+      "answer": "Nothing happens to your money. A limit order lasts for the day, so if the price never reaches your limit, Alpaca cancels the order at the 4:00 PM ET close. The next time you run the paper command, it records that the order did not fill, and it chooses new orders from what the account actually holds.",
       "lectures": [
         "L15a",
         "L15b"
       ],
-      "keywords": "order not filled unfilled never fills limit price mid bid ask expire cancel close try again pick day option sleeve partial fill grade credit change price",
+      "keywords": "order not filled unfilled never fills limit price mid bid ask expire cancel close try again pick day option sleeve partial fill grade credit change price run.jl orders market order_type",
       "origin": {
         "kind": "instructor-request",
         "date": "2026-12-02"
@@ -1536,18 +1562,18 @@
       "sources": [
         {
           "label": "Practicum paper-trading guide",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md"
         },
         {
           "label": "Practicum README",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/README.md"
         },
         {
           "label": "Practicum config/funds.toml",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/config/funds.toml"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/config/funds.toml"
         }
       ],
-      "body": "**Why would an order not fill?** The ticket sets each limit price at the mid, halfway between the latest bid and ask. A buy order fills only if someone sells at that price or a better one before the close. A stock that trades little, or an option with a wide gap between its bid and ask, may never trade at the mid.\n\n**Does the fund try again?** That depends on the order and the fund:\n\n* __Option orders of a menu fund:__ Each time you run the paper command, the option sleeve opens new options on each option ticker that has no option open. A missed option order comes back on the next ticket.\n* __Stock and bond orders of a menu fund:__ Each time you run the paper command, the fund checks two triggers: a market turn, from rising to falling or back, and a schedule that fires the 21st time you run the paper command after the fund last chose its stocks and bonds, whether or not those orders filled. The fund trades its equity and fixed income sleeves the first time you run the paper command and each time a trigger fires. If no trigger fires, a missed stock order may not come back during a paper test of five or six trading days.\n* __Shares of covered calls:__ A covered call fund needs 100 shares for each call. Each time you run the paper command, the new ticket tries again to buy the shares of each option ticker that the account does not hold yet.\n* __Expert funds:__ The next time you run the paper command, it calls your `decide(...)` function with what the account actually holds. Your rules decide whether the new ticket holds the missed order again.\n\n**Does an unfilled order hurt my grade?** The paper test needs you to run the paper command on at least five different trading days, and at least one filled ticket order, in any sleeve. A partial fill counts once Alpaca confirms the quantity. Your score comes from the checks and your interpretation of the results, and a fund can lose money or miss a gate and still earn full credit.\n\n**Can I switch an unfilled order to a market order?** Yes, for a stock or ETF order, before the 4:00 PM ET close. In the Alpaca paper dashboard, cancel the order, and then buy or sell the shares that did not fill with a market order. The next time you run the paper command, it counts the shares, because the practicum counts every share that the account holds as the fund's. The market order has no tag from a ticket, so the report marks it Not matched, and it does not count as the filled ticket order that the grade needs."
+      "body": "**Why would an order not fill?** The ticket sets the limit price of each limit order at the mid, halfway between the latest bid and ask. A buy order fills only if someone sells at that price or a better one before the close. A stock that trades little, or an option with a wide gap between its bid and ask, may never trade at the mid.\n\n**Does the fund try again?** That depends on the order and the fund:\n\n* __Option orders of a menu fund:__ Each time you run the paper command, the option sleeve opens new options on each option ticker that has no option open. A missed option order comes back on the next ticket.\n* __Stock and bond orders of a menu fund:__ Each time you run the paper command, the fund checks two triggers: a market turn, from rising to falling or back, and a schedule that fires the 21st time you run the paper command after the fund last chose its stocks and bonds, whether or not those orders filled. The fund trades its equity and fixed income sleeves the first time you run the paper command and each time a trigger fires. If no trigger fires, a missed stock order may not come back during a paper test of five or six trading days.\n* __Shares of covered calls:__ A covered call fund needs 100 shares for each call. Each time you run the paper command, the new ticket tries again to buy the shares of each option ticker that the account does not hold yet.\n* __Expert funds:__ The next time you run the paper command, it calls your `decide(...)` function with what the account actually holds. Your rules decide whether the new ticket holds the missed order again.\n\n**Does an unfilled order hurt my grade?** The paper test needs you to run the paper command on at least five different trading days, and at least one filled ticket order, in any sleeve. A partial fill counts once Alpaca confirms the quantity. Your score comes from the checks and your interpretation of the results, and a fund can lose money or miss a gate and still earn full credit.\n\n**Can I switch an unfilled order to a market order?** Yes, before the 4:00 PM ET close, with the `run.jl orders market` command (see [which commands to run](practicum-commands.html)). The market order gets the tag of its ticket order with `-1` added, such as `prac-20261203-02-1`. The report and the checker count the market order as part of its ticket order."
     },
     {
       "id": "practicum-commands",
@@ -1558,7 +1584,7 @@
         "L15a",
         "L15b"
       ],
-      "keywords": "commands run.jl backtest stress paper report send check_submission submit.jl instantiate how many times order terminal AI assistant Claude Code Codex five trading days",
+      "keywords": "commands run.jl backtest stress paper report send check_submission submit.jl instantiate how many times order terminal AI assistant Claude Code Codex five trading days orders list cancel price market tag change",
       "origin": {
         "kind": "instructor-request",
         "date": "2026-12-02"
@@ -1566,14 +1592,14 @@
       "sources": [
         {
           "label": "Practicum Standard handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/4660/README.md"
         },
         {
           "label": "Practicum paper-trading guide",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md"
         }
       ],
-      "body": "**Once, before anything else:** Install the packages of the practicum. This step needs internet access.\n\n```text\njulia --project=. --startup-file=no -e \"using Pkg; Pkg.instantiate()\"\n```\n\n**After each change to your funds or your code:** Test both funds, and update the report.\n\n```text\njulia --project=. --startup-file=no run.jl backtest\njulia --project=. --startup-file=no run.jl stress\njulia --project=. --startup-file=no run.jl report\n```\n\nOpen `results/FundReport.html` in a web browser to read the results.\n\n**On each day of the paper test:** Run the paper command on a trading day after 10:00 AM ET, while the market is open. Use one of two ways to place the orders:\n\n* __From the terminal:__ The command `julia --project=. --startup-file=no run.jl paper --send` writes the ticket and asks `y` or `n` before it sends each order.\n* __With an AI assistant:__ The command `julia --project=. --startup-file=no run.jl paper` writes the ticket. Then start Claude Code or Codex in the practicum folder, enable the `alpaca` server when the assistant asks, and ask the assistant to place the orders in the ticket path that the command printed.\n\nUse one way on each day. If you run the paper command a second time on the same day, it cancels the orders of the earlier tickets that have not filled yet, and writes a new ticket.\n\n**How many times do I run the paper command?** Run it on at least five different trading days, by Friday, December 18. After the orders of your last ticket fill, run `julia --project=. --startup-file=no run.jl paper` once more, and do not place its orders, so that the command records the last fills. Then run `julia --project=. --startup-file=no run.jl report` and read the **Paper test** section.\n\n**To finish:** Run the checker as often as you like. It writes `results/Report.md`, which lists the checks and the questions that you have not answered yet. Then build the ZIP and upload `dist/practicum-submission.zip` to Canvas.\n\n```text\njulia --project=. --startup-file=no check_submission.jl\njulia --project=. --startup-file=no submit.jl\n```"
+      "body": "**Once, before anything else:** Install the packages of the practicum. This step needs internet access.\n\n```text\njulia --project=. --startup-file=no -e \"using Pkg; Pkg.instantiate()\"\n```\n\n**After each change to your funds or your code:** Test both funds, and update the report.\n\n```text\njulia --project=. --startup-file=no run.jl backtest\njulia --project=. --startup-file=no run.jl stress\njulia --project=. --startup-file=no run.jl report\n```\n\nOpen `results/FundReport.html` in a web browser to read the results.\n\n**On each day of the paper test:** Run the paper command on a trading day after 10:00 AM ET, while the market is open. Use one of two ways to place the orders:\n\n* __From the terminal:__ The command `julia --project=. --startup-file=no run.jl paper --send` writes the ticket and asks `y` or `n` before it sends each order.\n* __With an AI assistant:__ The command `julia --project=. --startup-file=no run.jl paper` writes the ticket. Then start Claude Code or Codex in the practicum folder, enable the `alpaca` server when the assistant asks, and ask the assistant to place the orders in the ticket path that the command printed.\n\nUse one way on each day. If you run the paper command a second time on the same day, it cancels the orders of the earlier tickets that have not filled yet, and writes a new ticket.\n\n**To change an order that has not filled:** Before the 4:00 PM ET close, run the `run.jl orders` command in a terminal in the practicum folder, with the tag of your order in place of `prac-20261203-02`:\n\n```text\njulia --project=. --startup-file=no run.jl orders list\njulia --project=. --startup-file=no run.jl orders cancel prac-20261203-02\njulia --project=. --startup-file=no run.jl orders price prac-20261203-02 25.90\njulia --project=. --startup-file=no run.jl orders market prac-20261203-02\n```\n\nThe first command lists your open orders with their tags. The other three cancel the order with that tag, change its limit price to USD 25.90, or cancel it and send the quantity that has not filled as a market order. Each of the three asks `y` or `n` first.\n\n**How many times do I run the paper command?** Run it on at least five different trading days, by Friday, December 18. After the orders of your last ticket fill, run `julia --project=. --startup-file=no run.jl paper` once more, and do not place its orders, so that the command records the last fills. Then run `julia --project=. --startup-file=no run.jl report` and read the **Paper test** section.\n\n**To finish:** Run the checker as often as you like. It writes `results/Report.md`, which lists the checks and the questions that you have not answered yet. Then build the ZIP and upload `dist/practicum-submission.zip` to Canvas.\n\n```text\njulia --project=. --startup-file=no check_submission.jl\njulia --project=. --startup-file=no submit.jl\n```"
     },
     {
       "id": "practicum-files",
@@ -1592,19 +1618,19 @@
       "sources": [
         {
           "label": "Practicum Standard handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/4660/README.md"
         },
         {
           "label": "Practicum Advanced handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/5660/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/5660/README.md"
         },
         {
           "label": "Practicum Expert handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/Expert/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/Expert/README.md"
         },
         {
           "label": "Practicum paper-trading guide",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/PAPER-TRADING.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/PAPER-TRADING.md"
         }
       ],
       "body": "**The files you change:**\n\n| File | What you change | Track |\n|:--|:--|:--|\n| `TRACK.txt` | The one word `standard`, `advanced`, or `expert` | All |\n| `config/funds.toml` | Your two funds, `[fund_a]` and `[fund_b]`, and the `deploy` line that names the fund of the paper test | All |\n| `src/Standard.jl` | Complete six functions: two weight the equity sleeve, and four choose the strikes of the option orders | Standard |\n| `src/Advanced.jl` | Complete nine functions: the six Standard functions, `ewls_update`, `bab_weights`, and `wheel_next` | Advanced |\n| `src/Expert.jl` | Write the `decide(...)` function, which returns the fund's orders for each trading day | Expert |\n| `responses/Standard.md`, `responses/Advanced.md`, or `responses/Expert.md` | Answer the questions of your track | All |\n\nTo complete a function in `src/Standard.jl` or `src/Advanced.jl`, replace each `error(\"Complete ...\")` line with the code that the TODO comment above it gives. Keep the function names and arguments.\n\n**The credentials file:** Your paper account's key and secret go in `~/.alpaca/apidata.toml`, in a folder named `.alpaca` in your home folder. The paper command refuses a credentials file inside the practicum folder, so that your submission never carries your keys. See [how to get your Alpaca key and secret](practicum-alpaca-setup.html) for the steps that make this file.\n\n**The files you leave alone:**\n\n* __The settings of grading:__ The file `config/defaults.toml` holds the settings that every fund and test use, such as the starting capital and the gates. Grading uses the supplied copy.\n* __The record of the paper test:__ The paper command writes the files in `logs/paper/` each time you run it. Leave them as the command wrote them.\n* __The practicum's code:__ The other files in `src/` run your funds, and `run.jl` holds the commands."
@@ -1618,7 +1644,7 @@
         "L15a",
         "L15b"
       ],
-      "keywords": "settings funds.toml equity options fixed_income weights tickers option_tickers moneyness days_to_expiration leverage estimates put_kind spread width basket_per_sector expert_settings deploy menu choices defaults",
+      "keywords": "settings funds.toml equity options fixed_income weights tickers option_tickers moneyness days_to_expiration leverage estimates put_kind spread width basket_per_sector expert_settings deploy menu choices defaults order_type limit market",
       "origin": {
         "kind": "instructor-request",
         "date": "2026-12-02"
@@ -1626,22 +1652,22 @@
       "sources": [
         {
           "label": "Practicum config/funds.toml",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/config/funds.toml"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/config/funds.toml"
         },
         {
           "label": "Practicum Standard handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/4660/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/4660/README.md"
         },
         {
           "label": "Practicum Advanced handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/5660/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/5660/README.md"
         },
         {
           "label": "Practicum Expert handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/Expert/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/Expert/README.md"
         }
       ],
-      "body": "**The settings of a menu fund (Standard and Advanced tracks):** Each line of a fund's table sets one choice. A setting that you leave out takes the default in parentheses.\n\n| Setting | What it sets | Choices (default) |\n|:--|:--|:--|\n| `design` | Menu or your own code | `\"menu\"`, or `\"expert\"` on the Expert track |\n| `equity` | The equity sleeve | `\"minimum_variance\"`, `\"utility_basket\"`, `\"betting_against_beta\"` (Advanced), or `\"none\"` |\n| `equity_weight` | The equity sleeve's share of the fund | From `0.0` to `1.0` |\n| `tickers` | The stocks of the equity sleeve | Tickers from `data/universe.csv`. The empty list `[]` lets the utility basket or betting against beta pick from every stock. |\n| `basket_per_sector` | The stocks from each sector in the utility basket | A whole number, at least `1` (`3`) |\n| `estimates` | The estimates of the single-index model | `\"fixed\"` (default), or `\"updated\"` (Advanced) |\n| `options` | The option sleeve | `\"covered_calls\"`, `\"cash_secured_puts\"`, `\"protective_puts\"`, `\"vertical_spreads\"`, `\"wheel\"` (Advanced), or `\"none\"` |\n| `option_tickers` | The stocks that the options trade on | Tickers from `data/universe.csv` |\n| `moneyness` | How far each strike sits from the price of the stock | From `0.0` to less than `1.0` (`0.05`, for 5%) |\n| `days_to_expiration` | The calendar days from the day the fund opens an option to its expiration | At least `1` (`30`) |\n| `put_kind` | Protective puts on each stock, or SPY puts for the whole sleeve | `\"each_stock\"` (default) or `\"spy\"` |\n| `spread` | The kind of vertical spread | `\"bull_call\"`, `\"bear_put\"`, `\"bull_put\"` (default), or `\"bear_call\"` |\n| `width` | The gap between the two strikes of a spread | More than `0.0` and less than `1.0` of the price (`0.05`) |\n| `fixed_income` | The fixed income sleeve | `\"TLT\"`, `\"SGOV\"`, or `\"USDG\"` |\n| `fixed_income_weight` | The fixed income sleeve's share of the fund | From `0.0` to `1.0` |\n| `leverage` | The size of the equity sleeve, as a multiple of its weight. Above `1.0`, the fund borrows to buy stock. | From `1.0` (default) to `2.0` |\n\nThe `equity_weight` and the `fixed_income_weight` add to at most `1.0`. The rest of the fund stays in cash for the option sleeve. For example, weights of `0.40` and `0.40` leave 20% of the fund in cash.\n\nEach command checks the settings and stops with a message that names the setting to fix. For example, minimum variance needs at least two tickers, and the paper command stops on a wheel ticker without weekly options.\n\n**The settings of an Expert fund:** An Expert fund sets `design = \"expert\"` and holds a second table, `[fund_a.expert_settings]`, with any settings that your `decide(...)` function reads. The practicum's example reads one setting:\n\n```toml\n[fund_a]\ndesign = \"expert\"\n\n[fund_a.expert_settings]\nspy_weight = 0.60\n```\n\nBoth Expert funds run the same `decide(...)` function, so they must differ in at least one of their `expert_settings` (see [how one function runs two funds](practicum-expert-decide.html)).\n\n**When can I change the settings?** Change them as often as you like before the paper test, and rerun the backtest and the stress test after each change. Once the paper test starts, keep the same settings, so that the report describes one fund."
+      "body": "**The settings of a menu fund (Standard and Advanced tracks):** Each line of a fund's table sets one choice. A setting that you leave out takes the default in parentheses.\n\n| Setting | What it sets | Choices (default) |\n|:--|:--|:--|\n| `design` | Menu or your own code | `\"menu\"`, or `\"expert\"` on the Expert track |\n| `equity` | The equity sleeve | `\"minimum_variance\"`, `\"utility_basket\"`, `\"betting_against_beta\"` (Advanced), or `\"none\"` |\n| `equity_weight` | The equity sleeve's share of the fund | From `0.0` to `1.0` |\n| `tickers` | The stocks of the equity sleeve | Tickers from `data/universe.csv`. The empty list `[]` lets the utility basket or betting against beta pick from every stock. |\n| `basket_per_sector` | The stocks from each sector in the utility basket | A whole number, at least `1` (`3`) |\n| `estimates` | The estimates of the single-index model | `\"fixed\"` (default), or `\"updated\"` (Advanced) |\n| `options` | The option sleeve | `\"covered_calls\"`, `\"cash_secured_puts\"`, `\"protective_puts\"`, `\"vertical_spreads\"`, `\"wheel\"` (Advanced), or `\"none\"` |\n| `option_tickers` | The stocks that the options trade on | Tickers from `data/universe.csv` |\n| `moneyness` | How far each strike sits from the price of the stock | From `0.0` to less than `1.0` (`0.05`, for 5%) |\n| `days_to_expiration` | The calendar days from the day the fund opens an option to its expiration | At least `1` (`30`) |\n| `put_kind` | Protective puts on each stock, or SPY puts for the whole sleeve | `\"each_stock\"` (default) or `\"spy\"` |\n| `spread` | The kind of vertical spread | `\"bull_call\"`, `\"bear_put\"`, `\"bull_put\"` (default), or `\"bear_call\"` |\n| `width` | The gap between the two strikes of a spread | More than `0.0` and less than `1.0` of the price (`0.05`) |\n| `fixed_income` | The fixed income sleeve | `\"TLT\"`, `\"SGOV\"`, or `\"USDG\"` |\n| `fixed_income_weight` | The fixed income sleeve's share of the fund | From `0.0` to `1.0` |\n| `leverage` | The size of the equity sleeve, as a multiple of its weight. Above `1.0`, the fund borrows to buy stock. | From `1.0` (default) to `2.0` |\n\nThe `equity_weight` and the `fixed_income_weight` add to at most `1.0`. The rest of the fund stays in cash for the option sleeve. For example, weights of `0.40` and `0.40` leave 20% of the fund in cash.\n\nEach command checks the settings and stops with a message that names the setting to fix. For example, minimum variance needs at least two tickers, and the paper command stops on a wheel ticker without weekly options.\n\n**The settings of an Expert fund:** An Expert fund sets `design = \"expert\"` and holds a second table, `[fund_a.expert_settings]`, with any settings that your `decide(...)` function reads. The practicum's example reads one setting:\n\n```toml\n[fund_a]\ndesign = \"expert\"\n\n[fund_a.expert_settings]\nspy_weight = 0.60\n```\n\nBoth Expert funds run the same `decide(...)` function, so they must differ in at least one of their `expert_settings` (see [how one function runs two funds](practicum-expert-decide.html)).\n\n**The lines above the first fund:** The `deploy` line names the fund of the paper test, `\"fund_a\"` or `\"fund_b\"`. The `order_type` line makes every order of a ticket a limit order, `\"limit\"` (the default), or a market order, `\"market\"`.\n\n**When can I change the settings?** Change them as often as you like before the paper test, and rerun the backtest and the stress test after each change. Once the paper test starts, keep the same settings, so that the report describes one fund."
     },
     {
       "id": "practicum-expert-decide",
@@ -1660,11 +1686,11 @@
       "sources": [
         {
           "label": "Practicum Expert handout",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/Expert/README.md"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/Expert/README.md"
         },
         {
           "label": "Practicum config/funds.toml",
-          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.1/config/funds.toml"
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.2/config/funds.toml"
         },
         {
           "label": "L15b lecture",
