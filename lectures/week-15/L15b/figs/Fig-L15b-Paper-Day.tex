@@ -15,7 +15,7 @@
 % that we place, and the blue label adds partial fills. Every box line stays no longer than line 1, so the box keeps
 % its width and the dashed arrow meets it as before. December 4, 2026: line 2 says what the run does, "run the
 % strategy's rules on prices" (step 3 of the paper-test algorithm), in place of "decide on the latest prices". Fit
-% and finish: the 10:00 ticks move right so that their labels clear "open", day t ends 0.3 later so that the blue label
+% and finish: the 10:00 ticks move right so that their labels clear "open", day t ends 0.4 later so that the blue label
 % fits over its bar, and the blue bar starts just after 10:00 so that the arrow from the box reaches the axis.
 \documentclass[tikz,border=6pt]{standalone}
 \input{schematic-style.tex}
@@ -29,7 +29,7 @@
 ]
   % ---------------------------------------------------------------- three trading days (day t drawn wider)
   \draw[spine, draw=gdgray] (-0.4, 0) -- (17.4, 0);
-  \foreach \o/\c/\name in {0.0/2.4/{day $t-1$}, 5.0/11.3/{day $t$}, 14.6/17.0/{day $t+1$}} {
+  \foreach \o/\c/\name in {0.0/2.4/{day $t-1$}, 5.0/11.4/{day $t$}, 14.6/17.0/{day $t+1$}} {
     \draw[session] (\o, -0.13) rectangle (\c, 0.13);
     \draw[spine] (\o, -0.2) -- (\o, 0.2);
     \draw[spine] (\c, -0.2) -- (\c, 0.2);
@@ -56,12 +56,12 @@
   \node[note, anchor=east] at (2.35, 1.45) {closing\\prices};
 
   % ---------------------------------------------------------------- the paper account fills during day t
-  \draw[paper] (6.4, 0.36) -- (11.3, 0.36);
+  \draw[paper] (6.4, 0.36) -- (11.4, 0.36);
   \node[font=\sffamily\small, text=gdblue, align=left, anchor=south west] at (6.55, 0.55)
     {the paper account fills each order\\at its limit price or better,\\in full, in part, or not at all};
 
   % ---------------------------------------------------------------- the next run
-  \draw[back, dash pattern=on 3pt off 2pt] (11.3, 0.48) .. controls (12.6, 1.7) and (14.5, 1.7) .. (15.8, 0.22);
-  \node[note, anchor=south] at (13.55, 1.42) {the next run starts\\by reading the fills};
+  \draw[back, dash pattern=on 3pt off 2pt] (11.4, 0.48) .. controls (12.7, 1.7) and (14.5, 1.7) .. (15.8, 0.22);
+  \node[note, anchor=south] at (13.6, 1.42) {the next run starts\\by reading the fills};
 \end{tikzpicture}
 \end{document}
