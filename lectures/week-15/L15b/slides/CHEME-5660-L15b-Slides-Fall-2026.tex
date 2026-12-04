@@ -169,9 +169,9 @@
 \end{frame}
 
 \begin{frame}{One Day of a Paper Test}
-  Each day of a paper test starts with a run of the practicum's paper command, \mbox{\texttt{run.jl paper}}, after
-  the open. The run reads the fills of the previous run's orders. Then the run decides on the closing prices
-  through the day before and on the price of each ticker's latest trade. It writes the day's limit orders to a
+  Each day starts with a run of the practicum's paper command, \mbox{\texttt{run.jl paper}}, after
+  the open. The run reads the fills of the previous run's orders. Then the strategy's rules choose the day's orders
+  from the closing prices through the day before and each ticker's latest trade. The run writes them to a
   \hilite{ticket}, a file that lists each order. We place the ticket's orders, and the paper account fills them
   during the day:
 
