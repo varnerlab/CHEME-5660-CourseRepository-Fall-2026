@@ -1,0 +1,49 @@
+# The ticket of 2026-12-03: the fund's orders for the day. Each tag is the order's client_order_id at Alpaca.
+date = 2026-12-03
+notes = ["Alpaca returned no data for 3 tickers, so today's view leaves them out: AES, TECH, ERIE."]
+number = 1
+
+[[orders]]
+asset = "stock"
+limit_price = 736.5
+qty = 54
+reason = "monthly rebalance"
+side = "buy"
+symbol = "SPY"
+tag = "prac-20261203-01"
+time_in_force = "day"
+tool = "submit_order"
+type = "limit"
+[[orders]]
+asset = "stock"
+limit_price = 26.32
+qty = 384
+reason = "monthly rebalance"
+side = "buy"
+symbol = "SMCI"
+tag = "prac-20261203-02"
+time_in_force = "day"
+tool = "submit_order"
+type = "limit"
+[[orders]]
+asset = "stock"
+limit_price = 62.73
+qty = 161
+reason = "monthly rebalance"
+side = "buy"
+symbol = "INTC"
+tag = "prac-20261203-03"
+time_in_force = "day"
+tool = "submit_order"
+type = "limit"
+[[orders]]
+asset = "stock"
+limit_price = 79.81
+qty = 506
+reason = "monthly rebalance"
+side = "buy"
+symbol = "TLT"
+tag = "prac-20261203-04"
+time_in_force = "day"
+tool = "submit_order"
+type = "limit"

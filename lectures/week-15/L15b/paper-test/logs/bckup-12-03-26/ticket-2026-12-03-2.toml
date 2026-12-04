@@ -1,0 +1,73 @@
+# The ticket of 2026-12-03: the fund's orders for the day. Each tag is the order's client_order_id at Alpaca.
+date = 2026-12-03
+notes = ["Alpaca returned no data for 3 tickers, so today's view leaves them out: AES, TECH, ERIE."]
+number = 2
+
+[[orders]]
+asset = "option"
+intent = "open"
+limit_price = 0.9
+qty = 3
+reason = "collar: buy the put"
+side = "buy"
+symbol = "SMCI"
+tag = "prac-20261203-05"
+time_in_force = "day"
+tool = "submit_option_order"
+type = "limit"
+
+    [[orders.legs]]
+    ratio = 1
+    side = "buy"
+    symbol = "SMCI261231P00023000"
+[[orders]]
+asset = "option"
+intent = "open"
+limit_price = 1.0
+qty = 3
+reason = "collar: sell the call"
+side = "sell"
+symbol = "SMCI"
+tag = "prac-20261203-06"
+time_in_force = "day"
+tool = "submit_option_order"
+type = "limit"
+
+    [[orders.legs]]
+    ratio = 1
+    side = "sell"
+    symbol = "SMCI261231C00030000"
+[[orders]]
+asset = "option"
+intent = "open"
+limit_price = 2.0
+qty = 1
+reason = "collar: buy the put"
+side = "buy"
+symbol = "INTC"
+tag = "prac-20261203-07"
+time_in_force = "day"
+tool = "submit_option_order"
+type = "limit"
+
+    [[orders.legs]]
+    ratio = 1
+    side = "buy"
+    symbol = "INTC261231P00057000"
+[[orders]]
+asset = "option"
+intent = "open"
+limit_price = 2.3
+qty = 1
+reason = "collar: sell the call"
+side = "sell"
+symbol = "INTC"
+tag = "prac-20261203-08"
+time_in_force = "day"
+tool = "submit_option_order"
+type = "limit"
+
+    [[orders.legs]]
+    ratio = 1
+    side = "sell"
+    symbol = "INTC261231C00070000"

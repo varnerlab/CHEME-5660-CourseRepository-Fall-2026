@@ -1,5 +1,7 @@
 # Example: The Practicum's Paper Test
-In this example, we run the practicum's paper test with the same commands that you will run for your own fund. Our fund holds SPY, two volatile stocks, and TLT. A **run** is one time that we type the practicum's paper command, `julia --project=. --startup-file=no run.jl paper`, in the terminal. The first run buys the shares, and the second run puts a **collar** on the shares of each stock: a put bought below the price of the stock and a call sold above it.
+In this example, we run the practicum's paper test with the same commands that you will run for your own fund. Our fund holds SPY, two volatile stocks, and TLT. 
+
+A **run** is one time that we type the practicum's paper command, `julia --project=. --startup-file=no run.jl paper`, in the terminal. The first run buys the shares, and the second run puts a **collar** on the shares of each stock: a put bought below the price of the stock and a call sold above it.
 
 > __Learning Objectives:__
 >
@@ -60,15 +62,13 @@ In this task, we run the paper command once, and place the orders that buy the f
 julia --project=. --startup-file=no run.jl paper
 ```
 
-The first time this command runs in a practicum folder, it checks that the paper account holds no shares or options, has no open orders, and has equity of at least USD 99,000. The practicum starts the fund with USD 100,000 in cash and no shares, as in the backtest, and it counts every share in the account as the fund's. Later runs find the record of the first run in `logs/paper/books.csv` and skip this check.
+The first time this command runs in a practicum folder, it checks that the paper account holds no shares or options, has no open orders, and has equity of at least USD 99,000. The practicum starts the fund with USD 100,000 in cash and no shares, as in the backtest, and it counts every share in the account as the fund's. 
 
-Each run then calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
+Later runs find the record of the first run in `logs/paper/books.csv` and skip this check. What happens in a run?
 
-The first ticket has four orders, one for each ticker. Each order buys enough shares to bring its ticker to its weight, with a limit price at the mid of the latest bid and ask.
-
-The line `order_type = "limit"` at the top of [config/funds.toml](config/funds.toml) makes each order a limit order. To send market orders, which fill at the best price available when they reach the market, change the line to `order_type = "market"`.
-
-Each order has a **tag**, a label such as `prac-20261203-02` (the date of the run and the order's number), which the paper account stores as the order's `client_order_id`. The next run finds the fills of each order by its tag.
+* Each run then calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
+* The first ticket has four orders, one for each ticker. Each order buys enough shares to bring its ticker to its weight, with a limit price at the mid of the latest bid and ask. The line `order_type = "limit"` at the top of [config/funds.toml](config/funds.toml) makes each order a limit order. To send market orders, which fill at the best price available when they reach the market, change the line to `order_type = "market"`.
+* Each order has a **tag**, a label such as `prac-20261203-02` (the date of the run and the order's number), which the paper account stores as the order's `client_order_id`. The next run finds the fills of each order by its tag.
 
 The ticket has no option orders yet. Alpaca accepts the sale of a call only when the account already holds 100 shares for each contract, so the collars wait for the next run.
 
@@ -95,9 +95,7 @@ julia --project=. --startup-file=no run.jl paper --send
 
 Use either Version 1 or Version 2 to place the orders of a ticket, not both. If you run `run.jl paper` and then `run.jl paper --send`, the second command is a new run. Each new run cancels the orders of the earlier tickets that have not filled.
 
-This example's `decide(...)` function trades shares only the first time you run the paper command in each month, and it has no other trigger. If you run the paper command again later in the same month, with or without `--send`, it writes no orders for shares. A Standard or Advanced fund checks two triggers each time you run the paper command: a market turn, from rising to falling or back, and a schedule that fires the 21st time you run the paper command after the fund last chose its stocks and bonds, whether or not those orders filled. The fund trades its shares the first time you run the paper command and each time a trigger fires.
-
-In either case, if a share order has not filled, switch it to a market order before the 4:00 PM ET close, with the `run.jl orders market` command in the next section. The next time you run the paper command, it counts the shares, because the practicum counts every share that the account holds as the fund's.
+If a share order has not filled, switch it to a market order before the 4:00 PM ET close, with the `run.jl orders market` command in the next section. The next time you run the paper command, it counts the shares, because the practicum counts every share that the account holds as the fund's.
 
 ### Cancel or Change an Order
 An order that has not filled waits at Alpaca until the 4:00 PM ET close. The practicum's `run.jl orders` command lists, cancels, or changes the open orders of the paper account:
