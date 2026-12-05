@@ -220,7 +220,6 @@ function run_report(funds::NamedTuple, settings::NamedTuple)::String
 
     # Write the self-contained HTML report -
     results = (track = _TRACK, deploy = funds.deploy, settings = settings, funds = entries,
-        model_vs_market = load_model_vs_market(joinpath(_ROOT, "data", "model-vs-market.csv")),
         paper = read_paper_log(joinpath(_ROOT, "logs", "paper")));
     return write_report(joinpath(folder, "FundReport.html"), results);
 end

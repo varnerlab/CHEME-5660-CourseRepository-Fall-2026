@@ -68,6 +68,10 @@
 #   benchmarks      Dict{String,Vector{Float64}}   the wealth of each benchmark at the end of each path (USD)
 #   percentiles     Matrix{Float64}  the 5th, 25th, 50th, 75th, and 95th percentiles of the fund's wealth across the
 #                                    paths, on each day from day 0, (days + 1) × 5 (USD)
+#   discount        Vector{Float64}  the T-bill discount of each day from day 0, exp(-Σ_t r_t Δt) over the days up to
+#                                    that day, the same on every path, days + 1 entries (dimensionless)
+#   spy_percentiles Matrix{Float64}  the same percentiles of the wealth of the SPY benchmark across the paths,
+#                                    (days + 1) × 5 (USD)
 #   result          NamedTuple       the result of stress
 #
 # Julia notes for this file:
@@ -647,6 +651,11 @@ Run a fund on synthetic paths, with the four benchmarks and the comparison fund 
     the end of each path (USD);
   - `percentiles`: the 5th, 25th, 50th, 75th, and 95th percentiles of the fund's wealth across the paths, one row for
     each day from day 0, when the wealth is the starting capital, `(stress_days + 1) × 5` (USD);
+  - `discount`: the T-bill discount of each day from day 0, `exp(-Σ_t r_t Δt)` over the days up to that day, and `1.0`
+    on day 0. The report multiplies each percentile of the wealth by the discount of its day and subtracts the
+    starting capital, to draw the percentiles of the NPV;
+  - `spy_percentiles`: the same percentiles of the wealth of the SPY benchmark on the same paths, `(stress_days + 1) ×
+    5` (USD), which the report draws beside the fund;
   - `comparison`: the name of the comparison fund, from `comparison_name`;
   - `notes`: errors from either fund, with the path number. For Expert funds, this list also includes dropped orders.
 
@@ -664,13 +673,15 @@ Read the generator with `load_generator` and the stored prices with `load_prices
    the wealth of each day, and the notes that start with `"error"`.
 3. Compute the NPV of the path with `net_present_value`.
 4. Compute the four benchmarks on the same views with `view_benchmarks`, and keep the wealth of each at the end of the
-   path. Cash earns the T-bill rate of every day of the path, as in the backtest, the horizon used for NPV.
+   path, and the wealth of SPY on each day. Cash earns the T-bill rate of every day of the path, as in the backtest,
+   the horizon used for NPV.
 5. The comparison fund is the 60/40 benchmark, or, for a fund with updated estimates, the same fund with fixed
    estimates, run with `run_fund` on the views of the same path in the fixed mode. Both views hold the same market,
    because the market of a path depends only on its seed.
 
 Last, compute the percentiles of the wealth of each day with `path_percentiles`, which stops with a message when a
-wealth is not a number.
+wealth is not a number, and the same percentiles of the wealth of SPY. The discount of each day comes from the T-bill
+rates of the first path. Every path has the same dates, so every path has the same rates.
 
 ### Course references
 
@@ -708,6 +719,8 @@ function stress(fund::NamedTuple, settings::NamedTuple; paths::Int)::NamedTuple
         benchmarks[benchmark_names[j]] = zeros(paths);
     end
     wealth = zeros(days + 1, paths);
+    spy_wealth = zeros(days + 1, paths);
+    discount = ones(days + 1);
     notes = String[];
 
     # Run the fund, the benchmarks, and the comparison fund on each path -
@@ -752,10 +765,26 @@ function stress(fund::NamedTuple, settings::NamedTuple; paths::Int)::NamedTuple
         # 3. The NPV of the path -
         npv[p] = net_present_value(metrics.terminal, rates, settings);
 
-        # 4. The four benchmarks on the same views, at the end of the path -
+        # The T-bill discount of each day, from the rates of the first path. Every path has the same dates, so every
+        # path has the same rates -
+        if p == 1
+            exponent = 0.0;
+            for t ∈ 1:days
+                exponent = exponent + rates[t] * settings.Δt;
+                discount[t + 1] = exp(-exponent);
+            end
+        end
+
+        # 4. The four benchmarks on the same views, at the end of the path, and SPY on each day -
         path_benchmarks = view_benchmarks(fund, views, settings);
         for j ∈ 1:length(benchmark_names)
             benchmarks[benchmark_names[j]][p] = path_benchmarks[benchmark_names[j]][days];
+        end
+
+        # The wealth of SPY on each day of the path, from the starting capital on day 0 -
+        spy_wealth[1, p] = settings.start_capital;
+        for t ∈ 1:days
+            spy_wealth[t + 1, p] = path_benchmarks["SPY"][t];
         end
 
         # 5. The comparison fund on the same path: the 60/40 benchmark, or the same fund with fixed estimates -
@@ -778,12 +807,13 @@ function stress(fund::NamedTuple, settings::NamedTuple; paths::Int)::NamedTuple
         end
     end
 
-    # The percentiles of the fund's wealth on each day -
+    # The percentiles of the fund's wealth and of SPY's wealth on each day -
     percentiles = path_percentiles(wealth, fund.name);
+    spy_percentiles = path_percentiles(spy_wealth, "SPY");
 
     return (terminal = terminal, drawdown = drawdown, sharpe = sharpe, npv = npv, margin_calls = margin_calls,
         comparison_terminal = comparison_terminal, benchmarks = benchmarks, percentiles = percentiles,
-        comparison = comparison, notes = notes);
+        discount = discount, spy_percentiles = spy_percentiles, comparison = comparison, notes = notes);
 end
 
 """

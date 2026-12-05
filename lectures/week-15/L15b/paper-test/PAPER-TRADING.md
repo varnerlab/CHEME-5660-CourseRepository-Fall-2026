@@ -39,7 +39,7 @@ Each later time, the command asks Alpaca to cancel the open orders of earlier ti
 
 Right after the 9:30 AM ET open, some stocks have not traded yet. When the fund trades or holds a stock with no trade yet that day, the command stops and asks you to run it again later.
 
-A Standard or Advanced fund trades its equity and fixed income sleeves only on pick days (see the [fund settings](4660/README.md#fund-settings)). The paper test counts only the trading days on which the paper command writes a ticket. Its pick days are the first of those days, each of those days on which the market turns from rising to falling or back, and the day that comes `repick_interval` of those days after the last pick (`21` in `config/defaults.toml`). On the other days, the fund trades only its options sleeve and the shares that its covered calls need. Place every order of the first ticket, because the fund buys its stocks and bonds on that day.
+A Standard or Advanced fund trades its equity and fixed income sleeves only on pick days. The paper test counts only the trading days on which the paper command writes a ticket. Its pick days are the first of those days, each of those days on which the market turns from rising to falling or back, and the day that comes `repick_interval` of those days after the last pick (`21` in `config/defaults.toml`). On the other days, the fund trades only its options sleeve and the shares that its covered calls need. Place every order of the first ticket, because the fund buys its stocks and bonds on that day.
 
 When you run the paper command a second time on the same trading day, the new ticket holds the orders that take the account from its current positions to the fund's targets for that day, the stock and bond orders of a pick day included. An option order that filled in part keeps only its filled contracts, because a Standard or Advanced fund opens no new option on a ticker while it holds an option on that ticker.
 
@@ -108,7 +108,7 @@ Each time you run the paper command, it records the fills of the earlier tickets
 julia --project=. --startup-file=no run.jl report
 ```
 
-Open `results/FundReport.html` in a web browser and compare the paper fills and the fund's wealth with the **Backtest** and **Stress test** sections. The paper section reads `logs/paper/fills.csv` and `logs/paper/books.csv`. The ledger, `logs/paper/ledger.csv`, credits distributions and USDG rewards, and charges dividends owed on shorts and interest on margin loans. A distribution is a cash payment, such as a dividend, that a stock or ETF makes to its holders. The fund's wealth in the report includes these credits and charges. Leave the files in `logs/paper` as the paper test wrote them.
+Open `results/FundReport.html` in a web browser and compare the paper fills and the fund's wealth with the **Backtest** and **Stress test** sections. The **Paper test** section reads the tickets, `logs/paper/books.csv`, `logs/paper/fills.csv`, and `logs/paper/sent.csv`. The ledger, `logs/paper/ledger.csv`, credits distributions and USDG rewards, and charges dividends owed on shorts and interest on margin loans. A distribution is a cash payment, such as a dividend, that a stock or ETF makes to its holders. The fund's wealth in the report includes these credits and charges. Leave the files in `logs/paper` as the paper test wrote them.
 
 ## Start the paper test over
 
@@ -122,7 +122,7 @@ Every date and time in these files is New York time, whatever the time zone of y
 
 | File | What it holds |
 |:--|:--|
-| `ticket-YYYY-MM-DD.md` | The day's ticket, for you and the AI assistant. A later ticket on the same day ends in `-2`, `-3`, and so on. |
+| `ticket-YYYY-MM-DD.md` | The ticket, for you and the AI assistant. Its title gives the date and the time the paper command wrote it. A later ticket on the same day ends in `-2`, `-3`, and so on. |
 | `ticket-YYYY-MM-DD.toml` | The same ticket for the code. The next time you run the paper command, it reads this file to match the fills. Keep both ticket files. |
 | `books.csv` | One row each time the paper command writes a ticket, written before the command sends any order. |
 | `fills.csv` | One row for each order of an earlier ticket that Alpaca has filled, canceled, expired, rejected, or replaced, and one row for each order of an earlier day's ticket that never reached Alpaca. |
@@ -137,6 +137,7 @@ Every date and time in these files is New York time, whatever the time zone of y
 | `books.csv` `income` | The sum of the ledger's distributions, USDG rewards, dividends owed, and their reversals (USD). |
 | `books.csv` `interest` | The sum of the ledger's margin interest and its reversals (USD). |
 | `books.csv` `fund_value` | The Alpaca equity plus the income minus the interest (USD). |
+| `books.csv` `written` | The date and the time the paper command wrote the ticket, such as `2026-12-05 10:42:13`. A row from an earlier release leaves it empty. |
 | `fills.csv` `date` | The date of the ticket that holds the tag, or the date Alpaca received an order without a ticket tag. |
 | `fills.csv` `tag` | The order's tag, such as `prac-20261203-01`, or `prac-20261203-01-1` for a replacement order. |
 | `fills.csv` `symbol`, `side` | The ticker, `USDG/USD`, or the option contracts, and `buy` or `sell` for each, separated by spaces. |
@@ -144,6 +145,7 @@ Every date and time in these files is New York time, whatever the time zone of y
 | `fills.csv` `average_price` | Alpaca's average fill price (USD), or `0.0` with no fill. |
 | `fills.csv` `status` | `filled`, `partially_filled`, `canceled`, `expired`, `rejected`, `replaced`, or `not placed`. |
 | `fills.csv` `matched` | `true` when the order counts for its ticket order: the tag, the symbol and side of each leg, and the ordered quantity match the ticket, or the order is a replacement that matches by the rule in [Read the paper results](#read-the-paper-results). |
+| `fills.csv` `received`, `filled_at` | The date and the time Alpaca received the order, and the date and the time of its fill as Alpaca records it, such as `2026-12-05 10:43:02`. The `filled_at` field is empty when Alpaca records no fill time. Both fields are empty for an order that was not placed and for a row from an earlier release. |
 | `ledger.csv` `date` | The ex-date of a distribution or a dividend owed, and of its reversal; the date of Alpaca's interest entry for a reversal of margin interest; and each calendar day for a USDG reward or margin interest. The ledger books every day since the last ticket with the positions, cash, and USDG that the account holds when the command runs. |
 | `ledger.csv` `kind` | `distribution`, `dividend owed`, `usdg reward`, `margin interest`, `distribution reversed`, `dividend owed reversed`, or `margin interest reversed`. |
 | `ledger.csv` `symbol` | The ticker of the position for a dividend, `USDG` for a reward, and `USD` for margin interest. |
@@ -158,6 +160,7 @@ Every date and time in these files is New York time, whatever the time zone of y
 | Ticket key | What it holds |
 |:--|:--|
 | `date`, `number` | The trading day of the ticket, and its number on that day: `1` for the first ticket, `2` for the second. |
+| `written` | The date and the time the paper command wrote the ticket, such as `2026-12-05 10:42:13`. A ticket from an earlier release has no `written` key. |
 | `notes` | The ticket's notes, such as an option moved to a listed contract or a dropped order. |
 | `orders` | One table for each order, with the keys below. |
 | `tag` | The prefix `prac-`, the date, and the order's number, counted across the day's tickets, such as `prac-20261203-01`. |
