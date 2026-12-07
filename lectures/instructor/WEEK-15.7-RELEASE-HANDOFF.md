@@ -1,7 +1,8 @@
 # Week 15.7 release — December 7, 2026
 
 The complete Week 15: **L15a** and **L15b**. It replaces `week-15.6`, and it ships on the same day as practicum
-release 2026.3, which replaces release 2026.1. Practicum release 2026.2 was never published.
+release 2026.3, which updates release 2026.1. Students can submit with either release. Practicum release 2026.2 was
+never published.
 
 ## Changes since week-15.6
 
@@ -30,7 +31,10 @@ release 2026.3, which replaces release 2026.1. Practicum release 2026.2 was neve
   Students who submitted with release 2026.1 do nothing. The release notes and the FAQ question on moving work say so.
   Ten full-marks 2026.1 ZIPs, four of them with choices that 2026.3 rejects, all get full marks this way.
 - **FAQ.** The practicum answers link tag `practicum-cheme-4660-5660-2026.3`, and the question on moving work goes
-  from release 2026.1 to release 2026.3 (`2772f461`, after `dfbe0d2b`).
+  from release 2026.1 to release 2026.3 (`2772f461`, after `dfbe0d2b`). A new question, `practicum-release-2026-3`,
+  lists the main changes of release 2026.3 and says that students can submit with either release (`534cb632`). The
+  practicum's release notes and Canvas page link that question, and the Canvas page links the release page for every
+  change (practicum `34a8fe6`).
 
 ## Local verification
 
@@ -43,21 +47,24 @@ release 2026.3, which replaces release 2026.1. Practicum release 2026.2 was neve
   name in Task 3 matches the new report: drawdowns of 10.8% and 18.8%, CVaR of 18.2% and 22.2%, terminal wealth of
   USD 129,075 and USD 134,944, failure rates of 43% and 39%, net premiums of USD 1,550 on SMCI and USD 1,014 on
   INTC, and 17 calls called away.
-- Practicum 2026.3 (`30bcfa3` on `report-rework`, after the corrections and the grading change of December 7):
-  `instructor/validate_release.py --ref HEAD` passes. The starters score 0 of 13, 0 of 16, and 0 of 8, the solutions
+- Practicum 2026.3 (`30bcfa3` on `report-rework`, after the corrections and the grading change of December 7;
+  `34a8fe6` changes only `instructor/release-notes.md` and `instructor/canvas-assignment-description.html`):
+  `instructor/validate_release.py --ref HEAD` passes on `34a8fe6`. The starters score 0 of 13, 0 of 16, and 0 of 8, the solutions
   score full marks, the suite passes 3149 of 3149, and the 78 student files are verified.
 
 ## Release steps
 
-Release the practicum first, because the FAQ links its tag.
+Release the practicum first, because the FAQ links its tag. The practicum's release notes link the FAQ question
+`practicum-release-2026-3`, which goes live when the docs build of step 2 finishes, so post to Canvas after that build.
 
 1. **Practicum 2026.3.** In the `report-rework` worktree:
-   - Tag `30bcfa3`: `git tag -a practicum-cheme-4660-5660-2026.3 -m "CHEME 4660/5660 Fall 2026 Practicum"`.
+   - Tag `34a8fe6`: `git tag -a practicum-cheme-4660-5660-2026.3 -m "CHEME 4660/5660 Fall 2026 Practicum"`.
    - Check the tag with `python3 instructor/validate_release.py --ref HEAD --tag practicum-cheme-4660-5660-2026.3`.
    - Push `report-rework` to `practicum-build`, a fast-forward of `73ab348`, and push the tag.
    - Create the GitHub release from `instructor/release-notes.md`.
    - Delete the draft of release 2026.2. Its tag stays.
-2. **Course week-15.7.** Push `main` with `dfbe0d2b`, `db6ab1fd`, `2772f461`, `e9e7ff99`, `dc8f3ec6`, and the
-   commit of this record. Push an annotated tag, `git tag -a week-15.7 -m "CHEME 5660 - Week 15"`, and publish its draft.
+2. **Course week-15.7.** Push `main` with `dfbe0d2b`, `db6ab1fd`, `2772f461`, `e9e7ff99`, `dc8f3ec6`, the record
+   commit `36f6ab8a`, `46cbea8d`, `1138fd28`, `27107611`, `bc9eefaf`, `534cb632`, and the commit of this update.
+   Push an annotated tag, `git tag -a week-15.7 -m "CHEME 5660 - Week 15"`, and publish its draft.
 3. **Canvas.** Make one post with practicum release 2026.3, week-15.7, and the new recording. Paste the practicum's
    `instructor/canvas-assignment-description.html`, which links release 2026.3, into the assignment description.
