@@ -34,11 +34,13 @@ never published.
   from release 2026.1 to release 2026.3 (`2772f461`, after `dfbe0d2b`). A new question, `practicum-release-2026-3`,
   lists the main changes of release 2026.3 and says that students can submit with either release (`534cb632`). The
   practicum's release notes and Canvas page link that question, and the Canvas page links the release page for every
-  change (practicum `34a8fe6`).
+  change (practicum `34a8fe6`). Practicum `df5ab48` points the release notes' fund settings link at the 2026.3
+  handout, so that it works on the release page.
 
 ## Local verification
 
-- Built with `scripts/release-week.sh week-15.7` from a `git archive` of `dc8f3ec6`. The checksum verifies, and the
+- Built with `scripts/release-week.sh week-15.7` from a `git archive` of `dc8f3ec6`, and again from `b239b780`, after
+  the L15b profile, the paper-test guide, and the FAQ commits, with the same results. The checksum verifies, and the
   bundle holds 422 entries. Against the week-15.6 tree, the bundle changes the paper-test README, `PAPER-TRADING.md`,
   `run.jl`, and `src/Paper.jl`, `src/Report.jl`, `src/Stress.jl`, and `src/Svg.jl`, and it drops
   `data/model-vs-market.csv`.
@@ -48,8 +50,9 @@ never published.
   USD 129,075 and USD 134,944, failure rates of 43% and 39%, net premiums of USD 1,550 on SMCI and USD 1,014 on
   INTC, and 17 calls called away.
 - Practicum 2026.3 (`30bcfa3` on `report-rework`, after the corrections and the grading change of December 7;
-  `34a8fe6` changes only `instructor/release-notes.md` and `instructor/canvas-assignment-description.html`):
-  `instructor/validate_release.py --ref HEAD` passes on `34a8fe6`. The starters score 0 of 13, 0 of 16, and 0 of 8, the solutions
+  `34a8fe6` and `df5ab48` change only `instructor/release-notes.md` and
+  `instructor/canvas-assignment-description.html`): `instructor/validate_release.py --ref HEAD` passes on `34a8fe6`,
+  and `--tag practicum-cheme-4660-5660-2026.3` passes on `df5ab48`. The starters score 0 of 13, 0 of 16, and 0 of 8, the solutions
   score full marks, the suite passes 3149 of 3149, and the 78 student files are verified.
 
 ## Release steps
@@ -58,7 +61,7 @@ Release the practicum first, because the FAQ links its tag. The practicum's rele
 `practicum-release-2026-3`, which goes live when the docs build of step 2 finishes, so post to Canvas after that build.
 
 1. **Practicum 2026.3.** In the `report-rework` worktree:
-   - Tag `34a8fe6`: `git tag -a practicum-cheme-4660-5660-2026.3 -m "CHEME 4660/5660 Fall 2026 Practicum"`.
+   - Tag `df5ab48`: `git tag -a practicum-cheme-4660-5660-2026.3 -m "CHEME 4660/5660 Fall 2026 Practicum"`.
    - Check the tag with `python3 instructor/validate_release.py --ref HEAD --tag practicum-cheme-4660-5660-2026.3`.
    - Push `report-rework` to `practicum-build`, a fast-forward of `73ab348`, and push the tag.
    - Create the GitHub release from `instructor/release-notes.md`.
