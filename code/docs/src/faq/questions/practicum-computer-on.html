@@ -4,7 +4,7 @@
   <meta charset='utf-8'>
   <meta name='viewport' content='width=device-width, initial-scale=1'>
   <title>Do I need to keep my computer on during the paper test? · CHEME 5660</title>
-  <meta name="description" content="No. Each paper run is one command that finishes in a few minutes and then stops. Your orders wait at Alpaca, which fills them during the trading day while your computer is off.">
+  <meta name="description" content="No. The paper command finishes in a few minutes and then stops. Your orders wait at Alpaca, which fills them during the trading day while your computer is off.">
   <meta name='color-scheme' content='light'>
   <meta name='theme-color' content='#faf7f2'>
   <link rel='stylesheet' href='../assets/faq.css'>
@@ -53,7 +53,7 @@
     <div class='article-main'>
       <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
         <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
-        <div class='answer-body'><p>No. Each paper run is one command that finishes in a few minutes and then stops. Your orders wait at Alpaca, which fills them during the trading day while your computer is off.</p>
+        <div class='answer-body'><p>No. The paper command finishes in a few minutes and then stops. Your orders wait at Alpaca, which fills them during the trading day while your computer is off.</p>
 </div>
       </section>
 
@@ -68,10 +68,10 @@
 <li>The run writes the orders to a ticket, a file in <code>logs/paper/</code> that lists each order. It saves the fund’s notes for the next run, and stops.</li>
 </ol>
 <p>Then you place the orders, with an AI assistant, or from the terminal with <code>--send</code>, which asks <code>y</code> or <code>n</code> for each order. Each order lasts for the day. Alpaca fills a limit order at your limit price or better while the market is open, or cancels it at the 4:00 PM ET close.</p>
-<p>You can close your laptop as soon as the orders are placed. Nothing runs on your computer between paper runs.</p>
+<p>You can close your laptop as soon as the orders are placed. Nothing runs on your computer between two runs of the paper command.</p>
 <p><strong>What if I run the paper command only once?</strong> Then nothing else happens. The orders fill or expire on that day, and whatever filled stays in your paper account. Your practicum files never record which orders filled, because only a later run asks Alpaca, so the report shows a ticket and no fills.</p>
 <p><strong>What does the next run do?</strong> Suppose you run the command again on Thursday. The run first asks Alpaca which of Monday’s orders filled, and records them in <code>logs/paper/fills.csv</code>. Then it asks your fund for Thursday’s orders, from what the account holds on Thursday, and writes a new ticket.</p>
-<p>The trading days of your runs do not need to be in a row. You need runs on at least five different trading days before Friday, December 18, the last trading day before the deadline.</p>
+<p>The trading days of your runs do not need to be in a row. You need runs on at least five different trading days by Friday, December 18, the last trading day before the deadline.</p>
 <p><strong>Two rules matter:</strong></p>
 <ul>
 <li><strong>Use one practicum folder:</strong> The files in <code>logs/paper/</code> are the record of your paper test. A fresh copy of the practicum folder has no record, so its first run checks for a fresh account, and it stops once your account holds positions.</li>

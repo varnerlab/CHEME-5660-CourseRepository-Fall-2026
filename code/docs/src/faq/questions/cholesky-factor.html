@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Why do we use the Cholesky decomposition in the multiple-asset GBM model and in the general factor model? · CHEME 5660</title>
+  <meta name="description" content="Both models need a matrix A with AAᵀ equal to a covariance matrix, and the Cholesky decomposition gives a lower-triangular one. The multiple-asset GBM model uses A once, to mix independent normal draws into correlated noise. The general factor model uses it twice: A⁻¹ untangles the correlated factors into uncorrelated series that independent jump hidden Markov models can draw, and A mixes the draws back.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Dependence &amp; covariance</span>
+    </p>
+    <h1 id='article-title'>Why do we use the Cholesky decomposition in the multiple-asset GBM model and in the general factor model?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>Both models need a matrix A with AAᵀ equal to a covariance matrix, and the Cholesky decomposition gives a lower-triangular one. The multiple-asset GBM model uses A once, to mix independent normal draws into correlated noise. The general factor model uses it twice: A⁻¹ untangles the correlated factors into uncorrelated series that independent jump hidden Markov models can draw, and A mixes the draws back.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>What does the Cholesky decomposition give?</strong> For a positive definite covariance matrix <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐂</mi><annotation encoding="application/x-tex">\mathbf C</annotation></semantics></math>, the Cholesky decomposition gives the lower-triangular matrix <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐀</mi><annotation encoding="application/x-tex">\mathbf A</annotation></semantics></math>, with positive entries on its diagonal, that satisfies:</p>
+<div class="equation" tabindex="0" aria-label="Equation"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐀</mi><msup><mi>𝐀</mi><mi>⊤</mi></msup><mo>=</mo><mi>𝐂</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\mathbf A\mathbf A^\top=\mathbf C.
+</annotation></semantics></math></div>
+<p>For two assets, computing the entries takes a square root, a division, and a second square root, as in <a href="correlated-shocks.html">how independent inputs produce correlated movements</a>:</p>
+<div class="equation" tabindex="0" aria-label="Equation"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>11</mn></msub><mo>=</mo><msqrt><msub><mi>C</mi><mn>11</mn></msub></msqrt><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>A</mi><mn>21</mn></msub><mo>=</mo><mfrac><msub><mi>C</mi><mn>21</mn></msub><msub><mi>A</mi><mn>11</mn></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>A</mi><mn>22</mn></msub><mo>=</mo><msqrt><mrow><msub><mi>C</mi><mn>22</mn></msub><mo>−</mo><msubsup><mi>A</mi><mn>21</mn><mn>2</mn></msubsup></mrow></msqrt><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>A</mi><mn>12</mn></msub><mo>=</mo><mn>0</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">
+A_{11}=\sqrt{C_{11}},\qquad A_{21}=\frac{C_{21}}{A_{11}},\qquad A_{22}=\sqrt{C_{22}-A_{21}^{2}},\qquad A_{12}=0.
+</annotation></semantics></math></div>
+<p><strong>Why does the multiple-asset GBM model use it?</strong> The model needs correlated noise for its <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math> assets, but we draw independent standard normal variables <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>Z</mi><mi>M</mi></msub></mrow><annotation encoding="application/x-tex">Z_1,\dots,Z_M</annotation></semantics></math>. Multiplying the draws by <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐀</mi><annotation encoding="application/x-tex">\mathbf A</annotation></semantics></math> gives noise with covariance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐀</mi><msup><mi>𝐀</mi><mi>⊤</mi></msup><mo>=</mo><mi>𝐂</mi></mrow><annotation encoding="application/x-tex">\mathbf A\mathbf A^\top=\mathbf C</annotation></semantics></math>, the covariance rate of the assets in <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">r</mi></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><annotation encoding="application/x-tex">\mathrm{yr}^{-1}</annotation></semantics></math>. Any matrix with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐀</mi><msup><mi>𝐀</mi><mi>⊤</mi></msup><mo>=</mo><mi>𝐂</mi></mrow><annotation encoding="application/x-tex">\mathbf A\mathbf A^\top=\mathbf C</annotation></semantics></math> works here, such as the symmetric square root <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐂</mi><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><annotation encoding="application/x-tex">\mathbf C^{1/2}</annotation></semantics></math>.</p>
+<p>We use the Cholesky factor because it takes less arithmetic to compute than the symmetric square root.</p>
+<p><strong>Why does the general factor model use it?</strong> The general factor model has <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>+</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">K+12</annotation></semantics></math> factors: the market, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math> economic factors, and 11 sector factors. In the data, these factors are correlated. We want synthetic paths of the factors with the fat tails, volatility clustering, and jump episodes of the real ones, so we draw them from jump hidden Markov models in place of a normal distribution.</p>
+<p>A jump hidden Markov model describes one series, and we draw the models of different series independently. Independent draws of correlated factors would lose the covariance between them. The general factor model therefore uses the Cholesky decomposition in both directions.</p>
+<p>Let the factor matrix <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐘</mi><annotation encoding="application/x-tex">\mathbf Y</annotation></semantics></math> hold the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>+</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">K+12</annotation></semantics></math> factors as columns, one row for each day, with column averages <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝛍</mi><annotation encoding="application/x-tex">\boldsymbol\mu</annotation></semantics></math> and covariance matrix <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝚺</mi><mi>Y</mi></msub><mo>=</mo><mi>𝐀</mi><msup><mi>𝐀</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf\Sigma_Y=\mathbf A\mathbf A^\top</annotation></semantics></math>. On day <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>, the column vector <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf y(t)</annotation></semantics></math> holds the values of the factors, and the column vector <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐳</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf z(t)</annotation></semantics></math> holds the untangled series:</p>
+<div class="equation" tabindex="0" aria-label="Equation"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>𝐳</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msup><mi>𝐀</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>𝛍</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">untangle the real factors</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>𝛍</mi><mo>+</mo><mi>𝐀</mi><mspace width="0.167em"></mspace><mi>𝐳</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">mix the draws back</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{align*}
+\mathbf z(t)&amp;=\mathbf A^{-1}\left(\mathbf y(t)-\boldsymbol\mu\right) &amp;&amp; \text{untangle the real factors}\\
+\mathbf y(t)&amp;=\boldsymbol\mu+\mathbf A\,\mathbf z(t) &amp;&amp; \text{mix the draws back}
+\end{align*}
+</annotation></semantics></math></div>
+<p>The untangled series are uncorrelated, and each has variance one. One jump hidden Markov model for each series, drawn independently, therefore keeps the correlations right. Mixing the draws back with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐀</mi><annotation encoding="application/x-tex">\mathbf A</annotation></semantics></math> restores the covariance <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝚺</mi><mi>Y</mi></msub><annotation encoding="application/x-tex">\mathbf\Sigma_Y</annotation></semantics></math> between the factors.</p>
+<p><strong>What does each untangled series mean?</strong> Because <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐀</mi><annotation encoding="application/x-tex">\mathbf A</annotation></semantics></math> is lower-triangular, the first series uses only the first factor, the market. Each later series is the part of its factor that the factors before it in <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐘</mi><annotation encoding="application/x-tex">\mathbf Y</annotation></semantics></math> do not explain, scaled to variance one. Take two factors, the market and one sector factor, in daily growth rates (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">r</mi></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><annotation encoding="application/x-tex">\mathrm{yr}^{-1}</annotation></semantics></math>):</p>
+<div class="equation" tabindex="0" aria-label="Equation"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝚺</mi><mi>Y</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>4.0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1.0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>1.0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1.0</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><msup><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">r</mi></mrow><mrow><mo>−</mo><mn>2</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>𝐀</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>2.0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0.5</mn></mtd><mtd columnalign="center" style="text-align: center"><msqrt><mn>0.75</mn></msqrt></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow><msup><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">r</mi></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\mathbf\Sigma_Y=\begin{bmatrix}4.0&amp;1.0\\1.0&amp;1.0\end{bmatrix}\mathrm{yr}^{-2},
+\qquad
+\mathbf A=\begin{bmatrix}2.0&amp;0\\0.5&amp;\sqrt{0.75}\end{bmatrix}\mathrm{yr}^{-1}.
+</annotation></semantics></math></div>
+<p>On a day with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>𝛍</mi><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>3.0</mn><mo>,</mo><mspace width="0.167em"></mspace><mn>2.0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup><mspace width="0.167em"></mspace><msup><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">r</mi></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf y(t)-\boldsymbol\mu=(3.0,\,2.0)^\top\,\mathrm{yr}^{-1}</annotation></semantics></math>, the first series is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mn>3.0</mn><mi>/</mi><mn>2.0</mn><mo>=</mo><mn>1.5</mn></mrow><annotation encoding="application/x-tex">z_1=3.0/2.0=1.5</annotation></semantics></math>. The second series solves the second row of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐀</mi><mspace width="0.167em"></mspace><mi>𝐳</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>𝛍</mi></mrow><annotation encoding="application/x-tex">\mathbf A\,\mathbf z(t)=\mathbf y(t)-\boldsymbol\mu</annotation></semantics></math>:</p>
+<div class="equation" tabindex="0" aria-label="Equation"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><mn>2.0</mn><mo>−</mo><mn>0.5</mn><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>1.5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msqrt><mn>0.75</mn></msqrt></mfrac><mo>=</mo><mfrac><mn>1.25</mn><msqrt><mn>0.75</mn></msqrt></mfrac><mo>≈</mo><mn>1.443376</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">
+z_2=\frac{2.0-0.5\,(1.5)}{\sqrt{0.75}}=\frac{1.25}{\sqrt{0.75}}\approx1.443376.
+</annotation></semantics></math></div>
+<p>A regression of the sector factor on the market has slope <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.0</mn><mi>/</mi><mn>4.0</mn><mo>=</mo><mn>0.25</mn></mrow><annotation encoding="application/x-tex">1.0/4.0=0.25</annotation></semantics></math>. The part of the sector factor that the market does not explain is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.0</mn><mo>−</mo><mn>0.25</mn><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>3.0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1.25</mn><mspace width="0.167em"></mspace><msup><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">r</mi></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">2.0-0.25\,(3.0)=1.25\,\mathrm{yr}^{-1}</annotation></semantics></math>, and its standard deviation is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mn>1.0</mn><mo>−</mo><msup><mn>0.25</mn><mn>2</mn></msup><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>4.0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msqrt><mo>=</mo><msqrt><mn>0.75</mn></msqrt><mspace width="0.167em"></mspace><msup><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">r</mi></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\sqrt{1.0-0.25^{2}\,(4.0)}=\sqrt{0.75}\,\mathrm{yr}^{-1}</annotation></semantics></math>, so <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mn>2</mn></msub><annotation encoding="application/x-tex">z_2</annotation></semantics></math> is that part scaled to variance one. Mixing back gives <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.0</mn><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>1.5</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>3.0</mn></mrow><annotation encoding="application/x-tex">2.0\,(1.5)=3.0</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.5</mn><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>1.5</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msqrt><mn>0.75</mn></msqrt><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>1.443376</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>≈</mo><mn>2.0</mn></mrow><annotation encoding="application/x-tex">0.5\,(1.5)+\sqrt{0.75}\,(1.443376)\approx2.0</annotation></semantics></math>, the entries of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>𝛍</mi></mrow><annotation encoding="application/x-tex">\mathbf y(t)-\boldsymbol\mu</annotation></semantics></math>.</p>
+<div class="answer-check"><p><strong>Try it.</strong> With the same <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝚺</mi><mi>Y</mi></msub><annotation encoding="application/x-tex">\mathbf\Sigma_Y</annotation></semantics></math>, what is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐳</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf z(t)</annotation></semantics></math> on a day with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>𝛍</mi><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>2.0</mn><mo>,</mo><mspace width="0.167em"></mspace><mn>0.5</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup><mspace width="0.167em"></mspace><msup><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">r</mi></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf y(t)-\boldsymbol\mu=(2.0,\,0.5)^\top\,\mathrm{yr}^{-1}</annotation></semantics></math>? </p><details><summary>Show the answer</summary><div> The first series is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">z_1=1.0</annotation></semantics></math>, and the second is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mn>2</mn></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.5</mn><mo>−</mo><mn>0.5</mn><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>1.0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msqrt><mn>0.75</mn></msqrt><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">z_2=(0.5-0.5\,(1.0))/\sqrt{0.75}=0</annotation></semantics></math>. The sector factor moved exactly as much as the market predicts, so its untangled series is zero.</div></details></div>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-5/L5b/CHEME-5660-L5b-Lecture-MultipleAsset-GBM-Fall-2026.ipynb">L5b lecture</a></li><li><a href="https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-14/L14a/CHEME-5660-L14a-Lecture-UpdatingSIM-PaperTrading-Fall-2026.ipynb">L14a lecture</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L5b">L5b symbols and units</a></li><li><a href="../notation.html#L14a">L14a symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="correlated-shocks.html">How do independent inputs produce correlated movements?</a></li><li><a href="covariance-from-data.html">How do observations become a covariance matrix?</a></li><li><a href="independence.html">When do independent single-asset models agree with MA-GBM?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>

@@ -96,6 +96,22 @@ check('Log-return covariance scaling', np.cov(G/252,rowvar=False), (Sigma/252)/2
 X=np.array([-1,0,1])
 check('Uncorrelated but dependent example', np.mean(X*(X**2))-np.mean(X)*np.mean(X**2), 0)
 
+# The Cholesky factor (December 7, 2026): the two-asset entries, and the general factor model's untangle and mix-back.
+check('Two-asset Cholesky entries match the loading matrix', np.linalg.cholesky(C), [[math.sqrt(C[0,0]),0],[C[1,0]/math.sqrt(C[0,0]),math.sqrt(C[1,1]-(C[1,0]/math.sqrt(C[0,0]))**2)]])
+S_Y=np.array([[4.0,1.0],[1.0,1.0]])
+A_Y=np.array([[2.0,0.0],[0.5,math.sqrt(.75)]])
+check('Cholesky factor of the two-factor covariance', np.linalg.cholesky(S_Y), A_Y)
+z=np.linalg.solve(A_Y,np.array([3.0,2.0]))
+check('Untangled series of the example day', z, [1.5,1.443376], .0000005)
+check('Untangled second series is the market-free part over its standard deviation', (2.0-(1.0/4.0)*3.0)/math.sqrt(1.0-(1.0/4.0)**2*4.0), z[1])
+check('Mixing back recovers the day', A_Y@z, [3.0,2.0])
+check('Mixing back with the rounded series gives 2.0', .5*1.5+math.sqrt(.75)*1.443376, 2.0, .0000005)
+check('Check question: a sector move the market predicts untangles to zero', np.linalg.solve(A_Y,np.array([2.0,0.5])), [1.0,0.0])
+rng=np.random.default_rng(7)
+Yd=rng.multivariate_normal([0,0],S_Y,size=200000)
+Zd=(Yd-Yd.mean(axis=0))@np.linalg.inv(A_Y).T
+check('Untangled series are uncorrelated with variance one', np.cov(Zd,rowvar=False), np.eye(2), .02)
+
 # EMA is recentered about the new mean; it is not an unbiased sample variance.
 check('EMA 21-observation decay', 2**(-1/21), .9675, .00005)
 for observation, mean, variance in [(1.1,.2,3.69),(3.1,.4,4.41)]:
