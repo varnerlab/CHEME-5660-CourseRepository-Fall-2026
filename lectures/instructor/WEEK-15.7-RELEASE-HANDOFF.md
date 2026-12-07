@@ -25,7 +25,7 @@ release 2026.3, which replaces release 2026.1. Practicum release 2026.2 was neve
 - **Practicum doc corrections (December 7).** Four read-only checks compared every student doc of the practicum with
   its code. The verified fixes are in practicum `cadecc2`. The paper-test copies of `PAPER-TRADING.md`,
   `alpaca-mcp/README.md`, and `config/defaults.toml` match that commit, with the dead `4660/README.md` link still removed.
-- **Practicum grading by release (December 7).** Practicum `b8339d3`: `submit.jl` writes `RELEASE.txt` (`2026.3`) into
+- **Practicum grading by release (December 7).** Practicum `b8339d3` and `30bcfa3`: `submit.jl` writes `RELEASE.txt` (`2026.3`) into
   each ZIP, and `instructor/grading/grade_night.jl` runs the grader of the 2026.1 tag on each ZIP without that file.
   Students who submitted with release 2026.1 do nothing. The release notes and the FAQ question on moving work say so.
   Ten full-marks 2026.1 ZIPs, four of them with choices that 2026.3 rejects, all get full marks this way.
@@ -34,8 +34,8 @@ release 2026.3, which replaces release 2026.1. Practicum release 2026.2 was neve
 
 ## Local verification
 
-- Built with `scripts/release-week.sh week-15.7` from a `git archive` of `2772f461`, with the working copies of the
-  paper-test README, `src/Expert.jl`, the notebook, and the deck of December 7. The checksum verifies. Against the week-15.6 tree, the bundle changes the paper-test README, `PAPER-TRADING.md`,
+- Built with `scripts/release-week.sh week-15.7` from a `git archive` of `dc8f3ec6`. The checksum verifies, and the
+  bundle holds 422 entries. Against the week-15.6 tree, the bundle changes the paper-test README, `PAPER-TRADING.md`,
   `run.jl`, and `src/Paper.jl`, `src/Report.jl`, `src/Stress.jl`, and `src/Svg.jl`, and it drops
   `data/model-vs-market.csv`.
 - Extracted-bundle test: `SETUP-OK`, `L15b/paper-test` instantiates, and all three `Include*.jl` files load.
@@ -43,21 +43,21 @@ release 2026.3, which replaces release 2026.1. Practicum release 2026.2 was neve
   name in Task 3 matches the new report: drawdowns of 10.8% and 18.8%, CVaR of 18.2% and 22.2%, terminal wealth of
   USD 129,075 and USD 134,944, failure rates of 43% and 39%, net premiums of USD 1,550 on SMCI and USD 1,014 on
   INTC, and 17 calls called away.
-- Practicum 2026.3 (`b8339d3` on `report-rework`, after the corrections and the grading change of December 7): `instructor/validate_release.py --ref HEAD` passes. The starters
-  score 0 of 13, 0 of 16, and 0 of 8, the solutions score full marks, the suite passes 3133 of 3133, and the 78
-  student files are verified.
+- Practicum 2026.3 (`30bcfa3` on `report-rework`, after the corrections and the grading change of December 7):
+  `instructor/validate_release.py --ref HEAD` passes. The starters score 0 of 13, 0 of 16, and 0 of 8, the solutions
+  score full marks, the suite passes 3149 of 3149, and the 78 student files are verified.
 
 ## Release steps
 
 Release the practicum first, because the FAQ links its tag.
 
 1. **Practicum 2026.3.** In the `report-rework` worktree:
-   - Tag `b8339d3`: `git tag -a practicum-cheme-4660-5660-2026.3 -m "CHEME 4660/5660 Fall 2026 Practicum"`.
+   - Tag `30bcfa3`: `git tag -a practicum-cheme-4660-5660-2026.3 -m "CHEME 4660/5660 Fall 2026 Practicum"`.
    - Check the tag with `python3 instructor/validate_release.py --ref HEAD --tag practicum-cheme-4660-5660-2026.3`.
    - Push `report-rework` to `practicum-build`, a fast-forward of `73ab348`, and push the tag.
    - Create the GitHub release from `instructor/release-notes.md`.
    - Delete the draft of release 2026.2. Its tag stays.
-2. **Course week-15.7.** Commit the README of Task 3 and this record, and push `main` with `dfbe0d2b`, `db6ab1fd`,
-   and `2772f461`. Push an annotated tag, `git tag -a week-15.7 -m "CHEME 5660 - Week 15"`, and publish its draft.
+2. **Course week-15.7.** Push `main` with `dfbe0d2b`, `db6ab1fd`, `2772f461`, `e9e7ff99`, `dc8f3ec6`, and the
+   commit of this record. Push an annotated tag, `git tag -a week-15.7 -m "CHEME 5660 - Week 15"`, and publish its draft.
 3. **Canvas.** Make one post with practicum release 2026.3, week-15.7, and the new recording. Paste the practicum's
    `instructor/canvas-assignment-description.html`, which links release 2026.3, into the assignment description.
