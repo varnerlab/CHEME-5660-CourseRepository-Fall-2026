@@ -8,7 +8,7 @@ A **run** is one time that we type the practicum's paper command, `julia --proje
 > By the end of this example, you should be able to:
 > * __Buy the shares:__ Run the paper command, read the orders that buy each ticker of the fund, and place them with an AI assistant or from the terminal.
 > * __Collar the shares:__ Run the paper command again after the shares fill, and read the orders that buy a put and sell a call on each stock.
-> * __Backtest and stress-test the collars:__ Read how the fund's `decide(...)` function builds the collars, and compare funds with and without collars in the backtest and the stress test.
+> * __Backtest and stress-test the collars:__ Read how the backtest and the stress test price and settle the options, and compare funds with and without collars in the two tests.
 
 Let's get started!
 
@@ -25,7 +25,7 @@ This `paper-test` folder holds a copy of the practicum's code, its data, and its
 
 Each example fund holds 40% of its equity in SPY, 10% in SMCI, 10% in INTC, and 40% in TLT. Fund A also holds a collar on each volatile stock, and fund B holds the same shares without collars.
 
-* __What is a collar?__ A collar protects the shares of a volatile stock by setting a minimum and maximum price for the stock using options. For example, SMCI and INTC are the two most volatile stocks in the practicum's data that closed below USD 75 on November 24, 2026, the last day of the data. We'll purchase a put on each stock at a strike about 10% below its price, and sell a call at a strike about 10% above its price. The put limits the loss below its strike, and the call caps the gain above its strike. On a volatile stock, the call can pay for the put.
+* __What is a collar?__ A collar protects the shares of a volatile stock with two options. SMCI and INTC are the two most volatile stocks in the practicum's data that closed below USD 75 on November 24, 2026, the last day of the data. We'll purchase a put on each stock at a strike about 10% below its price, and sell a call at a strike about 10% above its price. The put limits the loss below its strike, and the call caps the gain above its strike. On a volatile stock, the call can pay for the put.
 
   The low price matters, because one option contract covers 100 shares. At a price below USD 75, a 10% weight buys enough shares of each stock for at least one contract.
 
@@ -51,7 +51,7 @@ Run commands from a terminal in the root of the `paper-test` folder. The first t
 julia --project=. --startup-file=no -e "using Pkg; Pkg.instantiate()"
 ```
 
-The practicum's paper command, `run.jl paper`, runs one day of the paper test. It reads the credentials file that [PAPER-TRADING.md](PAPER-TRADING.md) sets up, `apidata.toml` in the `.alpaca` folder of your home folder. Run it on a trading day after 10:00 AM ET, because right after the 9:30 AM ET open, some stocks have not traded yet.
+The practicum's paper command, `run.jl paper`, reads the credentials file that [PAPER-TRADING.md](PAPER-TRADING.md) sets up, `apidata.toml` in the `.alpaca` folder of your home folder. Run it on a trading day after 10:00 AM ET, because right after the 9:30 AM ET open, some stocks have not traded yet.
 
 ___
 
@@ -66,9 +66,9 @@ The first time this command runs in a practicum folder, it checks that the paper
 
 Later runs find the record of the first run in `logs/paper/books.csv` and skip this check. What happens in a run?
 
-* Each run calls the fund's `decide(...)` function, and writes the day's orders to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
+* Each run calls the fund's `decide(...)` function, and writes the orders that the function returns to a **ticket**. A ticket is a Markdown file, `logs/paper/ticket-YYYY-MM-DD.md`, with one section for each order: the ticker, buy or sell, the quantity, and the limit price.
 * The first ticket has four orders, one for each ticker. Each order buys enough shares to bring its ticker to its weight, with a limit price at the mid of the latest bid and ask. The line `order_type = "limit"` at the top of [config/funds.toml](config/funds.toml) makes each order a limit order. To send market orders, which fill at the best price available when they reach the market, change the line to `order_type = "market"`.
-* Each order has a **tag**, a label such as `prac-20261203-02` (the date of the run and the order's number), which the paper account stores as the order's `client_order_id`. The next run finds the fills of each order by its tag.
+* Each order has a **tag**, a label such as `prac-20261207-02` (the date of the run and the order's number), which the paper account stores as the order's `client_order_id`. The next run finds the fills of each order by its tag.
 
 The ticket has no option orders yet. Alpaca accepts the sale of a call only when the account already holds 100 shares for each contract, so the collars wait for the next run.
 
@@ -78,10 +78,10 @@ Open a terminal in the `paper-test` folder, and start an AI assistant. The `alpa
 * __Claude Code:__ Run `claude`. When Claude Code asks whether to use the `alpaca` server, choose __Use this MCP server__.
 * __Codex:__ Run `codex`. When Codex asks whether to trust the `paper-test` folder, answer yes, so that Codex reads the settings of the `alpaca` server.
 
-Then type the request that `run.jl paper` printed. For the first run on December 3, 2026, the request reads:
+Then type the request that `run.jl paper` printed. For the first run on December 7, 2026, the request reads:
 
 ```text
-Place the orders in logs/paper/ticket-2026-12-03.md.
+Place the orders in logs/paper/ticket-2026-12-07.md.
 ```
 
 The assistant calls the `submit_order` tool once for each order. Approve each call after you check that its arguments match the ticket.
@@ -102,14 +102,14 @@ An order that has not filled waits at Alpaca until the 4:00 PM ET close. The pra
 
 ```sh
 julia --project=. --startup-file=no run.jl orders list
-julia --project=. --startup-file=no run.jl orders cancel prac-20261203-02
-julia --project=. --startup-file=no run.jl orders price prac-20261203-02 25.90
-julia --project=. --startup-file=no run.jl orders market prac-20261203-02
+julia --project=. --startup-file=no run.jl orders cancel prac-20261207-02
+julia --project=. --startup-file=no run.jl orders price prac-20261207-02 25.90
+julia --project=. --startup-file=no run.jl orders market prac-20261207-02
 ```
 
-The first command lists the open orders with their tags. The other three cancel order `prac-20261203-02`, change its limit price to USD 25.90, or cancel it and send its unfilled quantity as a market order. Each of the three asks `y` or `n` before it changes the order.
+The first command lists the open orders with their tags. The other three cancel order `prac-20261207-02`, change its limit price to USD 25.90, or cancel it and send its unfilled quantity as a market order. Each of the three asks `y` or `n` before it changes the order.
 
-A new price or a market order makes a new order with a new tag, such as `prac-20261203-02-1`. The next run counts the fill of the new order as part of its ticket order. You can also cancel an order in the Alpaca paper dashboard, or ask the AI assistant, for example `Cancel order prac-20261203-02.`
+A new price or a market order makes a new order with a new tag, such as `prac-20261207-02-1`. The next run counts the fill of the new order as a fill of order `prac-20261207-02`. You can also cancel an order in the Alpaca paper dashboard, or ask the AI assistant, for example `Cancel order prac-20261207-02.`
 
 ___
 
@@ -119,7 +119,7 @@ In this task, we run the paper command again after the shares fill, and place th
 Wait until every order of the first ticket fills, because the second run cancels each order of the first ticket that is still open. To check the orders, look them up in the Alpaca paper dashboard, or type this request into the assistant:
 
 ```text
-Have the orders in logs/paper/ticket-2026-12-03.md filled? Look up each order by its tag.
+Have the orders in logs/paper/ticket-2026-12-07.md filled? Look up each order by its tag.
 ```
 
 Then run the paper command a second time. Run the first command below if you placed the first ticket with the AI assistant, or the second command if you placed it from the terminal:
@@ -129,36 +129,51 @@ julia --project=. --startup-file=no run.jl paper
 julia --project=. --startup-file=no run.jl paper --send
 ```
 
-The second run reads the SMCI and the INTC shares that the paper account now holds. Because the fund already holds shares of every ticker this month, the `decide(...)` function returns no orders for shares. Instead, the function returns the orders that collar the SMCI and the INTC shares, and the second run writes those orders to a second ticket.
+The second run reads the SMCI and the INTC shares that the paper account now holds. Because the fund holds shares of every ticker, the `decide(...)` function returns no orders for shares. Instead, the function returns the orders that collar the SMCI and the INTC shares, and the second run writes those orders to a second ticket.
 
 A collar has one put and one call for each 100 shares of a stock. The second ticket lists the put and then the call for SMCI, and then for INTC:
 
-* __The strikes:__ The put strike sits about 10% below the price of its stock, and the call strike about 10% above it. The 10% is the `moneyness` setting of fund A in [config/funds.toml](config/funds.toml), and each strike moves to the nearest listed strike.
+* __The strikes:__ The put strike sits about 10% below the price of its stock, and the call strike about 10% above it. The 10% is the `moneyness` setting of fund A in [config/funds.toml](config/funds.toml). The put strike rounds down, and the call strike rounds up, to a listed strike.
 * __The contracts:__ The fund collars each full 100 shares of a stock with one contract of each option. The shares past the last full 100 have no collar.
 * __The expiration:__ Both options of a collar expire on the listed expiration closest to 30 days away, the `days_to_expiration` setting of fund A.
 
-An option order uses the `submit_option_order` tool, and its leg names the contract. A contract symbol such as `SMCI261231P00023000` reads: the stock SMCI, the expiration 2026-12-31, `P` for a put, and the strike of USD 23.000 in thousandths of a dollar. The `position_intent` of a leg tells Alpaca that the order opens a new position: `buy_to_open` for the put that we buy, and `sell_to_open` for the call that we sell.
+Each option order of the second ticket uses the `submit_option_order` tool of the `alpaca` server. The tool's `qty` argument gives the number of contracts, and its `legs` argument lists the options that the order trades. Each collar order trades one option, and its one leg describes that option with three fields:
 
-The `run.jl paper --send` command asks `y` or `n` before it sends each order of the second ticket. With the AI assistant, type the request that the second run printed. A second ticket on the same day ends in `-2`, so for a second run on December 3, 2026, the request reads:
+* __The contract:__ The `symbol` field names the contract. A symbol such as `SMCI261231P00023000` reads: the stock SMCI, the expiration 2026-12-31, `P` for a put, and `00023000`, the strike of USD 23 in thousandths of a dollar.
+* __Buy or sell:__ The `side` field is `"buy"` for the put and `"sell"` for the call.
+* __A new position:__ The `position_intent` field tells Alpaca that the order opens a new position: `"buy_to_open"` for the put that we buy, and `"sell_to_open"` for the call that we sell.
+
+The `run.jl paper --send` command asks `y` or `n` before it sends each order of the second ticket. With the AI assistant, type the request that the second run printed. A second ticket on the same day ends in `-2`, so for a second run on December 7, 2026, the request reads:
 
 ```text
-Place the orders in logs/paper/ticket-2026-12-03-2.md.
+Place the orders in logs/paper/ticket-2026-12-07-2.md.
 ```
 
 ___
 
 ## Task 3: Backtest and Stress-Test the Collars
-In this task, we read how the `decide(...)` function builds the collars, and compare fund A, which holds the collars, with fund B, which does not, in the backtest and the stress test.
+In this task, we compare fund A, which collars its SMCI and INTC shares, with fund B, which holds the same shares without collars. Both funds run the same `decide(...)` function in [src/Expert.jl](src/Expert.jl). The two funds differ in one line of [config/funds.toml](config/funds.toml): fund A sets `collar_tickers = ["SMCI", "INTC"]`, and fund B sets `collar_tickers = []`.
 
-The practicum's code calls the `decide(...)` function once for each trading day, and the function returns the fund's orders for that day. The comments at the top of [src/Expert.jl](src/Expert.jl) list who calls the function, what it receives, and what it returns.
+The backtest and the stress test call the `decide(...)` function once for each trading day, and the paper test calls it each time the paper command runs. Each call returns one of two kinds of orders:
 
-The example of the Expert track, in the practicum's `src/Expert.jl`, holds SPY and TLT, trades back to their weights on the first trading day of each month, and sells covered calls on its TLT shares. The [src/Expert.jl](src/Expert.jl) file in the `paper-test` folder keeps that monthly rebalance and makes three changes:
+* __Shares:__ At the start, before the fund holds shares of every ticker, and on the first trading day of each month, the function returns the orders that trade each ticker back to its weight.
+* __Collars:__ Otherwise, the function returns the orders that collar each stock in the `collar_tickers` list that has no open option, as in Task 2.
 
-* __A list of tickers:__ The fund holds each ticker of its `tickers` list at its weight in the `weights` list. Both lists come from the fund's `expert_settings` table in [config/funds.toml](config/funds.toml).
-* __Shares and options in different runs:__ On the first trading day of each month, the fund trades shares only. In every other run, it trades options only, so the collars start with the run after the fund buys its shares.
-* __A put with each call:__ For each 100 shares of a stock in the `collar_tickers` list that has no open option, the function buys one put `moneyness` below the close and sells one call `moneyness` above it. Both options expire on the listed expiration closest to `days_to_expiration` days away.
+The comments at the top of [src/Expert.jl](src/Expert.jl) list who calls the `decide(...)` function, what it receives, and what it returns.
 
-Both funds of [config/funds.toml](config/funds.toml) run the same `decide(...)` function, each with its own settings. The backtest runs fund A with the settings of fund A, and then runs fund B with the settings of fund B. The two funds differ in one line: fund A sets `collar_tickers = ["SMCI", "INTC"]`, and fund B sets `collar_tickers = []`.
+### How the Tests Price and Settle the Options
+Each test computes the price of every option from the closing prices of its stock, and settles each option at the close on its expiration date:
+
+* __The price:__ The test prices each call with the Black–Scholes formula, and each put with the Leisen–Reimer tree. Both models use the stock's realized volatility over the last 63 trading days and the 3-month T-bill rate.
+* __The fill:__ The fund pays the model price plus 3% for each option that it buys, and receives the model price less 3% for each option that it sells.
+* __The expiration:__ An option out of the money expires worthless. A put in the money settles in cash: the fund receives the strike less the close for each of the 100 shares that the put covers. A call in the money is called away: the fund sells 100 shares at the strike for each contract. The fund then holds fewer shares of that stock until the first trading day of the next month, when the fund buys them back.
+
+The two tests trade on different closing prices:
+
+* __The backtest:__ Each fund trades on the real closes from January 2, 2025, to November 24, 2026.
+* __The stress test:__ Each fund trades on 200 paths, each a synthetic market of 252 trading days that starts at the closes of November 24, 2026. The general factor model draws the closes of every ticker on each path. The option prices and each settlement on a path come from its synthetic closes.
+
+Run the backtest, the stress test, and the report:
 
 ```sh
 julia --project=. --startup-file=no run.jl backtest
@@ -166,12 +181,11 @@ julia --project=. --startup-file=no run.jl stress
 julia --project=. --startup-file=no run.jl report
 ```
 
-Open `results/FundReport.html` in a web browser. The **Option trades** section lists the latest collars of fund A, newest first, and the net premium of its options on each stock. Compare the two funds in the **Backtest** and the **Stress test** sections:
+Open `results/FundReport.html` in a web browser, and compare the two funds:
 
-* __Smaller losses:__ The collars cut the maximum drawdown of the backtest to 10.8% for fund A, from 18.8% for fund B. In the stress test, the CVaR of the loss falls to 18.2%, from 22.2%, and passes its gate of 20%.
-* __Smaller gains:__ Fund A ends the backtest with USD 129,075, and fund B with USD 134,944, because the sold calls capped the fund's gains on SMCI and INTC. In the stress test, 43% of the paths of fund A end below cash at the T-bill rate, against 39% for fund B.
-
-The practicum closes positions in two ways: the monthly rebalance sells shares, and each option settles at its expiration. In the backtest and the stress test, an option out of the money expires worthless, a short call in the money is called away, and a long put in the money settles in cash. Then the fund opens a new collar.
+* __Smaller losses:__ In the **Backtest** section, the maximum drawdown is 10.8% for fund A and 18.8% for fund B. In the **Stress test** section, the CVaR of the loss is 18.2% of the starting capital for fund A, which passes the gate of 20%, and 22.2% for fund B, which fails it. The loss on a path is how far the fund ends below cash that earns the T-bill rate, and the CVaR is the average loss on the worst 5% of the paths.
+* __Smaller gains:__ In the **Backtest** section, fund A ends with USD 129,075 and fund B with USD 134,944, because each call that was called away capped the gain on its stock at the strike. In the **Stress test** section, the failure rate, the fraction of the paths that end below cash that earns the T-bill rate, is 43% for fund A and 39% for fund B.
+* __The collars:__ The **Option trades** section gives the premiums that fund A received and paid, and how its options ended. Over the backtest, the calls brought in USD 1,550 more than the puts cost on SMCI, and USD 1,014 more on INTC. Of the calls, 17 ended in the money and were called away.
 
 ___
 

@@ -1,6 +1,6 @@
 # The Alpaca paper test
 
-You will run one of your two funds in your own Alpaca paper account. The `run.jl paper` command writes a **ticket**, the day's orders. Each ticket order has a tag, such as `prac-20261203-01`, so that the next time you run the paper command, it can match the fill to the order.
+You will run one of your two funds in your own Alpaca paper account. The `run.jl paper` command writes a **ticket**, a file of the fund's orders. Each order of a ticket, a **ticket order**, has a tag, such as `prac-20261203-01`, so that the next time you run the paper command, it can match the fill to the order.
 
 ## Set up your paper account
 
@@ -24,7 +24,7 @@ You will run one of your two funds in your own Alpaca paper account. The `run.jl
    ```
 
 3. In the copy, replace the key and secret placeholders with the key and secret of your paper account, keep the paper endpoint as given, and save the file. Treat the key and secret like passwords. The `run.jl paper` command refuses a credentials file inside the practicum folder, so that a submission never carries your keys. To keep the file somewhere else, set the environment variable `ALPACA_CREDENTIALS` to the absolute path of the file. When the variable is not set, or is set to an empty value, the paper command and the Alpaca server read `~/.alpaca/apidata.toml`.
-4. Set `deploy` in [`config/funds.toml`](config/funds.toml) to the name of the fund you chose after comparing the backtest and stress test, such as `"fund_a"`. In the paper test, the fund's equity is the equity of the whole paper account, so the fund's weights split the whole account. Use the same fund settings throughout the paper test so the report describes one fund.
+4. Set the `deploy` line of [`config/funds.toml`](config/funds.toml) to the name of the fund you chose after comparing the backtest and stress test, such as `"fund_a"`. In the paper test, the fund's equity is the equity of the whole paper account, so the fund's weights split the whole account. Use the same fund settings throughout the paper test so the report describes one fund.
 5. Choose the type of the orders with the `order_type` line of `config/funds.toml`, above the first fund. The type applies to every order of every ticket, from the terminal and with an AI assistant.
    - The line `order_type = "limit"`, the default, makes each order a limit order. A limit order fills only at its limit price or better, so it may not fill. The limit price of a stock or an ETF is the middle of its bid and ask, or its latest trade when the stock has no bid and ask, rounded to the cent. The limit price of a one-leg option is the middle of its bid and ask, rounded to the option's price step in [Change or cancel an open order](#change-or-cancel-an-open-order), and at least one step. The limit price of an option order with two to four legs is the net of its legs' middle prices, each times its ratio, rounded to the cent, and the limit price of USDG is USD 1.00.
    - The line `order_type = "market"` makes each order a market order. A market order fills at the best price available when the order reaches the market, which can be far from the middle of the bid and the ask for an option.
@@ -39,12 +39,12 @@ Each later time, the command asks Alpaca to cancel the open orders of earlier ti
 
 Right after the 9:30 AM ET open, some stocks have not traded yet. When the fund trades or holds a stock with no trade yet that day, the command stops and asks you to run it again later.
 
-A Standard or Advanced fund trades its equity and fixed income sleeves only on pick days. The paper test counts only the trading days on which the paper command writes a ticket. Its pick days are the first of those days, each of those days on which the market turns from rising to falling or back, and the day that comes `repick_interval` of those days after the last pick (`21` in `config/defaults.toml`). On the other days, the fund trades only its options sleeve and the shares that its covered calls need. Place every order of the first ticket, because the fund buys its stocks and bonds on that day.
+A Standard or Advanced fund trades its equity and fixed income sleeves only on pick days. The paper test counts only the trading days on which the paper command writes a ticket. The pick days are the first of those days, each of those days on which the market turns from rising to falling or back, and the day that comes `repick_interval` of those days after the last pick (`21` in `config/defaults.toml`). On the other days, the fund trades only its options sleeve and the shares that its covered calls need. Place every order of the first ticket, because the first day is a pick day.
 
-When you run the paper command a second time on the same trading day, the new ticket holds the orders that take the account from its current positions to the fund's targets for that day, the stock and bond orders of a pick day included. An option order that filled in part keeps only its filled contracts, because a Standard or Advanced fund opens no new option on a ticker while it holds an option on that ticker.
+When you run the paper command a second time on the same trading day, the new ticket holds the orders that take the account from its current positions to the fund's targets for that day, the orders of a pick day included. An option order that filled in part keeps only its filled contracts, because a Standard or Advanced fund opens no new option on a ticker while it holds an option on that ticker.
 
 The ticket adjusts the orders to what Alpaca accepts:
-- When Alpaca does not list the fund's strike or expiration, the ticket moves the option to the nearest listed contract, or drops the order, and says which in the ticket's notes. The ticket searches the contracts that expire within 21 calendar days of the fund's expiration, and none before today, with a strike from 90% to 110% of the fund's strike. The ticket drops a spread whose two legs move to the same contract or to two expirations.
+- When Alpaca does not list the fund's strike or expiration, the ticket moves the option to the nearest listed contract, or drops the order, and says which in the ticket's notes. The ticket searches the contracts that expire within 21 calendar days of the fund's expiration, and none before today, with a strike from 90% to 110% of the fund's strike. The ticket drops an option order whose legs share a contract or have two expirations.
 - An option order whose legs both close and open positions becomes two ticket orders, one for the legs that close and one for the legs that open, each with its own tag.
 - The ticket rounds each quantity of shares, USDG tokens, or options down to a whole number, and leaves out an order that rounds to `0`. A sale of a whole long position keeps its exact quantity.
 - Alpaca accepts the sale of a covered call only when the account already holds the shares, so a ticket that buys the shares of a covered call leaves out the call. Run the paper command again once those shares fill, and the new ticket sells the call.
@@ -90,7 +90,7 @@ Each time you run the paper command, the command cancels the open orders of earl
 | `julia --project=. --startup-file=no run.jl orders price <tag> <limit price>` | Changes the limit price of a practicum order. |
 | `julia --project=. --startup-file=no run.jl orders market <tag>` | Cancels a practicum order and sends the quantity that has not filled as a market order. |
 
-The price and market commands give the new order a new tag: the tag of its ticket order with `-1`, `-2`, and so on added, such as `prac-20261203-02-1`. The report and the checker count the new order as part of its ticket order. For an order that has partly filled, the price command cancels the order and sends the quantity that has not filled as a new limit order.
+The price and market commands give each **replacement order** a new tag: the tag of its ticket order with `-1`, `-2`, and so on added, such as `prac-20261203-02-1`. The report and the checker count the replacement order as part of its ticket order. For an order that has partly filled, the price command cancels the order and sends the quantity that has not filled as a new limit order.
 
 The price command rounds the new price to the order's price step. The step is USD 0.01 for a stock, an ETF, or the net price of an option order with two to four legs, and USD 0.0001 for USDG. For an option order with one leg, the step is USD 0.05 below USD 3.00 and USD 0.10 at or above USD 3.00, or USD 0.01 on SPY, QQQ, and IWM. Only the net price of an order with two to four legs can be zero or negative, and a negative price is a credit: the price at which a credit spread sells.
 
@@ -102,13 +102,13 @@ Run the paper test on at least five distinct trading days. Your paper test needs
 
 An option that expires, is assigned, or is exercised has no row in `logs/paper/fills.csv`. The next time you run the paper command, it reads the shares and the cash that the expiration, assignment, or exercise left in the account into the fund's books.
 
-Each time you run the paper command, it records the fills of the earlier tickets, so the fills of your last ticket count only after you run the paper command once more. Wait for those orders to fill, run the paper command again, and do not place the orders of the new ticket.
+Each time you run the paper command, it records the fills of the earlier tickets, so the fills of your last ticket count only after you run the paper command once more. Wait for those orders to fill, run the paper command again without placing the orders of the new ticket, and build the report:
 
 ```text
 julia --project=. --startup-file=no run.jl report
 ```
 
-Open `results/FundReport.html` in a web browser and compare the paper fills and the fund's wealth with the **Backtest** and **Stress test** sections. The **Paper test** section reads the tickets, `logs/paper/books.csv`, `logs/paper/fills.csv`, and `logs/paper/sent.csv`. The ledger, `logs/paper/ledger.csv`, credits distributions and USDG rewards, and charges dividends owed on shorts and interest on margin loans. A distribution is a cash payment, such as a dividend, that a stock or ETF makes to its holders. The fund's wealth in the report includes these credits and charges. Leave the files in `logs/paper` as the paper test wrote them.
+Open `results/FundReport.html` in a web browser and compare the paper fills and the fund's wealth with the **Backtest** and **Stress test** sections. The **Paper test** section reads the tickets and the four CSV files in `logs/paper`. The ledger, `logs/paper/ledger.csv`, credits distributions and USDG rewards, and charges dividends owed on shorts and interest on margin loans. A distribution is a cash payment, such as a dividend, that a stock or ETF makes to its holders. The fund's wealth in the report includes these credits and charges. Leave the files in `logs/paper` as the paper test wrote them.
 
 ## Start the paper test over
 
@@ -125,7 +125,7 @@ Every date and time in these files is New York time, whatever the time zone of y
 | `ticket-YYYY-MM-DD.md` | The ticket, for you and the AI assistant. Its title gives the date and the time the paper command wrote it. A later ticket on the same day ends in `-2`, `-3`, and so on. |
 | `ticket-YYYY-MM-DD.toml` | The same ticket for the code. The next time you run the paper command, it reads this file to match the fills. Keep both ticket files. |
 | `books.csv` | One row each time the paper command writes a ticket, written before the command sends any order. |
-| `fills.csv` | One row for each order of an earlier ticket that Alpaca has filled, canceled, expired, rejected, or replaced, and one row for each order of an earlier day's ticket that never reached Alpaca. |
+| `fills.csv` | One row for each order that Alpaca has filled, canceled, expired, rejected, or replaced, and one row for each order of an earlier day's ticket that never reached Alpaca. |
 | `ledger.csv` | The income and charges that the paper account does not book: distributions, dividends owed on shorts, USDG rewards, and margin interest, and the reversal of a row that Alpaca later books itself. |
 | `sent.csv` | One row for each order with a `prac-` tag that `run.jl paper --send` sent or skipped, that `run.jl orders` canceled or sent, or that the AI assistant's order tools sent to Alpaca, and for each of these orders that was refused. The [Alpaca server guide](alpaca-mcp/README.md) lists the refusals of the AI assistant's tools that add a row. An order that the paper command cancels when it starts, or that the AI assistant cancels, has no row. |
 | `state.toml` | What the fund keeps between days. The `[values]` table holds each entry, and the `[types]` table holds the Julia type of each entry. The `[day_start]` table holds the state before the day's first ticket, for a second ticket on that day. Without the file, the fund starts with an empty state. |
@@ -191,6 +191,6 @@ The backtest, the stress test, and the paper test apply these rules to the fund'
 - **Margin interest:** The books charge 6.50% per year on the margin loan, for each calendar day.
 - **Collateral:** SGOV and TLT shares can secure short options.
 - **USDG:** The books credit USDG with a 7% annual reward. In the stress test, USDG can lose its USD 1.00 peg for part of a path.
-- **USDG on margin:** For an Expert fund or a fund with `leverage` above `1.0`, the backtest and the stress test fill a USDG purchase that the cash does not cover with a margin loan. The margin-call orders sell only stock, so a fund that holds USDG and no stock stays below the maintenance requirement.
+- **USDG on margin:** For an Expert fund or a fund with `leverage` above `1.0`, the backtest and the stress test fill a USDG purchase that the cash does not cover with a margin loan. The margin-call orders never sell USDG, so a fund that holds USDG and no stock stays below the maintenance requirement.
 
 **A margin call after a 35% price fall.** A fund starts with USD 200,000 in stock and a USD 100,000 loan. The fund reaches the 30% maintenance requirement after the stock falls 28.6%. At a 35% fall, the stock is worth USD 130,000 and the fund's equity is USD 30,000. The fund must sell USD 30,000 in stock and use the proceeds to repay part of the loan. If the price then recovers fully, the fund ends near USD 84,000 before trading costs and interest. A fund that put USD 100,000 into the same stock with no loan ends at USD 100,000.

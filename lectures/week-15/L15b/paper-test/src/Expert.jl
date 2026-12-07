@@ -29,14 +29,14 @@
 # runs fund B with fund B's settings. Each fund keeps its own cash, shares, options, and notepad.
 #
 # WHAT THE FUND DOES
-# 1. On the first trading day of each month, the fund trades shares only. It buys or sells the shares of each ticker,
-#    so that each ticker holds its weight of the fund's money: 40% in SPY, 10% in SMCI, 10% in INTC, and 40% in TLT.
-# 2. On every other trading day, the fund trades options only. It collars the shares of each stock in collar_tickers
-#    that has no open option. For each 100 shares, it buys one put below today's price and sells one call above it,
-#    and both options expire on the same day. The put limits the loss on the shares, and the call caps the gain and
-#    pays for the put.
-# Because the shares come in the first run and the options in a later run, the first paper run buys the shares, and
-# the second paper run, after the shares fill, collars them, on the same day or a later one.
+# 1. At the start, before the fund holds shares of every ticker, and on the first trading day of each month, the fund
+#    trades shares only. It buys or sells the shares of each ticker, so that each ticker holds its weight of the
+#    fund's money: 40% in SPY, 10% in SMCI, 10% in INTC, and 40% in TLT.
+# 2. Otherwise, the fund trades options only. It collars the shares of each stock in collar_tickers that has no open
+#    option. For each 100 shares, it buys one put below today's price and sells one call above it, and both options
+#    expire on the same day. The put limits the loss on the shares, and the call caps the gain and pays for the put.
+# In the paper test, the first run buys the shares. The second run, after the shares fill, collars them, on the same
+# day or a later one.
 #
 # THE FUNCTIONS IN THIS FILE
 #   1. decide             the fund's orders for today; the practicum's code calls this function
@@ -92,10 +92,10 @@ Choose the collar fund's orders for today. The practicum's code calls this funct
 
 ### Method
 
-1. On the first trading day of each month, and on the first day of a run, return the orders of
-   `rebalance_orders(...)`, which trade each ticker back to its weight. On the first day, a fund that already holds
-   shares of every ticker skips this step, so that a second paper run on the same day collars the shares.
-2. On every other day, return the orders of `collar_orders(...)` for each stock in `collar_tickers`.
+1. At the start, before the fund holds shares of every ticker, and on the first trading day of each month, return
+   the orders of `rebalance_orders(...)`, which trade each ticker back to its weight. A second paper run on the same
+   day finds the shares that the first run bought, so it collars them.
+2. Otherwise, return the orders of `collar_orders(...)` for each stock in `collar_tickers`.
 
 ### Course references
 
@@ -141,7 +141,7 @@ function decide(view::MarketView, book::Book, settings::Dict, state::Dict{String
         state["last_rebalance"] = view.date;
     end
 
-    # Step 2: on every other day, collar the shares of each stock in collar_tickers -
+    # Step 2: on any other day, collar the shares of each stock in collar_tickers -
     if rebalance_today == false
         for k ∈ 1:length(collar_tickers)
             orders = vcat(orders, collar_orders(view, book, collar_tickers[k], moneyness, days_to_expiration));
