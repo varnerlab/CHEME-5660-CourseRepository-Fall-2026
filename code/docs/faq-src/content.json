@@ -1546,6 +1546,32 @@
       "body": "**1. Open a fresh paper account.** The first time you run the paper command, it needs a fresh paper account: no positions, no open orders, and equity of at least USD 99,000. If you have no Alpaca account, [sign up](https://app.alpaca.markets/signup) with your email address.\n\nIf your paper account is not fresh, open a new paper account. In the [Alpaca paper dashboard](https://app.alpaca.markets/paper/dashboard/overview), click the paper account number in the upper-left corner and choose **Open New Paper Account**. A new paper account starts with USD 100,000.\n\nAlpaca allows three paper accounts. If you already have three, delete a paper account that you no longer need: click the paper account number, go to **Account Settings**, and click **Delete Account** next to that account.\n\n**2. Make the credentials file.** Copy the template `alpaca-mcp/conf/apidata-template.toml` to `apidata.toml` in a folder named `.alpaca` in your home folder, and open the copy in VS Code. Run these commands in a terminal in the practicum folder.\n\nOn a Mac:\n\n```text\nmkdir -p ~/.alpaca\ncp alpaca-mcp/conf/apidata-template.toml ~/.alpaca/apidata.toml\nopen -a \"Visual Studio Code\" ~/.alpaca/apidata.toml\n```\n\nOn Windows, in PowerShell, the default terminal of VS Code:\n\n```text\nNew-Item -ItemType Directory -Force -Path $HOME\\.alpaca\ncopy alpaca-mcp\\conf\\apidata-template.toml $HOME\\.alpaca\\apidata.toml\ncode $HOME\\.alpaca\\apidata.toml\n```\n\nThe file then sits at `/Users/<your user name>/.alpaca/apidata.toml` on a Mac, or at `C:\\Users\\<your user name>\\.alpaca\\apidata.toml` on Windows.\n\n**3. Generate the key and secret, and paste them into the file.** In the paper dashboard, check that the account number in the upper-left corner is the paper account you will trade. Each paper account has its own key and secret. Under **API Keys**, in the panel on the right side of the page, generate a new key and secret.\n\nAlpaca shows the secret only once. Before you leave the page, paste the key and the secret between the quotes on the `key` and `secret` lines of `apidata.toml`. Keep the paper endpoint as given, and save the file. If you lose the secret, generate new keys, and paste both new values into the file, because the new keys replace the old ones.\n\n**Two rules matter:**\n\n* __Keep the file outside the practicum folder:__ The paper command refuses a credentials file inside the practicum folder, so that your submission never carries your key and secret. Treat the key and secret like passwords.\n* __Start the AI assistant after you save the file:__ The assistant's `alpaca` server reads the file when it starts. If you change the file, restart the assistant."
     },
     {
+      "id": "practicum-alpaca-vs-l14a",
+      "theme": "practicum",
+      "title": "Why are the Alpaca setup and key of the practicum different from the L14a example?",
+      "answer": "The practicum keeps the credentials file outside the practicum folder, at `~/.alpaca/apidata.toml`, so that your submission never carries your key and secret. The L14a server reads a file in its own folder, `conf/apidata.toml`, which git ignores. The key differs when you open a new paper account for the practicum, because each paper account has its own key and secret.",
+      "body": "**Where does each setup look for the file?**\n\n* __The L14a example:__ The server in `lectures/week-14/L14a/alpaca-mcp` reads `conf/apidata.toml` in that folder. The `.gitignore` file of the `conf` folder lists `apidata.toml`, so git never commits your key and secret.\n* __The practicum:__ The `run.jl paper` command and the practicum's `alpaca` server read `~/.alpaca/apidata.toml`, in a folder named `.alpaca` in your home folder. The paper command refuses a credentials file inside the practicum folder. The `submit.jl` command stops when the practicum folder holds a file named `apidata.toml`, so the ZIP that you upload to Canvas never carries your key and secret.\n\nBoth files hold the same `[Credentials]` table: the paper endpoint `https://paper-api.alpaca.markets/v2`, your key, and your secret.\n\n**Why can the key differ?** Each paper account has its own key and secret. The first time you run the paper command, it needs a fresh paper account: no positions, no open orders, and equity of at least USD 99,000. If the L14a example left your paper account with positions or open orders, open a new paper account for the practicum and generate its key and secret, as the [setup question](practicum-alpaca-setup.html) shows.\n\nOnce your paper test starts, place no orders in the practicum's paper account from the L14a example, because the paper command counts every position in the account as part of the fund.",
+      "lectures": [
+        "L14a",
+        "L15b"
+      ],
+      "keywords": "L14a example Alpaca server different setup key secret conf apidata.toml home folder .alpaca credentials file location gitignore submit ZIP Canvas new paper account fresh",
+      "origin": {
+        "kind": "instructor-request",
+        "date": "2026-12-07"
+      },
+      "sources": [
+        {
+          "label": "L14a Alpaca server README",
+          "url": "https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-14/L14a/alpaca-mcp/README.md"
+        },
+        {
+          "label": "Practicum paper-trading guide",
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.3/PAPER-TRADING.md"
+        }
+      ]
+    },
+    {
       "id": "practicum-computer-on",
       "theme": "practicum",
       "title": "Do I need to keep my computer on during the paper test?",
