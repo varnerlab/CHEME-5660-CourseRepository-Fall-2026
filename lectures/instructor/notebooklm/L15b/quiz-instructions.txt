@@ -1,0 +1,13 @@
+L15b Self-Check: The End of the Beginning
+
+This is an ungraded self-check on the three core concepts from L15b:
+
+1. A paper test runs a strategy one trading day at a time in a paper account, which trades simulated money at real market prices. Each day starts by checking which earlier orders filled and canceling any order that is still open. Then the strategy's rules use the latest prices to decide which limit orders, if any, to place that day.
+2. The backtest and the stress test assume that every order fills in full at the next day's opening price. In a paper account, a limit order fills only at its limit price or better, and it can fill for part of its shares or not at all. For this reason, the strategy's next decision starts from the shares that the account holds.
+3. At the beginning of the course, we valued cash flows and bonds. In the middle, we modeled growth rates, built portfolios, and priced options. At the end, we built synthetic markets and tested strategies on them.
+
+There are 14 multiple-choice questions, each with a short explanation. Take it as many times as you like; it does not count toward your grade.
+
+Keep the lecture and the paper-test example open while you work. Every number used in a question is given in the question. You will not need to explain how the practicum sets the mid price, the safety checks that it runs before any order is placed, or how the example fund builds its collars.
+
+The questions were written from the course materials. If you think an answer is wrong, post it on the course discussion board.
