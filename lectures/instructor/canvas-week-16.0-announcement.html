@@ -53,19 +53,15 @@ INSTRUCTOR-FACING CANVAS COPY
         prints.
       </li>
       <li>
-        <strong>Why you run the command each day:</strong> Each run records the fills of your earlier tickets and the
-        positions of your account in your fund's books, its record of cash, shares, and options. Then the run writes a
-        new ticket from the latest prices. The checker counts the trading days with a ticket in
-        <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">logs/paper/books.csv</code>.
-        Your fund buys and sells its stocks and fixed income only on pick days: the first day, and each day on which the
-        market turns from rising to falling or back. On the other days, the ticket holds only option orders and the
-        shares that covered calls need.
+        <strong>When your fills count:</strong> Each time you run the paper command, the command first records the
+        fills of the orders you placed earlier, and then writes a new ticket from the latest prices. Your fills count
+        only after you run the paper command again. When you run the paper command on Friday, December 18, the command
+        records the fills of the orders you placed through Thursday, December 17.
       </li>
       <li>
-        <strong>A second run on the same day:</strong> Alpaca accepts the sale of a covered call only when the account
-        already holds the shares. After the shares fill, run the paper command again, and the new ticket sells the
-        call. On your last day, after the orders of that day's ticket fill, run the paper command once more without
-        placing the orders of the new ticket, so that your fund's books record those fills.
+        <strong>Running the paper command twice on one day:</strong> Alpaca accepts the sale of a covered call only
+        when the account already holds the shares. After the shares fill, run the paper command again, and the new
+        ticket sells the call.
       </li>
     </ul>
   </li>
