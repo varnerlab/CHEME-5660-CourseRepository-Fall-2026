@@ -1,0 +1,89 @@
+<!--
+INSTRUCTOR-FACING CANVAS COPY
+
+1. Publish the week-16.0 draft release first: the release link works only after publication.
+2. Replace [SURVEY LINK] and [SURVEY DEADLINE] in the fourth bullet.
+3. Open this file in a web browser; it renders as a page.
+4. Select the rendered page (Command+A on macOS or Ctrl+A on Windows).
+5. Copy it, then paste it into a Canvas announcement.
+6. Preview the announcement and verify the links before publishing.
+-->
+
+<h2>Week 16 release: worked examples of the practicum</h2>
+
+<p>
+  The <a href="https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/releases/tag/week-16.0">week-16.0 release</a>
+  holds L16a, two worked examples of the practicum, one for each track. Each example completes the track's code,
+  compares two funds in the backtest and the stress test, and paper-tests fund A, using the same commands that you run
+  for your own funds. Do not run the paper command in the example folders: the example folders read the same Alpaca
+  credentials file as your practicum folder, so their orders would go to your practicum paper account.
+</p>
+
+<ul>
+  <li>
+    <strong>Standard track:</strong> The <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">standard-track</code>
+    folder works through two funds that hold a basket of stocks and SGOV. Fund A also sells covered calls on APH and
+    FTV, and fund B sells no options. The folder's README walks through the six completed functions of
+    <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">src/Standard.jl</code>,
+    the settings of the two funds, and the fund report.
+  </li>
+  <li>
+    <strong>Advanced track:</strong> The <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">advanced-track</code>
+    folder works through two funds that bet against beta, run the wheel on KMI, and hold USDG. Fund A updates its
+    estimates every trading day, and fund B uses the fixed estimates. The folder's README walks through the nine
+    completed functions of
+    <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">src/Advanced.jl</code>,
+    the settings of the two funds, and the fund report, and it follows the wheel on KMI from one ticket to the next.
+  </li>
+  <li>
+    <strong>Paper test on five trading days:</strong> Run the paper command at least once on each of five different
+    trading days, after 10:00 AM ET and before the 4:00 PM ET close. The days do not need to be in a row. The deadline
+    to upload your ZIP is Saturday, December 19, at 11:59 PM ET. The last five trading days before the deadline are
+    Monday, December 14 through Friday, December 18, so start no later than Monday, December 14.
+    <ul>
+      <li>
+        <strong>From the terminal:</strong> The command
+        <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">julia --project=. --startup-file=no run.jl paper --send</code>
+        writes a ticket, a file of your fund's orders, and asks <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">y</code>
+        or <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">n</code>
+        before it sends each order to your Alpaca paper account.
+      </li>
+      <li>
+        <strong>With an AI assistant:</strong> The command
+        <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">julia --project=. --startup-file=no run.jl paper</code>
+        writes the ticket and sends no orders. Ask the assistant to place the orders in the ticket path that the command
+        prints.
+      </li>
+      <li>
+        <strong>Why you run the command each day:</strong> Each run records the fills of your earlier tickets and the
+        positions of your account in your fund's books, its record of cash, shares, and options. Then the run writes a
+        new ticket from the latest prices. The checker counts the trading days with a ticket in
+        <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">logs/paper/books.csv</code>.
+        Your fund buys and sells its stocks and fixed income only on pick days: the first day, and each day on which the
+        market turns from rising to falling or back. On the other days, the ticket holds only option orders and the
+        shares that covered calls need.
+      </li>
+      <li>
+        <strong>A second run on the same day:</strong> Alpaca accepts the sale of a covered call only when the account
+        already holds the shares. After the shares fill, run the paper command again, and the new ticket sells the
+        call. On your last day, after the orders of that day's ticket fill, run the paper command once more without
+        placing the orders of the new ticket, so that your fund's books record those fills.
+      </li>
+    </ul>
+  </li>
+  <li>
+    <strong>Course survey:</strong> Fill out the course survey by [SURVEY DEADLINE] for one magic point:
+    [SURVEY LINK].
+  </li>
+</ul>
+
+<p>
+  Office hours: Sunday, December 13, from 3:00 to 5:00 PM in GSH G20, and Tuesday, December 15 and Thursday,
+  December 17, from 10:00 to 11:30 AM in my office. Zoom is also an option: email me, and we can set up a call.
+</p>
+
+<p>
+  Keep checking the
+  <a href="https://varnerlab.org/CHEME-5660-CourseRepository-Fall-2026/dev/faq/?theme=practicum">practicum questions in the course FAQ</a>,
+  because new questions come in every day.
+</p>
