@@ -53,9 +53,14 @@ Standard track, and the folder `advanced-track/` works the Advanced track. Each 
 
 - The L15b paper-test copy of `PAPER-TRADING.md`, shipped in week-15.7, also comes from the report-rework branch: it
   differs from the 2026.3 tag in 40 lines. The week-15.7 record says that the copy matches practicum `cadecc2`, and
-  it does not. A later Week 15 release can sync it the same way.
+  it does not. Every statement in the copy matches the 2026.3 code, and students run the paper test from
+  their own practicum folders, so no week-15.8 was made for this file alone.
 
 ## Release steps
 
-Commit the L16a folder, the README row, the workflow change, and this record; push `main`; push the annotated tag
-`week-16.0`. The tag's workflow builds and tests the bundle and opens a draft, which the instructor publishes.
+Committed as `c6213387` and pushed with the annotated tag `week-16.0`. The tag's workflow passed every step and opened
+the draft. The draft's title, tag, and assets were checked, the checksum file matches GitHub's digest, and the CI
+bundle matches the locally tested bundle in every L16a file. Published on December 8 at the instructor's request, and
+set as the latest release, which had been `week-15.6` since that draft was published after `week-15.7` on December 7.
+Both assets download from the public release page. The Canvas announcement draft is
+`lectures/instructor/canvas-week-16.0-announcement.html`.

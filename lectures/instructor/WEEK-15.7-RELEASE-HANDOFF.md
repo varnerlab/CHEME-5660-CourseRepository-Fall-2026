@@ -24,8 +24,10 @@ never published.
 - **L15b company profile.** The notebook and the deck give Berkshire's compounded annual gain from 1965 to 2025,
   19.7% against 10.5% for the S&P 500 with dividends, from the 2025 shareholder letter.
 - **Practicum doc corrections (December 7).** Four read-only checks compared every student doc of the practicum with
-  its code. The verified fixes are in practicum `cadecc2`. The paper-test copies of `PAPER-TRADING.md`,
-  `alpaca-mcp/README.md`, and `config/defaults.toml` match that commit, with the dead `4660/README.md` link still removed.
+  its code. The verified fixes are in practicum `cadecc2`. The paper-test copies of
+  `alpaca-mcp/README.md` and `config/defaults.toml` match that commit. Correction (December 8): the paper-test copy of
+  `PAPER-TRADING.md` does not. It is the report-rework copy, 40 lines short of the 2026.3 guide, though every statement
+  in it matches the 2026.3 code. See `WEEK-16.0-RELEASE-HANDOFF.md`.
 - **Practicum grading by release (December 7).** Practicum `b8339d3` and `30bcfa3`: `submit.jl` writes `RELEASE.txt` (`2026.3`) into
   each ZIP, and `instructor/grading/grade_night.jl` runs the grader of the 2026.1 tag on each ZIP without that file.
   Students who submitted with release 2026.1 do nothing. The release notes and the FAQ question on moving work say so.
