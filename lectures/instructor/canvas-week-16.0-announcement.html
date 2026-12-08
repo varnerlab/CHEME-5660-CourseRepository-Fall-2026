@@ -34,36 +34,12 @@ INSTRUCTOR-FACING CANVAS COPY
     the settings of the two funds, and the fund report, and it follows the wheel on KMI from one ticket to the next.
   </li>
   <li>
-    <strong>Paper test on five trading days:</strong> Run the paper command at least once on each of five different
-    trading days, after 10:00 AM ET and before the 4:00 PM ET close. The days do not need to be in a row. The deadline
-    to upload your ZIP is Saturday, December 19, at 11:59 PM ET. The last five trading days before the deadline are
-    Monday, December 14 through Friday, December 18, so start no later than Monday, December 14.
-    <ul>
-      <li>
-        <strong>From the terminal:</strong> The command
-        <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">julia --project=. --startup-file=no run.jl paper --send</code>
-        writes a ticket, a file of your fund's orders, and asks <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">y</code>
-        or <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">n</code>
-        before it sends each order to your Alpaca paper account.
-      </li>
-      <li>
-        <strong>With an AI assistant:</strong> The command
-        <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">julia --project=. --startup-file=no run.jl paper</code>
-        writes the ticket and sends no orders. Ask the assistant to place the orders in the ticket path that the command
-        prints.
-      </li>
-      <li>
-        <strong>When your fills count:</strong> Each time you run the paper command, the command first records the
-        fills of the orders you placed earlier, and then writes a new ticket from the latest prices. Your fills count
-        only after you run the paper command again. When you run the paper command on Friday, December 18, the command
-        records the fills of the orders you placed through Thursday, December 17.
-      </li>
-      <li>
-        <strong>Running the paper command twice on one day:</strong> Alpaca accepts the sale of a covered call only
-        when the account already holds the shares. After the shares fill, run the paper command again, and the new
-        ticket sells the call.
-      </li>
-    </ul>
+    <strong>Paper test:</strong> Run the paper command on five different trading days, between 10:00 AM ET and the
+    4:00 PM ET close. The days do not need to be in a row. Friday, December 18 is the last trading day before the
+    deadline, so start no later than Monday, December 14. The paper command is
+    <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">julia --project=. --startup-file=no run.jl paper --send</code>,
+    or <code style="color: #c7254e; background-color: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: Menlo, Monaco, Consolas, 'Courier New', monospace; font-size: 90%;">julia --project=. --startup-file=no run.jl paper</code>
+    when an AI assistant places your orders.
   </li>
   <li>
     <strong>Teaching evaluation:</strong> Fill out the teaching evaluation for this course by Thursday, December 10,
