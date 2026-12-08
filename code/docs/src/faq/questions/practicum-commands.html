@@ -4,7 +4,7 @@
   <meta charset='utf-8'>
   <meta name='viewport' content='width=device-width, initial-scale=1'>
   <title>Which commands do I run, and how many times? · CHEME 5660</title>
-  <meta name="description" content="Run every command from a terminal in the practicum folder. Install the packages once, and run the backtest, the stress test, and the report after each change to your funds. Run the paper command on at least five trading days, then finish with the checker and the submit command.">
+  <meta name="description" content="Run every command from a terminal in the practicum folder. Install the packages once, and run the backtest, the stress test, and the report after each change to your funds. Run the paper command on at least five different trading days, then finish with the checker and the submit command.">
   <meta name='color-scheme' content='light'>
   <meta name='theme-color' content='#faf7f2'>
   <link rel='stylesheet' href='../assets/faq.css'>
@@ -53,7 +53,7 @@
     <div class='article-main'>
       <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
         <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
-        <div class='answer-body'><p>Run every command from a terminal in the practicum folder. Install the packages once, and run the backtest, the stress test, and the report after each change to your funds. Run the paper command on at least five trading days, then finish with the checker and the submit command.</p>
+        <div class='answer-body'><p>Run every command from a terminal in the practicum folder. Install the packages once, and run the backtest, the stress test, and the report after each change to your funds. Run the paper command on at least five different trading days, then finish with the checker and the submit command.</p>
 </div>
       </section>
 
@@ -80,7 +80,7 @@ julia --project=. --startup-file=no run.jl orders cancel prac-20261203-02
 julia --project=. --startup-file=no run.jl orders price prac-20261203-02 25.90
 julia --project=. --startup-file=no run.jl orders market prac-20261203-02</code></pre>
 <p>The first command lists your open orders with their tags. The other three cancel the order with that tag, change its limit price to USD 25.90, or cancel it and send the quantity that has not filled as a market order. Each of the three asks <code>y</code> or <code>n</code> first.</p>
-<p><strong>How many times do I run the paper command?</strong> Run it on at least five different trading days, by Friday, December 18. After the orders of your last ticket fill, run <code>julia --project=. --startup-file=no run.jl paper</code> once more, and do not place its orders, so that the command records the last fills. Then run <code>julia --project=. --startup-file=no run.jl report</code> and read the <strong>Paper test</strong> section.</p>
+<p><strong>How many times do I run the paper command?</strong> Run it on at least five different trading days, by Friday, December 18. Running the paper command five times on one day counts as one day. The checker, <code>check_submission.jl</code>, counts the different trading days in <code>logs/paper/books.csv</code>, a file that gets one row, dated with the trading day, each time you run the paper command. After the orders of your last ticket fill, run <code>julia --project=. --startup-file=no run.jl paper</code> once more, and do not place its orders, so that the command records the last fills. Then run <code>julia --project=. --startup-file=no run.jl report</code> and read the <strong>Paper test</strong> section.</p>
 <p><strong>To finish:</strong> Run the checker as often as you like. It writes <code>results/Report.md</code>, which lists the checks and the questions that you have not answered yet. Then build the ZIP and upload <code>dist/practicum-submission.zip</code> to Canvas.</p>
 <pre class="text"><code>julia --project=. --startup-file=no check_submission.jl
 julia --project=. --startup-file=no submit.jl</code></pre>
