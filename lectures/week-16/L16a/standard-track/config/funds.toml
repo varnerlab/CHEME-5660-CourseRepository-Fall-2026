@@ -1,0 +1,181 @@
+# The two funds of the Standard example. Both funds hold the same utility basket and SGOV. Fund A also sells covered
+# calls on APH and FTV, and fund B has no option sleeve. The two funds differ in one setting, options.
+# The file holds exactly two funds. Each fund is a table that starts with its name in square brackets, such as
+# [fund_a], and holds one setting per line. Name each fund with letters, digits, and underscores.
+# A line that starts with # is a comment, and the code ignores it.
+# A fund's table holds each setting once. To change a setting, edit its line, because a second line for the same
+# setting makes each command that reads this file stop with an error.
+# A setting you leave out takes its default: design = "menu", tickers = [], basket_per_sector = 3,
+# estimates = "fixed", option_tickers = [], put_kind = "each_stock", moneyness = 0.05, width = 0.05,
+# spread = "bull_put", days_to_expiration = 30, leverage = 1.0. A menu fund, a fund with design = "menu" on the
+# Standard or Advanced track, has no default for equity, equity_weight, options, fixed_income, or
+# fixed_income_weight, so each menu fund sets all five.
+# Each menu fund holds at least one sleeve, and the two funds differ in at least one setting.
+# Each command of run.jl that loads this file checks every setting, and stops with a message that names the
+# setting to fix. After you change this file, run the backtest and the stress test again before the report.
+# The comments of fund A, and of the example lines at the bottom of this file, give the allowed values of each
+# setting.
+
+# The name of the fund you deploy to the paper test: the name of one of the two funds, such as "fund_a".
+# Keep this line and the order_type line above the first fund.
+deploy = "fund_a"
+
+# The type of every order on a paper ticket: "limit" or "market". A file without this line uses "limit".
+# A limit order fills only at its limit price or better. Step 5 of "Set up your paper account" in PAPER-TRADING.md
+# gives the limit price of each kind of order. A market order fills at the best price available when the order
+# reaches the market.
+order_type = "limit"
+
+# ------------------------------------------------------------------------------------------------------------------
+# Fund A, an example fund: a utility basket with covered calls, and SGOV.
+# The rule that chose it: the utility basket picks from every stock in data/universe.csv. The covered calls go on
+# the two stocks, from different sectors, with the highest R² against SPY over 2016-01-04 to 2024-12-31 among the
+# stocks that closed under USD 80 on 2026-11-24, so that the option sleeve's USD 10,000 per stock buys at least 100
+# shares.
+# The two stocks, with their R² and their close on 2026-11-24:
+#   APH 0.6398 (Information Technology, close USD 73.47), FTV 0.5089 (Industrials, close USD 65.77).
+# ------------------------------------------------------------------------------------------------------------------
+[fund_a]
+
+# The fund uses the menu of sleeves (Standard and Advanced tracks). On the Expert track, each fund sets
+# design = "expert".
+design = "menu"
+
+# The equity sleeve holds the utility basket: the stocks with the highest preference weights in each sector, weighted
+# by the utility_weights function of src/Standard.jl. The choices are "minimum_variance", "utility_basket", "none",
+# and, on the Advanced track, "betting_against_beta".
+equity = "utility_basket"
+
+# The equity sleeve holds 40% of the fund's equity. The weight is from 0.0 to 1.0, and it is 0.0 when
+# equity = "none". The equity_weight and the fixed_income_weight add up to at most 1.0, and the rest of the fund's
+# equity is the option sleeve's budget.
+equity_weight = 0.40
+
+# The stocks the basket picks from. An empty list means every stock in data/universe.csv, without its ETFs and the
+# wheel's tickers. A listed ticker must be in data/universe.csv, written in capitals, and listed once. Minimum
+# variance needs at least two tickers, betting against beta needs at least two or an empty list, and
+# equity = "none" needs an empty list.
+tickers = []
+
+# The basket picks the 3 stocks with the highest preference weights in each sector. The number is a whole number of
+# at least 1, written without a decimal point, and only the utility basket reads it.
+basket_per_sector = 3
+
+# The fund uses the fixed estimates, fitted on 2016 to 2024. The choices are "fixed" and, on the Advanced track,
+# "updated".
+estimates = "fixed"
+
+# The option sleeve buys shares of each option ticker in lots of 100, and sells 1 call for each 100 shares the fund
+# holds. The choices are "none", "covered_calls", "cash_secured_puts", "protective_puts", "vertical_spreads", and,
+# on the Advanced track, "wheel".
+options = "covered_calls"
+
+# The stocks to sell calls on. Each option ticker must be in data/universe.csv and listed once. Covered calls,
+# cash-secured puts, vertical spreads, and the wheel need at least one option ticker.
+option_tickers = ["APH", "FTV"]
+
+# Each call's strike is 5% above the stock's price. The moneyness is from 0.0 to less than 1.0. Covered calls,
+# cash-secured puts, protective puts, and the wheel read it.
+moneyness = 0.05
+
+# Each call expires on the listed expiration nearest to 30 calendar days from the day the fund sells it. The number
+# is a whole number of at least 1, written without a decimal point, and every option sleeve reads it. A ticker with
+# false in the weekly_options column of data/universe.csv lists one expiration each month: the third Friday, or the
+# trading day before it when the market is closed that Friday.
+days_to_expiration = 30
+
+# The fixed income sleeve holds SGOV, a fund of short-term Treasury bills. The choices are "TLT", "SGOV", and
+# "USDG". A menu fund keeps this line when its fixed_income_weight is 0.0. The fixed income ticker cannot also be
+# one of the fund's tickers or option tickers.
+fixed_income = "SGOV"
+
+# The fixed income sleeve holds 40% of the fund's equity. The other 20% buys the shares of the covered calls.
+# The weight is from 0.0 to 1.0, and a weight of 0.0 leaves out the fixed income sleeve.
+fixed_income_weight = 0.40
+
+# The fund does not borrow to buy stock: the equity sleeve holds 1.0 times its share of the equity. The leverage is
+# from 1.0 to 2.0. With leverage = 1.0, the fund sizes each purchase of shares or USDG to its cash.
+# A put that is assigned can still buy shares with a loan, because SGOV and TLT shares also secure short puts.
+leverage = 1.0
+
+# ------------------------------------------------------------------------------------------------------------------
+# Fund B, an example fund: fund A without the covered calls. Fund B holds the same utility basket and the same SGOV
+# as fund A, and differs from fund A in one setting: options = "none". The 20% of fund B's equity that fund A spends
+# on the covered calls stays in cash, which earns no interest in the tests.
+# The comments of fund A, and of the example lines at the bottom of this file, give the allowed values of each
+# setting.
+# ------------------------------------------------------------------------------------------------------------------
+[fund_b]
+
+# The fund uses the menu of sleeves (Standard and Advanced tracks).
+design = "menu"
+
+# The equity sleeve holds the utility basket, as in fund A.
+equity = "utility_basket"
+
+# The equity sleeve holds 40% of the fund's equity, as in fund A.
+equity_weight = 0.40
+
+# The basket picks from every stock in data/universe.csv, as in fund A.
+tickers = []
+
+# The basket picks the 3 stocks with the highest preference weights in each sector, as in fund A.
+basket_per_sector = 3
+
+# The fund uses the fixed estimates, fitted on 2016 to 2024, as in fund A.
+estimates = "fixed"
+
+# The fund has no option sleeve. This line is the one setting in which fund B differs from fund A.
+options = "none"
+
+# A fund without an option sleeve lists no option tickers.
+option_tickers = []
+
+# The fixed income sleeve holds SGOV, as in fund A.
+fixed_income = "SGOV"
+
+# The fixed income sleeve holds 40% of the fund's equity, as in fund A. The other 20% stays in cash.
+fixed_income_weight = 0.40
+
+# The fund does not borrow to buy stock, as in fund A.
+leverage = 1.0
+
+# ------------------------------------------------------------------------------------------------------------------
+# Example lines for the other menu choices. To use an example line, replace the line of the same setting in a fund
+# above with it, and delete its #. Add a line only when the fund has no line for that setting yet.
+# ------------------------------------------------------------------------------------------------------------------
+
+# Minimum variance: the equity sleeve holds the minimum variance portfolio of its tickers, weighted by the
+# minimum_variance_weights function of src/Standard.jl. Minimum variance needs at least two tickers. The practicum's
+# own fund B holds the stock with the highest R² against SPY in each of 10 sectors, over 2016-01-04 to 2024-12-31.
+# equity = "minimum_variance"
+# tickers = ["BLK", "MSFT", "AME", "GOOGL", "LIN", "HD", "IQV", "CBRE", "COST", "KMI"]
+
+# Cash-secured puts: sell puts on each option ticker, as many contracts as the collateral secures. The cash and the
+# SGOV or TLT shares secure the puts. The practicum's own fund B sells puts on KMI and CBRE.
+# options = "cash_secured_puts"
+# option_tickers = ["KMI", "CBRE"]
+
+# Protective puts: buy about 1 put per 100 shares of each stock ("each_stock"), or SPY puts that hedge the whole
+# sleeve ("spy"). Protective puts need an equity sleeve. With "each_stock", each option ticker must be one of the
+# fund's tickers, and an empty option_tickers list buys puts on every stock the sleeve holds. With "spy", the fund
+# buys only SPY puts, so set option_tickers = [].
+# options = "protective_puts"
+# put_kind = "spy"
+
+# Vertical spreads on the option tickers: "bull_call", "bear_put", "bull_put", or "bear_call".
+# options = "vertical_spreads"
+# spread = "bull_put"
+
+# The distance between the two strikes of a vertical spread: 5% of the stock's price. The width is more than 0.0
+# and less than 1.0.
+# width = 0.05
+
+# TLT, a fund of long-term Treasury bonds, in place of SGOV.
+# fixed_income = "TLT"
+
+# USDG, a stablecoin that earns a reward, in place of SGOV or TLT.
+# fixed_income = "USDG"
+
+# Borrow to buy stock: the equity sleeve holds 1.5 times its share of the equity. The leverage is from 1.0 to 2.0.
+# leverage = 1.5

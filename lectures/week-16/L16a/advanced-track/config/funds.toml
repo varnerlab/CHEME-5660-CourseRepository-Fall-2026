@@ -1,0 +1,209 @@
+# The two funds of the Advanced example. Both funds hold the same betting against beta sleeve, run the wheel on KMI,
+# and hold USDG. Fund A updates its estimates every trading day, and fund B uses the fixed estimates. The two funds
+# differ in one setting, estimates.
+# The file holds exactly two funds. Each fund is a table that starts with its name in square brackets, such as
+# [fund_a], and holds one setting per line. Name each fund with letters, digits, and underscores.
+# A line that starts with # is a comment, and the code ignores it.
+# A fund's table holds each setting once. To change a setting, edit its line, because a second line for the same
+# setting makes each command that reads this file stop with an error.
+# A setting you leave out takes its default: design = "menu", tickers = [], basket_per_sector = 3,
+# estimates = "fixed", option_tickers = [], put_kind = "each_stock", moneyness = 0.05, width = 0.05,
+# spread = "bull_put", days_to_expiration = 30, leverage = 1.0. A menu fund, a fund with design = "menu" on the
+# Standard or Advanced track, has no default for equity, equity_weight, options, fixed_income, or
+# fixed_income_weight, so each menu fund sets all five.
+# Each menu fund holds at least one sleeve, and the two funds differ in at least one setting.
+# Each command of run.jl that loads this file checks every setting, and stops with a message that names the
+# setting to fix. After you change this file, run the backtest and the stress test again before the report.
+# The comments of fund A, and of the example lines at the bottom of this file, give the allowed values of each
+# setting.
+
+# The name of the fund you deploy to the paper test: the name of one of the two funds, such as "fund_a".
+# Keep this line and the order_type line above the first fund.
+deploy = "fund_a"
+
+# The type of every order on a paper ticket: "limit" or "market". A file without this line uses "limit".
+# A limit order fills only at its limit price or better. Step 5 of "Set up your paper account" in PAPER-TRADING.md
+# gives the limit price of each kind of order. A market order fills at the best price available when the order
+# reaches the market.
+order_type = "limit"
+
+# ------------------------------------------------------------------------------------------------------------------
+# Fund A, an example fund: betting against beta with updated estimates, the wheel on KMI, and USDG.
+# The rule that chose its tickers: in each of the 11 sectors, the stock with the lowest β and the stock with the
+# highest β in data/estimates.csv (fitted on 2016 to 2024), among the stocks with true in the shortable and the
+# easy_to_borrow columns of data/universe.csv. The 22 stocks, with their β:
+#   Communication Services VZ 0.435, TTD 1.885; Consumer Discretionary DPZ 0.606, CVNA 2.392;
+#   Consumer Staples CPB 0.280, EL 1.074; Energy EXE 0.789, APA 1.665; Financials CBOE 0.526, COIN 2.802;
+#   Health Care JNJ 0.516, ALGN 1.583; Industrials NOC 0.559, BLDR 1.622; Information Technology GEN 0.730, APP 2.150;
+#   Materials NEM 0.388, FCX 1.625; Real Estate PSA 0.585, CBRE 1.295; Utilities ED 0.412, AES 1.085.
+# The wheel goes on KMI, the stock with the lowest close among the 10 stocks of the practicum's own fund B (see the
+# minimum variance example line at the bottom of this file), so the rule leaves KMI out of the 22 stocks. KMI also
+# lists weekly options, which the wheel needs.
+# ------------------------------------------------------------------------------------------------------------------
+[fund_a]
+
+# The fund uses the menu of sleeves (Standard and Advanced tracks). On the Expert track, each fund sets
+# design = "expert".
+design = "menu"
+
+# The equity sleeve bets against beta: it buys a basket of stocks with a low β and sells short a basket of stocks
+# with a high β, weighted by the bab_weights function of src/Advanced.jl. The fund sizes the two sides so that their
+# market sensitivities cancel. The choices are "minimum_variance", "utility_basket", "none", and, on the Advanced
+# track, "betting_against_beta".
+equity = "betting_against_beta"
+
+# The equity sleeve holds 40% of the fund's equity: the value of the long side plus the value of the short side.
+# The weight is from 0.0 to 1.0, and it is 0.0 when equity = "none". The equity_weight and the fixed_income_weight
+# add up to at most 1.0, and the rest of the fund's equity is the option sleeve's budget.
+equity_weight = 0.40
+
+# The stocks the baskets pick from: the 22 stocks of the rule above. For betting against beta, each listed ticker must
+# have true in the shortable and the easy_to_borrow columns of data/universe.csv, and an empty list means every such
+# stock, without the wheel's tickers: 490 stocks, and about 150 orders on the first paper ticket. For the utility
+# basket, an empty list means every stock in data/universe.csv, without its ETFs and the wheel's tickers. A listed
+# ticker must be in data/universe.csv, written in capitals, and listed once. Minimum variance needs at least two
+# tickers, betting against beta needs at least two or an empty list, and equity = "none" needs an empty list.
+tickers = ["VZ", "TTD", "DPZ", "CVNA", "CPB", "EL", "EXE", "APA", "CBOE", "COIN", "JNJ",
+           "ALGN", "NOC", "BLDR", "GEN", "APP", "NEM", "FCX", "PSA", "CBRE", "ED", "AES"]
+
+# The fund updates its estimates every trading day. Each test starts from the fixed estimates, fitted on 2016 to
+# 2024, and adds each new day with the ewls_update function of src/Advanced.jl. The weight of a past day halves
+# every 63 trading days, the half_life in config/defaults.toml. The choices are "fixed" and, on the Advanced track,
+# "updated".
+estimates = "updated"
+
+# The option sleeve runs the wheel on each option ticker. It sells a cash-secured put. After the put is assigned, it
+# sells covered calls on the shares, and after the calls take the shares away, it sells a put again. The wheel_next
+# function of src/Advanced.jl moves the wheel from one stage to the next. The choices are "none", "covered_calls",
+# "cash_secured_puts", "protective_puts", "vertical_spreads", and, on the Advanced track, "wheel".
+options = "wheel"
+
+# The stock of the wheel. Each option ticker must be in data/universe.csv and listed once. Covered calls,
+# cash-secured puts, vertical spreads, and the wheel need at least one option ticker. A wheel ticker cannot also be
+# one of the fund's tickers. Choose wheel tickers with true in the weekly_options column of data/universe.csv,
+# because the paper command stops on a day when a wheel ticker has no tradable option that expires within 10 days.
+option_tickers = ["KMI"]
+
+# Each put's strike is 5% below the stock's price, and each call's strike is 5% above it. The moneyness is from 0.0
+# to less than 1.0. Covered calls, cash-secured puts, protective puts, and the wheel read it.
+moneyness = 0.05
+
+# Each option expires on the listed expiration nearest to 7 calendar days from the day the fund sells it. The number
+# is a whole number of at least 1, written without a decimal point, and every option sleeve reads it. A ticker with
+# true in the weekly_options column of data/universe.csv, such as KMI, lists an expiration each week. A ticker with
+# false in that column lists one expiration each month: the third Friday, or the trading day before it when the
+# market is closed that Friday.
+days_to_expiration = 7
+
+# The fixed income sleeve holds USDG, a stablecoin that earns a reward of 7% a year, the usdg_rate in
+# config/defaults.toml. The choices are "TLT", "SGOV", and "USDG". A menu fund keeps this line when its
+# fixed_income_weight is 0.0. The fixed income ticker cannot also be one of the fund's tickers or option tickers.
+fixed_income = "USDG"
+
+# The fixed income sleeve holds 40% of the fund's equity. The other 20% is the wheel's budget, the cash that secures
+# its puts. The weight is from 0.0 to 1.0, and a weight of 0.0 leaves out the fixed income sleeve.
+fixed_income_weight = 0.40
+
+# The fund does not borrow to buy stock: the equity sleeve holds 1.0 times its share of the equity. The leverage is
+# from 1.0 to 2.0. With leverage = 1.0, the fund sizes each purchase of shares or USDG to its cash.
+# A put that is assigned can still buy shares with a loan, because SGOV and TLT shares also secure short puts.
+leverage = 1.0
+
+# ------------------------------------------------------------------------------------------------------------------
+# Fund B, an example fund: fund A with the fixed estimates. Fund B holds the same betting against beta sleeve, the
+# same wheel, and the same USDG as fund A, and differs from fund A in one setting: estimates = "fixed".
+# The comments of fund A, and of the example lines at the bottom of this file, give the allowed values of each
+# setting.
+# ------------------------------------------------------------------------------------------------------------------
+[fund_b]
+
+# The fund uses the menu of sleeves (Standard and Advanced tracks).
+design = "menu"
+
+# The equity sleeve bets against beta, as in fund A.
+equity = "betting_against_beta"
+
+# The equity sleeve holds 40% of the fund's equity, as in fund A.
+equity_weight = 0.40
+
+# The baskets pick from the same 22 stocks as in fund A.
+tickers = ["VZ", "TTD", "DPZ", "CVNA", "CPB", "EL", "EXE", "APA", "CBOE", "COIN", "JNJ",
+           "ALGN", "NOC", "BLDR", "GEN", "APP", "NEM", "FCX", "PSA", "CBRE", "ED", "AES"]
+
+# The fund uses the fixed estimates, fitted on 2016 to 2024, for every day of each test. This line is the one
+# setting in which fund B differs from fund A.
+estimates = "fixed"
+
+# The option sleeve runs the wheel, as in fund A.
+options = "wheel"
+
+# The wheel runs on KMI, as in fund A.
+option_tickers = ["KMI"]
+
+# Each put's strike is 5% below the stock's price, and each call's strike is 5% above it, as in fund A.
+moneyness = 0.05
+
+# Each option expires about 7 days after the fund sells it, as in fund A.
+days_to_expiration = 7
+
+# The fixed income sleeve holds USDG, as in fund A.
+fixed_income = "USDG"
+
+# The fixed income sleeve holds 40% of the fund's equity, as in fund A. The other 20% is the wheel's budget.
+fixed_income_weight = 0.40
+
+# The fund does not borrow to buy stock, as in fund A.
+leverage = 1.0
+
+# ------------------------------------------------------------------------------------------------------------------
+# Example lines for the other menu choices. To use an example line, replace the line of the same setting in a fund
+# above with it, and delete its #. Add a line only when the fund has no line for that setting yet.
+# ------------------------------------------------------------------------------------------------------------------
+
+# Minimum variance: the equity sleeve holds the minimum variance portfolio of its tickers, weighted by the
+# minimum_variance_weights function of src/Advanced.jl. Minimum variance needs at least two tickers. The practicum's
+# own fund B holds the stock with the highest R² against SPY in each of 10 sectors, over 2016-01-04 to 2024-12-31.
+# equity = "minimum_variance"
+# tickers = ["BLK", "MSFT", "AME", "GOOGL", "LIN", "HD", "IQV", "CBRE", "COST", "KMI"]
+
+# The utility basket: the stocks with the highest preference weights in each sector, weighted by the utility_weights
+# function of src/Advanced.jl. The basket picks the basket_per_sector stocks with the highest preference weights in
+# each sector. The number is a whole number of at least 1, written without a decimal point, and only the utility
+# basket reads it.
+# equity = "utility_basket"
+# basket_per_sector = 3
+
+# Covered calls: buy shares of each option ticker in lots of 100, and sell 1 call for each 100 shares the fund
+# holds. The practicum's own fund A sells covered calls on APH and FTV, which list one expiration each month.
+# options = "covered_calls"
+# option_tickers = ["APH", "FTV"]
+# days_to_expiration = 30
+
+# Cash-secured puts: sell puts on each option ticker, as many contracts as the collateral secures. The cash and the
+# SGOV or TLT shares secure the puts. The practicum's own fund B sells puts on KMI and CBRE.
+# options = "cash_secured_puts"
+# option_tickers = ["KMI", "CBRE"]
+
+# Protective puts: buy about 1 put per 100 shares of each stock ("each_stock"), or SPY puts that hedge the whole
+# sleeve ("spy"). Protective puts need an equity sleeve. With "each_stock", each option ticker must be one of the
+# fund's tickers, and an empty option_tickers list buys puts on every stock the sleeve holds. With "spy", the fund
+# buys only SPY puts, so set option_tickers = [].
+# options = "protective_puts"
+# put_kind = "spy"
+
+# Vertical spreads on the option tickers: "bull_call", "bear_put", "bull_put", or "bear_call".
+# options = "vertical_spreads"
+# spread = "bull_put"
+
+# The distance between the two strikes of a vertical spread: 5% of the stock's price. The width is more than 0.0
+# and less than 1.0.
+# width = 0.05
+
+# SGOV, a fund of short-term Treasury bills, in place of USDG.
+# fixed_income = "SGOV"
+
+# TLT, a fund of long-term Treasury bonds, in place of USDG.
+# fixed_income = "TLT"
+
+# Borrow to buy stock: the equity sleeve holds 1.5 times its share of the equity. The leverage is from 1.0 to 2.0.
+# leverage = 1.5

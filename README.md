@@ -138,6 +138,7 @@ for published student bundles.
 | 13 | Synthetic markets with jump hidden Markov models, for one asset and for many stocks | [Week 13](lectures/week-13/) |
 | 14 | Building and testing the course Autotrader | [Week 14](lectures/week-14/) |
 | 15 | Backtests, stress tests, and paper tests of a trading strategy, and a course review | [Week 15](lectures/week-15/) |
+| 16 | Worked examples of the practicum's Standard and Advanced tracks | [Week 16](lectures/week-16/) |
 
 ## Course environment and library
 

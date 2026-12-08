@@ -69,8 +69,15 @@ jobs:
           test -d "${bundle}/code" || { echo "bundle is missing code/" >&2; exit 1; }
           week_dir="${bundle}/lectures/week-${{ steps.release.outputs.week_number }}"
           test -d "${week_dir}" || { echo "bundle is missing ${week_dir}" >&2; exit 1; }
-          find "${week_dir}" -name '*.ipynb' | grep -q . \
-            || { echo "no notebooks in ${week_dir}" >&2; exit 1; }
+          # Week 16 (L16a, December 8, 2026) holds two worked examples of the practicum: code folders with READMEs and
+          # no notebooks. Every other week must hold notebooks.
+          if [ "${{ steps.release.outputs.week_number }}" = "16" ]; then
+            find "${week_dir}" -name 'README.md' | grep -q . \
+              || { echo "no READMEs in ${week_dir}" >&2; exit 1; }
+          else
+            find "${week_dir}" -name '*.ipynb' | grep -q . \
+              || { echo "no notebooks in ${week_dir}" >&2; exit 1; }
+          fi
           if grep -R -a -E '(/Users/|\\Users\\|Desktop/julia_work)' "${bundle}"; then
             echo "bundle contains an author-machine path" >&2
             exit 1
