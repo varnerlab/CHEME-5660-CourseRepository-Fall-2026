@@ -1779,6 +1779,37 @@
       "body": "**The two conventions:**\n\n* __The lectures:__ Moneyness is the ratio $K/S(0)$ of the strike price $K$ to the share price $S(0)$. A call is out of the money when $K/S(0) > 1$, and a put is out of the money when $K/S(0) < 1$.\n* __The practicum:__ The `moneyness` setting in `config/funds.toml`, which we write as $m$, is how far the strike price sits from the share price, as a fraction of the share price. The practicum puts each call's strike price above the share price, and each put's strike price below the share price, by this distance.\n\n**How do the two conventions relate?**\n\n| Option | From the setting $m$ to $K/S(0)$ | From $K/S(0)$ to the setting $m$ |\n|:--|:--|:--|\n| Call | $K/S(0) = 1 + m$ | $m = K/S(0) - 1$ |\n| Put | $K/S(0) = 1 - m$ | $m = 1 - K/S(0)$ |\n\nFor example, take a share price of 100 USD/share and `moneyness = 0.05`. The call's target strike price is 105 USD/share, at $K/S(0) = 1.05$, and the put's target strike price is 95 USD/share, at $K/S(0) = 0.95$. In the other direction, the L11b covered call fund example sets `moneyness = 1.02`, a lecture moneyness $K/S(0)$. The same call in the practicum has `moneyness = 0.02`.\n\n**The listed strike price:** The practicum rounds each target strike price to a listed strike price: up for a call, and down for a put. So a call's strike price has a $K/S(0)$ of at least $1 + m$, and a put's strike price has a $K/S(0)$ of at most $1 - m$.\n\n**Why does the practicum use a distance?** One setting sets the strike prices of both the calls and the puts of a fund. The wheel sells puts and calls on the same stock, and the collar of the Expert paper-test example buys a put and sells a call. A single value of $K/S(0)$ cannot sit above 1 for the call and below 1 for the put.\n\n**Do I need to change my settings?** No. Keep the `moneyness` setting of a menu fund as a distance, such as `0.05`. A value such as `1.05` stops each command with the message that the moneyness must be from 0.0 to less than 1.0."
     },
     {
+      "id": "practicum-minimum-variance",
+      "theme": "practicum",
+      "title": "Does the practicum's minimum variance sleeve find the long-only minimum variance portfolio?",
+      "answer": "No, the sleeve finds an approximation. The `minimum_variance_weights(...)` function computes the minimum variance weights with short positions allowed, sets each negative weight to zero, and divides the remaining weights by their sum. The exact long-only weights solve the quadratic program LO-1 of L6a. For fund B in the practicum's `config/funds.toml`, the two sets of weights differ by at most 2.7 percentage points, and the variance of the approximation is 0.17% larger than the long-only minimum.",
+      "lectures": [
+        "L6a",
+        "L7a",
+        "L15b"
+      ],
+      "keywords": "minimum variance sleeve long-only quadratic program QP LO-1 negative weights set to zero clip renormalize rescale approximation exact optimum short positions closed form GMV global minimum variance JuMP MadNLP checker fund B",
+      "origin": {
+        "kind": "instructor-request",
+        "date": "2026-12-08"
+      },
+      "sources": [
+        {
+          "label": "Practicum src/Standard.jl",
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.3/src/Standard.jl"
+        },
+        {
+          "label": "Practicum checker tests",
+          "url": "https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.3/test/public_standard_tests.jl"
+        },
+        {
+          "label": "L6a data minimum variance example",
+          "url": "https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-6/L6a/CHEME-5660-L6a-Example-Data-MinVar-Portfolio-Fall-2026.ipynb"
+        }
+      ],
+      "body": "**What does the function compute?** The `minimum_variance_weights(...)` function uses the closed form of L6a and no optimization solver. The function takes three steps:\n\n1. The function computes the weights $\\mathbf{w} = \\Sigma^{-1}\\mathbf{1}/(\\mathbf{1}^{\\top}\\Sigma^{-1}\\mathbf{1})$, with the covariance matrix $\\Sigma$ of the single-index model and a vector of ones $\\mathbf{1}$. These weights minimize the variance when short positions are allowed, and some of these weights can be negative.\n2. The function sets each negative weight to zero, because the sleeve does not sell stocks short.\n3. The function divides the remaining weights by their sum, so that the weights add to one.\n\n**Why is this not the long-only minimum?** The long-only problem LO-1 of L6a minimizes the variance, subject to the weights adding to one and every weight $w_i \\geq 0$. After the negative weights are set to zero, the minimum variance weights of the remaining stocks come from the covariance matrix of those stocks alone, not from the old weights divided by their sum. Recomputing the weights of the remaining stocks can turn more weights negative, so the long-only minimum can drop more stocks. The L7a lecture makes the same point about the long-only tangent portfolio. The L6a example solves LO-1 with JuMP and MadNLP.\n\n**How close is the approximation?** Fund B in the practicum's `config/funds.toml` holds ten stocks in its minimum variance sleeve. With the fixed estimates in `data/estimates.csv`, the two sets of weights are:\n\n| Ticker | Approximation | Long-only minimum (LO-1) |\n|:--|--:|--:|\n| COST | 36.1% | 38.8% |\n| LIN | 23.9% | 24.8% |\n| HD | 15.2% | 14.9% |\n| AME | 14.1% | 13.2% |\n| KMI | 8.2% | 8.2% |\n| GOOGL | 1.6% | 0.0% |\n| IQV | 0.8% | 0.0% |\n| BLK, MSFT, CBRE | 0.0% | 0.0% |\n\nBoth sets of weights drop BLK, MSFT, and CBRE. The approximation keeps GOOGL and IQV with small weights. Recomputing the weights of the seven remaining stocks turns the weights of GOOGL and IQV negative, so the long-only minimum drops those two stocks too. The largest gap is 2.7 percentage points, for COST, and the variance of the approximation is 0.17% larger than the long-only minimum.\n\n**Do I need to change my code?** No. Complete the `minimum_variance_weights(...)` function with the code that its TODO comments give. The `check_submission.jl` checker compares the function's weights with the approximation's weights on fixed inputs, so the exact weights would fail that check."
+    },
+    {
       "id": "practicum-expert-decide",
       "theme": "practicum",
       "title": "On the Expert track, who calls decide(...), and how can one function run two funds?",

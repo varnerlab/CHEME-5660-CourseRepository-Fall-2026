@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Does the practicum&#x27;s minimum variance sleeve find the long-only minimum variance portfolio? · CHEME 5660</title>
+  <meta name="description" content="No, the sleeve finds an approximation. The `minimum_variance_weights(...)` function computes the minimum variance weights with short positions allowed, sets each negative weight to zero, and divides the remaining weights by their sum. The exact long-only weights solve the quadratic program LO-1 of L6a. For fund B in the practicum&#x27;s `config/funds.toml`, the two sets of weights differ by at most 2.7 percentage points, and the variance of the approximation is 0.17% larger than the long-only minimum.">
+  <meta name='color-scheme' content='light'>
+  <meta name='theme-color' content='#faf7f2'>
+  <link rel='stylesheet' href='../assets/faq.css'>
+
+<script defer src="../assets/search-index.js"></script>
+</head>
+<body class='article-page'>
+  <a class='skip-link' href='#main-content'>Skip to content</a>
+
+  <header class='site-header'>
+    <div class='site-header-inner'>
+      <a class='brand' href='../index.html'>
+        <span class='brand-course'>CHEME 5660</span>
+        <span class='brand-sep' aria-hidden='true'>/</span>
+        <span class='brand-sub'>Course companion</span>
+      </a>
+      <nav class='site-nav' aria-label='Primary'>
+        <ul>
+          <li><a class='nav-link nav-questions' href='../index.html' aria-current="page">Questions</a></li>
+          <li><a class='nav-link nav-notation' href='../notation.html'>Notation</a></li>
+          <li><a class='nav-link nav-docs' href='../../index.html'>Course docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content' class='site-main' tabindex='-1'>
+<article class='page article' aria-labelledby='article-title'>
+
+  <header class='article-header'>
+    <p class='breadcrumb'>
+      <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+      <span class='breadcrumb-theme'>Practicum &amp; paper test</span>
+    </p>
+    <h1 id='article-title'>Does the practicum&#x27;s minimum variance sleeve find the long-only minimum variance portfolio?</h1>
+    <nav class='article-steps' aria-label='On this page'>
+      <ol>
+        <li><a href='#faq-answer'>Short answer</a></li>
+        <li><a href='#faq-explanation'>Worked explanation</a></li>
+        <li><a href='#faq-sources'>Notes and sources</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <div class='article-layout'>
+    <div class='article-main'>
+      <section id='faq-answer' class='answer' aria-labelledby='faq-answer-label'>
+        <h2 id='faq-answer-label' class='section-label'><span class='step-num'>1</span> Short answer</h2>
+        <div class='answer-body'><p>No, the sleeve finds an approximation. The <code>minimum_variance_weights(...)</code> function computes the minimum variance weights with short positions allowed, sets each negative weight to zero, and divides the remaining weights by their sum. The exact long-only weights solve the quadratic program LO-1 of L6a. For fund B in the practicum’s <code>config/funds.toml</code>, the two sets of weights differ by at most 2.7 percentage points, and the variance of the approximation is 0.17% larger than the long-only minimum.</p>
+</div>
+      </section>
+
+      <!-- BODY slot: h2, h3, p, lists, math, table, figure, details, blockquote.
+           For contained horizontal scrolling, wrap each display equation in div.equation and each wide table in div.table-wrap (both with tabindex=0). -->
+      <section id='faq-explanation' class='explanation' aria-labelledby='faq-explanation-label'>
+        <h2 id='faq-explanation-label' class='section-label'><span class='step-num'>2</span> Worked explanation</h2>
+        <div class='prose'><p><strong>What does the function compute?</strong> The <code>minimum_variance_weights(...)</code> function uses the closed form of L6a and no optimization solver. The function takes three steps:</p>
+<ol type="1">
+<li>The function computes the weights <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐰</mi><mo>=</mo><msup><mi>Σ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mn>𝟏</mn><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mn>𝟏</mn><mi>⊤</mi></msup><msup><mi>Σ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mn>𝟏</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{w} = \Sigma^{-1}\mathbf{1}/(\mathbf{1}^{\top}\Sigma^{-1}\mathbf{1})</annotation></semantics></math>, with the covariance matrix <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Σ</mi><annotation encoding="application/x-tex">\Sigma</annotation></semantics></math> of the single-index model and a vector of ones <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>𝟏</mn><annotation encoding="application/x-tex">\mathbf{1}</annotation></semantics></math>. These weights minimize the variance when short positions are allowed, and some of these weights can be negative.</li>
+<li>The function sets each negative weight to zero, because the sleeve does not sell stocks short.</li>
+<li>The function divides the remaining weights by their sum, so that the weights add to one.</li>
+</ol>
+<p><strong>Why is this not the long-only minimum?</strong> The long-only problem LO-1 of L6a minimizes the variance, subject to the weights adding to one and every weight <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">w_i \geq 0</annotation></semantics></math>. After the negative weights are set to zero, the minimum variance weights of the remaining stocks come from the covariance matrix of those stocks alone, not from the old weights divided by their sum. Recomputing the weights of the remaining stocks can turn more weights negative, so the long-only minimum can drop more stocks. The L7a lecture makes the same point about the long-only tangent portfolio. The L6a example solves LO-1 with JuMP and MadNLP.</p>
+<p><strong>How close is the approximation?</strong> Fund B in the practicum’s <code>config/funds.toml</code> holds ten stocks in its minimum variance sleeve. With the fixed estimates in <code>data/estimates.csv</code>, the two sets of weights are:</p>
+<div class="table-wrap" tabindex="0" aria-label="Comparison table"><table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Ticker</th>
+<th style="text-align: right;">Approximation</th>
+<th style="text-align: right;">Long-only minimum (LO-1)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">COST</td>
+<td style="text-align: right;">36.1%</td>
+<td style="text-align: right;">38.8%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LIN</td>
+<td style="text-align: right;">23.9%</td>
+<td style="text-align: right;">24.8%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">HD</td>
+<td style="text-align: right;">15.2%</td>
+<td style="text-align: right;">14.9%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AME</td>
+<td style="text-align: right;">14.1%</td>
+<td style="text-align: right;">13.2%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">KMI</td>
+<td style="text-align: right;">8.2%</td>
+<td style="text-align: right;">8.2%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">GOOGL</td>
+<td style="text-align: right;">1.6%</td>
+<td style="text-align: right;">0.0%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">IQV</td>
+<td style="text-align: right;">0.8%</td>
+<td style="text-align: right;">0.0%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BLK, MSFT, CBRE</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">0.0%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both sets of weights drop BLK, MSFT, and CBRE. The approximation keeps GOOGL and IQV with small weights. Recomputing the weights of the seven remaining stocks turns the weights of GOOGL and IQV negative, so the long-only minimum drops those two stocks too. The largest gap is 2.7 percentage points, for COST, and the variance of the approximation is 0.17% larger than the long-only minimum.</p>
+<p><strong>Do I need to change my code?</strong> No. Complete the <code>minimum_variance_weights(...)</code> function with the code that its TODO comments give. The <code>check_submission.jl</code> checker compares the function’s weights with the approximation’s weights on fixed inputs, so the exact weights would fail that check.</p>
+</div>
+      </section>
+    </div>
+
+    <!-- LECTURES and NOTATION_LINKS slots: each a complete ul of li items containing links. -->
+    <aside id='faq-sources' class='article-rail' aria-labelledby='faq-sources-label'>
+      <h2 id='faq-sources-label' class='section-label'><span class='step-num'>3</span> Notes and sources</h2>
+      <section class='rail-block' aria-labelledby='rail-lectures-label'>
+        <h3 id='rail-lectures-label'>Lecture notes</h3>
+        <div class='rail-list'><ul><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.3/src/Standard.jl">Practicum src/Standard.jl</a></li><li><a href="https://github.com/varnerlab/CHEME-4660-5660-Practicum-Fall-2026/blob/practicum-cheme-4660-5660-2026.3/test/public_standard_tests.jl">Practicum checker tests</a></li><li><a href="https://github.com/varnerlab/CHEME-5660-CourseRepository-Fall-2026/blob/main/lectures/week-6/L6a/CHEME-5660-L6a-Example-Data-MinVar-Portfolio-Fall-2026.ipynb">L6a data minimum variance example</a></li></ul></div>
+      </section>
+      <section class='rail-block' aria-labelledby='rail-notation-label'>
+        <h3 id='rail-notation-label'>Notation used here</h3>
+        <div class='rail-list'><ul><li><a href="../notation.html#L6a">L6a symbols and units</a></li><li><a href="../notation.html#L7a">L7a symbols and units</a></li><li><a href="../notation.html#L15b">L15b symbols and units</a></li></ul></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- RELATED slot: a complete ul of li items, each containing one link to a question. -->
+  <nav class='related' aria-labelledby='related-label'>
+    <h2 id='related-label' class='section-label'>Related questions</h2>
+    <div class='related-list'><ul><li><a href="practicum-overview.html">How does the practicum work, from start to finish?</a></li><li><a href="practicum-release-2026-3.html">What changed in practicum release 2026.3, and can I still submit with release 2026.1?</a></li><li><a href="practicum-upgrade.html">How do I move my practicum work from release 2026.1 to release 2026.3?</a></li></ul></div>
+  </nav>
+
+  <p class='article-end'>
+    <a class='back-link' href='../index.html'><span aria-hidden='true'>←</span> All questions</a>
+  </p>
+
+</article>
+
+  </main>
+
+  <footer class='site-footer'>
+    <div class='site-footer-inner'>
+      <p>CHEME 5660 Quantitative Finance, Cornell University. Fall 2026.</p>
+      <p><a href='../../index.html'>Course materials</a></p>
+    </div>
+  </footer>
+<script defer src="../assets/faq.js"></script>
+</body>
+</html>
